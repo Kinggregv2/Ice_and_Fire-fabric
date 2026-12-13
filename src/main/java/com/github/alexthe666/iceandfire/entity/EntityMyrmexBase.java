@@ -295,20 +295,20 @@ public abstract class EntityMyrmexBase extends Animal implements IAnimatedEntity
     @Override
     public void readAdditionalSaveData(@NotNull CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        this.setGrowthStage(tag.getInt("GrowthStage"));
-        this.growthTicks = tag.getInt("GrowthTicks");
-        this.setJungleVariant(tag.getBoolean("Variant"));
+        this.setGrowthStage(tag.getIntOr("GrowthStage", 0));
+        this.growthTicks = tag.getIntOr("GrowthTicks", 0);
+        this.setJungleVariant(tag.getBooleanOr("Variant", false));
         if (tag.hasUUID("HiveUUID")) {
             this.setHive(MyrmexWorldData.get(level()).getHiveFromUUID(tag.getUUID("HiveUUID")));
         }
-        if (tag.contains("Offers", 10)) {
-            this.offers = new MerchantOffers(tag.getCompound("Offers"));
+        if (tag.contains("Offers")) {
+            this.offers = new MerchantOffers(tag.getCompoundOrEmpty("Offers"));
         }
 
-        ListTag listnbt = tag.getList("Inventory", 10);
+        ListTag listnbt = tag.getListOrEmpty("Inventory");
 
         for (int i = 0; i < listnbt.size(); ++i) {
-            ItemStack itemstack = ItemStack.of(listnbt.getCompound(i));
+            ItemStack itemstack = ItemStack.of(listnbt.getCompoundOrEmpty(i));
             if (!itemstack.isEmpty()) {
                 this.villagerInventory.addItem(itemstack);
             }

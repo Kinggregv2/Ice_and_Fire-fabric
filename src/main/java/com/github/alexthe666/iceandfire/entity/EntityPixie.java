@@ -370,13 +370,13 @@ public class EntityPixie extends TamableAnimal {
 
     @Override
     public void readAdditionalSaveData(CompoundTag compound) {
-        this.setColor(compound.getInt("Color"));
+        this.setColor(compound.getIntOr("Color", 0));
 
-        this.stealCooldown = compound.getInt("StealCooldown");
-        this.ticksHeldItemFor = compound.getInt("HoldingTicks");
+        this.stealCooldown = compound.getIntOr("StealCooldown", 0);
+        this.ticksHeldItemFor = compound.getIntOr("HoldingTicks", 0);
 
-        this.setPixieSitting(compound.getBoolean("PixieSitting"));
-        this.setCommand(compound.getInt("Command"));
+        this.setPixieSitting(compound.getBooleanOr("PixieSitting", false));
+        this.setCommand(compound.getIntOr("Command", 0));
 
         super.readAdditionalSaveData(compound);
     }

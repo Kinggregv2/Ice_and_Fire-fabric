@@ -71,7 +71,7 @@ public class EntityHippogryphEgg extends ThrownEgg {
                 int variant = 0;
                 CompoundTag tag = itemstack.getTag();
                 if (tag != null) {
-                    variant = tag.getInt("EggOrdinal");
+                    variant = tag.getIntOr("EggOrdinal", 0);
                 }
                 hippogryph.setVariant(variant);
             }

@@ -1,6 +1,6 @@
 package com.github.alexthe666.iceandfire.citadel.config.biome;
 
-import com.github.alexthe666.iceandfire.citadel.Citadel;
+import com.github.alexthe666.iceandfire.IceAndFire;
 import com.google.gson.*;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;

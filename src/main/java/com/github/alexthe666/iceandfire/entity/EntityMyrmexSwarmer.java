@@ -145,7 +145,7 @@ public class EntityMyrmexSwarmer extends EntityMyrmexRoyal {
         super.readAdditionalSaveData(compound);
         String s = "";
         if (compound.hasUUID("SummonerUUID")) {
-            s = compound.getString("SummonerUUID");
+            s = compound.getStringOr("SummonerUUID", "");
         }
         if (!s.isEmpty()) {
             try {
@@ -153,7 +153,7 @@ public class EntityMyrmexSwarmer extends EntityMyrmexRoyal {
             } catch (Throwable var4) {
             }
         }
-        this.setTicksAlive(compound.getInt("SummonTicks"));
+        this.setTicksAlive(compound.getIntOr("SummonTicks", 0));
     }
 
     public void setSummonedBy(Player player) {

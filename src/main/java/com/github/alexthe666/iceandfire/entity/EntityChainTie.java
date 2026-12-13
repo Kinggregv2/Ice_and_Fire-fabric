@@ -103,7 +103,7 @@ public class EntityChainTie extends HangingEntity {
 
     @Override
     public void readAdditionalSaveData(CompoundTag compound) {
-        this.pos = new BlockPos(compound.getInt("TileX"), compound.getInt("TileY"), compound.getInt("TileZ"));
+        this.pos = new BlockPos(compound.getIntOr("TileX", 0), compound.getIntOr("TileY", 0), compound.getIntOr("TileZ", 0));
     }
 
     @Override

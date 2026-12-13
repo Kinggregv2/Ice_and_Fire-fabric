@@ -32,7 +32,7 @@ public class RenderGorgonHead extends BlockEntityWithoutLevelRenderer {
         boolean active = false;
         if (stack.getItem() == IafItemRegistry.GORGON_HEAD.get()) {
             if (stack.getTag() != null) {
-                if (stack.getTag().getBoolean("Active"))
+                if (stack.getTag().getBooleanOr("Active", false))
                     active = true;
             }
         }

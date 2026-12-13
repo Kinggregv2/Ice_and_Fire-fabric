@@ -81,7 +81,7 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.MinecraftForge;
+import com.github.alexthe666.iceandfire.compat.forge.MinecraftForge;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.common.util.LazyOptional;
@@ -752,49 +752,49 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
     @Override
     public void readAdditionalSaveData(@NotNull CompoundTag compound) {
         super.readAdditionalSaveData(compound);
-        this.setHunger(compound.getInt("Hunger"));
-        this.setAgeInTicks(compound.getInt("AgeTicks"));
-        this.setGender(compound.getBoolean("Gender"));
-        this.setVariant(compound.getInt("Variant"));
-        this.setInSittingPose(compound.getBoolean("Sleeping"));
-        this.setTame(compound.getBoolean("TamedDragon"));
-        this.setBreathingFire(compound.getBoolean("FireBreathing"));
-        this.usingGroundAttack = compound.getBoolean("AttackDecision");
-        this.setHovering(compound.getBoolean("Hovering"));
-        this.setFlying(compound.getBoolean("Flying"));
-        this.setDeathStage(compound.getInt("DeathStage"));
-        this.setModelDead(compound.getBoolean("ModelDead"));
-        this.modelDeadProgress = compound.getFloat("DeadProg");
-        this.setCustomPose(compound.getString("CustomPose"));
-        this.hasHomePosition = compound.getBoolean("HasHomePosition");
-        if (hasHomePosition && compound.getInt("HomeAreaX") != 0 && compound.getInt("HomeAreaY") != 0 && compound.getInt("HomeAreaZ") != 0) {
+        this.setHunger(compound.getIntOr("Hunger", 0));
+        this.setAgeInTicks(compound.getIntOr("AgeTicks", 0));
+        this.setGender(compound.getBooleanOr("Gender", false));
+        this.setVariant(compound.getIntOr("Variant", 0));
+        this.setInSittingPose(compound.getBooleanOr("Sleeping", false));
+        this.setTame(compound.getBooleanOr("TamedDragon", false));
+        this.setBreathingFire(compound.getBooleanOr("FireBreathing", false));
+        this.usingGroundAttack = compound.getBooleanOr("AttackDecision", false);
+        this.setHovering(compound.getBooleanOr("Hovering", false));
+        this.setFlying(compound.getBooleanOr("Flying", false));
+        this.setDeathStage(compound.getIntOr("DeathStage", 0));
+        this.setModelDead(compound.getBooleanOr("ModelDead", false));
+        this.modelDeadProgress = compound.getFloatOr("DeadProg", 0.0F);
+        this.setCustomPose(compound.getStringOr("CustomPose", ""));
+        this.hasHomePosition = compound.getBooleanOr("HasHomePosition", false);
+        if (hasHomePosition && compound.getIntOr("HomeAreaX", 0) != 0 && compound.getIntOr("HomeAreaY", 0) != 0 && compound.getIntOr("HomeAreaZ", 0) != 0) {
             homePos = new HomePosition(compound, this.level());
         }
-        this.setTackling(compound.getBoolean("Tackle"));
-        this.setAgingDisabled(compound.getBoolean("AgingDisabled"));
-        this.setCommand(compound.getInt("Command"));
+        this.setTackling(compound.getBooleanOr("Tackle", false));
+        this.setAgingDisabled(compound.getBooleanOr("AgingDisabled", false));
+        this.setCommand(compound.getIntOr("Command", 0));
         if (dragonInventory != null) {
-            ListTag nbttaglist = compound.getList("Items", 10);
+            ListTag nbttaglist = compound.getListOrEmpty("Items");
             this.createInventory();
             for (Tag inbt : nbttaglist) {
                 CompoundTag CompoundNBT = (net.minecraft.nbt.CompoundTag) inbt;
-                int j = CompoundNBT.getByte("Slot") & 255;
+                int j = CompoundNBT.getByteOr("Slot", (byte) 0) & 255;
                 if (j <= 4) {
                     dragonInventory.setItem(j, ItemStack.of(CompoundNBT));
                 }
             }
         } else {
-            ListTag nbttaglist = compound.getList("Items", 10);
+            ListTag nbttaglist = compound.getListOrEmpty("Items");
             this.createInventory();
             for (Tag inbt : nbttaglist) {
                 CompoundTag CompoundNBT = (net.minecraft.nbt.CompoundTag) inbt;
-                int j = CompoundNBT.getByte("Slot") & 255;
+                int j = CompoundNBT.getByteOr("Slot", (byte) 0) & 255;
                 dragonInventory.setItem(j, ItemStack.of(CompoundNBT));
             }
         }
-        this.setCrystalBound(compound.getBoolean("CrystalBound"));
-        if (compound.contains("CustomName", 8) && !compound.getString("CustomName").startsWith("TextComponent")) {
-            this.setCustomName(Component.Serializer.fromJson(compound.getString("CustomName")));
+        this.setCrystalBound(compound.getBooleanOr("CrystalBound", false));
+        if (compound.contains("CustomName") && !compound.getStringOr("CustomName", "").startsWith("TextComponent")) {
+            this.setCustomName(Component.Serializer.fromJson(compound.getStringOr("CustomName", "")));
         }
 
         this.setConfigurableAttributes();

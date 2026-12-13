@@ -21,7 +21,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SpreadingSnowyDirtBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
-import net.minecraftforge.common.MinecraftForge;
+import com.github.alexthe666.iceandfire.compat.forge.MinecraftForge;
 import net.minecraftforge.event.ForgeEventFactory;
 
 public class IafDragonDestructionManager {

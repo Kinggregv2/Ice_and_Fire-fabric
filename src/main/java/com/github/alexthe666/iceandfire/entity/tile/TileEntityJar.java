@@ -80,17 +80,17 @@ public class TileEntityJar extends BlockEntity {
     public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket packet) {
         load(packet.getTag());
         if (!level.isClientSide()) {
-            IceAndFire.sendMSGToAll(new MessageUpdatePixieHouseModel(worldPosition.asLong(), packet.getTag().getInt("PixieType")));
+            IceAndFire.sendMSGToAll(new MessageUpdatePixieHouseModel(worldPosition.asLong(), packet.getTag().getIntOr("PixieType", 0)));
         }
     }
 
     @Override
     public void load(CompoundTag compound) {
-        hasPixie = compound.getBoolean("HasPixie");
-        pixieType = compound.getInt("PixieType");
-        hasProduced = compound.getBoolean("HasProduced");
-        ticksExisted = compound.getInt("TicksExisted");
-        tamedPixie = compound.getBoolean("TamedPixie");
+        hasPixie = compound.getBooleanOr("HasPixie", false);
+        pixieType = compound.getIntOr("PixieType", 0);
+        hasProduced = compound.getBooleanOr("HasProduced", false);
+        ticksExisted = compound.getIntOr("TicksExisted", 0);
+        tamedPixie = compound.getBooleanOr("TamedPixie", false);
         if (compound.hasUUID("PixieOwnerUUID")) {
             pixieOwnerUUID = compound.getUUID("PixieOwnerUUID");
         }

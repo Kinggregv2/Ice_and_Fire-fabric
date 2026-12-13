@@ -48,10 +48,10 @@ public class ItemCyclopsEye extends Item {
                         }
                     }
                     if (inflictedDamage) {
-                        stack.getTag().putInt("HurtingTicks", stack.getTag().getInt("HurtingTicks") + 1);
+                        stack.getTag().putInt("HurtingTicks", stack.getTag().getIntOr("HurtingTicks", 0) + 1);
                     }
                 }
-                if (stack.getTag().getInt("HurtingTicks") > 120) {
+                if (stack.getTag().getIntOr("HurtingTicks", 0) > 120) {
                     stack.hurtAndBreak(1, (LivingEntity) entity, (p_220017_1_) -> {
                     });
                     stack.getTag().putInt("HurtingTicks", 0);

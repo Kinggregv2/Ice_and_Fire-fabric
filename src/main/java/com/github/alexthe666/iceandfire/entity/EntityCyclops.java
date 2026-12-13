@@ -48,7 +48,7 @@ import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.MinecraftForge;
+import com.github.alexthe666.iceandfire.compat.forge.MinecraftForge;
 import net.minecraftforge.registries.ForgeRegistries;
 import org.jetbrains.annotations.NotNull;
 
@@ -199,8 +199,8 @@ public class EntityCyclops extends Monster implements IAnimatedEntity, IBlacklis
     @Override
     public void readAdditionalSaveData(@NotNull CompoundTag compound) {
         super.readAdditionalSaveData(compound);
-        this.setBlinded(compound.getBoolean("Blind"));
-        this.setVariant(compound.getInt("Variant"));
+        this.setBlinded(compound.getBooleanOr("Blind", false));
+        this.setVariant(compound.getIntOr("Variant", 0));
         this.setConfigurableAttributes();
     }
 

@@ -331,9 +331,9 @@ public class EntityHydra extends Monster implements IAnimatedEntity, IMultipartE
     @Override
     public void readAdditionalSaveData(@NotNull CompoundTag compound) {
         super.readAdditionalSaveData(compound);
-        this.setVariant(compound.getInt("Variant"));
-        this.setHeadCount(compound.getInt("HeadCount"));
-        this.setSeveredHead(compound.getInt("SeveredHead"));
+        this.setVariant(compound.getIntOr("Variant", 0));
+        this.setHeadCount(compound.getIntOr("HeadCount", 0));
+        this.setSeveredHead(compound.getIntOr("SeveredHead", 0));
         for (int i = 0; i < HEADS; i++) {
             headDamageTracker[i] = compound.getFloat("HeadDamage" + i);
         }

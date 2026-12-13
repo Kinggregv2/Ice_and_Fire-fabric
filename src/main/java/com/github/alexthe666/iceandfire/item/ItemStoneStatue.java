@@ -31,8 +31,8 @@ public class ItemStoneStatue extends Item {
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level worldIn, @NotNull List<Component> tooltip, @NotNull TooltipFlag flagIn) {
         if (stack.getTag() != null) {
-            boolean isPlayer = stack.getTag().getBoolean("IAFStoneStatuePlayerEntity");
-            String id = stack.getTag().getString("IAFStoneStatueEntityID");
+            boolean isPlayer = stack.getTag().getBooleanOr("IAFStoneStatuePlayerEntity", false);
+            String id = stack.getTag().getStringOr("IAFStoneStatueEntityID", "");
             if (EntityType.byString(id).orElse(null) != null) {
                 EntityType type = EntityType.byString(id).orElse(null);
                 MutableComponent untranslated = isPlayer ? Component.translatable("entity.minecraft.player") : Component.translatable(type.getDescriptionId());
@@ -54,8 +54,8 @@ public class ItemStoneStatue extends Item {
         } else {
             ItemStack stack = context.getPlayer().getItemInHand(context.getHand());
             if (stack.getTag() != null) {
-                String id = stack.getTag().getString("IAFStoneStatueEntityID");
-                CompoundTag statueNBT = stack.getTag().getCompound("IAFStoneStatueNBT");
+                String id = stack.getTag().getStringOr("IAFStoneStatueEntityID", "");
+                CompoundTag statueNBT = stack.getTag().getCompoundOrEmpty("IAFStoneStatueNBT");
                 EntityStoneStatue statue = new EntityStoneStatue(IafEntityRegistry.STONE_STATUE.get(),
                     context.getLevel());
                 statue.readAdditionalSaveData(statueNBT);

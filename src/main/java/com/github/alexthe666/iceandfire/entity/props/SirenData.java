@@ -5,7 +5,7 @@ import com.github.alexthe666.iceandfire.entity.EntitySiren;
 import com.github.alexthe666.iceandfire.entity.util.IHearsSiren;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtUtils;
+import com.github.alexthe666.iceandfire.compat.forge.NbtCompat;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -128,7 +128,7 @@ public class SirenData {
         CompoundTag sirenData = new CompoundTag();
 
         if (charmedBy != null) {
-            sirenData.put("charmedByUUID", NbtUtils.createUUID(charmedBy.getUUID()));
+            sirenData.put("charmedByUUID", NbtCompat.createUUID(charmedBy.getUUID()));
             sirenData.putInt("charmedById", charmedBy.getId());
         } else {
             sirenData.putInt("charmedById", -1);
@@ -141,16 +141,16 @@ public class SirenData {
     }
 
     public void deserialize(final CompoundTag tag) {
-        CompoundTag sirenData = tag.getCompound("sirenData");
+        CompoundTag sirenData = tag.getCompoundOrEmpty("sirenData");
         Tag uuidTag = sirenData.get("charmedByUUID");
 
         if (uuidTag != null) {
-            charmedByUUID = NbtUtils.loadUUID(uuidTag);
+            charmedByUUID = NbtCompat.loadUUID(uuidTag);
         }
 
-        charmedById = sirenData.getInt("charmedById");
-        charmTime = sirenData.getInt("charmTime");
-        isCharmed = sirenData.getBoolean("isCharmed");
+        charmedById = sirenData.getIntOr("charmedById", 0);
+        charmTime = sirenData.getIntOr("charmTime", 0);
+        isCharmed = sirenData.getBooleanOr("isCharmed", false);
         isInitialized = false;
     }
 

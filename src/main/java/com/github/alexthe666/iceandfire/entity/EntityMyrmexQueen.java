@@ -42,7 +42,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
-import net.minecraftforge.common.MinecraftForge;
+import com.github.alexthe666.iceandfire.compat.forge.MinecraftForge;
 import org.jetbrains.annotations.NotNull;
 
 import org.jspecify.annotations.Nullable;
@@ -112,8 +112,8 @@ public class EntityMyrmexQueen extends EntityMyrmexBase {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        this.eggTicks = tag.getInt("EggTicks");
-        this.setMadeHome(tag.getBoolean("MadeHome"));
+        this.eggTicks = tag.getIntOr("EggTicks", 0);
+        this.setMadeHome(tag.getBooleanOr("MadeHome", false));
     }
 
     public boolean hasMadeHome() {

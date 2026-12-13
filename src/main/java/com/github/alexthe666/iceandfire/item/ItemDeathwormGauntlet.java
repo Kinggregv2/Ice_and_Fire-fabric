@@ -76,7 +76,7 @@ public class ItemDeathwormGauntlet extends Item {
             if (entity instanceof Player player) {
                 CompoundTag tag = stack.getOrCreateTag();
 
-                if (tag.getInt("HolderID") != player.getId()) {
+                if (tag.getIntOr("HolderID", 0) != player.getId()) {
                     tag.putInt("HolderID", player.getId());
                 }
 
@@ -99,7 +99,7 @@ public class ItemDeathwormGauntlet extends Item {
 
         CompoundTag tag = stack.getOrCreateTag();
 
-        if (tag.getInt("HolderID") != -1) {
+        if (tag.getIntOr("HolderID", 0) != -1) {
             tag.putInt("HolderID", -1);
         }
     }

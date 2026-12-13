@@ -354,13 +354,13 @@ public class EntityCockatrice extends TamableAnimal implements IAnimatedEntity, 
     @Override
     public void readAdditionalSaveData(@NotNull CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        this.setHen(tag.getBoolean("Hen"));
-        this.setStaring(tag.getBoolean("Staring"));
-        this.setTamingLevel(tag.getInt("TamingLevel"));
-        this.setTamingPlayer(tag.getInt("TamingPlayer"));
-        this.setCommand(tag.getInt("Command"));
-        this.hasHomePosition = tag.getBoolean("HasHomePosition");
-        if (hasHomePosition && tag.getInt("HomeAreaX") != 0 && tag.getInt("HomeAreaY") != 0 && tag.getInt("HomeAreaZ") != 0) {
+        this.setHen(tag.getBooleanOr("Hen", false));
+        this.setStaring(tag.getBooleanOr("Staring", false));
+        this.setTamingLevel(tag.getIntOr("TamingLevel", 0));
+        this.setTamingPlayer(tag.getIntOr("TamingPlayer", 0));
+        this.setCommand(tag.getIntOr("Command", 0));
+        this.hasHomePosition = tag.getBooleanOr("HasHomePosition", false);
+        if (hasHomePosition && tag.getIntOr("HomeAreaX", 0) != 0 && tag.getIntOr("HomeAreaY", 0) != 0 && tag.getIntOr("HomeAreaZ", 0) != 0) {
             homePos = new HomePosition(tag, this.level());
         }
         this.setConfigurableAttributes();

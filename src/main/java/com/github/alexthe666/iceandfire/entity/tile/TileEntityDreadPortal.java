@@ -35,13 +35,13 @@ public class TileEntityDreadPortal extends BlockEntity {
     @Override
     public void load(@NotNull CompoundTag compound) {
         super.load(compound);
-        this.age = compound.getLong("Age");
+        this.age = compound.getLongOr("Age", 0L);
 
-        if (compound.contains("ExitPortal", 10)) {
+        if (compound.contains("ExitPortal")) {
             this.exitPortal = BlockPos.ZERO;
         }
 
-        this.exactTeleport = compound.getBoolean("ExactTeleport");
+        this.exactTeleport = compound.getBooleanOr("ExactTeleport", false);
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, TileEntityDreadPortal dreadPortal) {

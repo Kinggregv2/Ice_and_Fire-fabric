@@ -145,13 +145,13 @@ public class EntityStoneStatue extends LivingEntity implements IBlacklistedFromS
     @Override
     public void readAdditionalSaveData(@NotNull CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        this.setCrackAmount(tag.getByte("CrackAmount"));
-        this.setTrappedEntityWidth(tag.getFloat("StatueWidth"));
-        this.setTrappedHeight(tag.getFloat("StatueHeight"));
-        this.setTrappedScale(tag.getFloat("StatueScale"));
-        this.setTrappedEntityTypeString(tag.getString("StatueEntityType"));
+        this.setCrackAmount(tag.getByteOr("CrackAmount", (byte) 0));
+        this.setTrappedEntityWidth(tag.getFloatOr("StatueWidth", 0.0F));
+        this.setTrappedHeight(tag.getFloatOr("StatueHeight", 0.0F));
+        this.setTrappedScale(tag.getFloatOr("StatueScale", 0.0F));
+        this.setTrappedEntityTypeString(tag.getStringOr("StatueEntityType", ""));
         if (tag.contains("StatueEntityTag")) {
-            this.setTrappedTag(tag.getCompound("StatueEntityTag"));
+            this.setTrappedTag(tag.getCompoundOrEmpty("StatueEntityTag"));
 
         }
     }

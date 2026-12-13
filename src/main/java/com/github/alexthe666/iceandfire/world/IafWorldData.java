@@ -93,9 +93,9 @@ public class IafWorldData extends SavedData {
             ListTag list = tag.getList(type.toString(), ListTag.TAG_COMPOUND);
 
             for (int i = 0; i < list.size(); i++) {
-                CompoundTag entry = list.getCompound(i);
-                String id = entry.getString("id");
-                BlockPos position = NbtUtils.readBlockPos(entry.getCompound("position"));
+                CompoundTag entry = list.getCompoundOrEmpty(i);
+                String id = entry.getStringOr("id", "");
+                BlockPos position = NbtUtils.readBlockPos(entry.getCompoundOrEmpty("position"));
                 LAST_GENERATED.get(type).add(Map.entry(id, position));
             }
         }

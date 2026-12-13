@@ -182,9 +182,9 @@ public class EntityDreadGhoul extends EntityDreadMob implements IAnimatedEntity,
     @Override
     public void readAdditionalSaveData(CompoundTag compound) {
         super.readAdditionalSaveData(compound);
-        this.setVariant(compound.getInt("Variant"));
-        this.setScreamStage(compound.getInt("ScreamStage"));
-        this.setSize(compound.getFloat("DreadScale"));
+        this.setVariant(compound.getIntOr("Variant", 0));
+        this.setScreamStage(compound.getIntOr("ScreamStage", 0));
+        this.setSize(compound.getFloatOr("DreadScale", 0.0F));
     }
 
     public int getVariant() {

@@ -176,10 +176,10 @@ public class EntityDragonSkull extends Animal implements IBlacklistedFromStatues
 
     @Override
     public void readAdditionalSaveData(CompoundTag compound) {
-        this.setDragonType(compound.getInt("Type"));
-        this.setStage(compound.getInt("Stage"));
-        this.setDragonAge(compound.getInt("DragonAge"));
-        this.setYaw(compound.getFloat("DragonYaw"));
+        this.setDragonType(compound.getIntOr("Type", 0));
+        this.setStage(compound.getIntOr("Stage", 0));
+        this.setDragonAge(compound.getIntOr("DragonAge", 0));
+        this.setYaw(compound.getFloatOr("DragonYaw", 0.0F));
         super.readAdditionalSaveData(compound);
     }
 

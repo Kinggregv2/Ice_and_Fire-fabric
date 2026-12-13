@@ -1,9 +1,9 @@
 package com.github.alexthe666.iceandfire.citadel.animation;
 
-import com.github.alexthe666.iceandfire.citadel.Citadel;
+import com.github.alexthe666.iceandfire.IceAndFire;
 import com.github.alexthe666.iceandfire.citadel.server.message.AnimationMessage;
 import net.minecraft.world.entity.Entity;
-import net.minecraftforge.common.MinecraftForge;
+import com.github.alexthe666.iceandfire.compat.forge.MinecraftForge;
 import org.apache.commons.lang3.ArrayUtils;
 
 /**
@@ -25,7 +25,7 @@ public enum AnimationHandler {
             return;
         }
         entity.setAnimation(animation);
-        Citadel.sendMSGToAll(new AnimationMessage(entity.getId(), ArrayUtils.indexOf(entity.getAnimations(), animation)));
+        IceAndFire.sendMSGToAll(new AnimationMessage(entity.getId(), ArrayUtils.indexOf(entity.getAnimations(), animation)));
     }
 
     /**

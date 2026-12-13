@@ -72,13 +72,13 @@ public class DragonPosWorldData extends SavedData {
     }
 
     public DragonPosWorldData load(CompoundTag nbt) {
-        this.tickCounter = nbt.getInt("Tick");
-        ListTag nbttaglist = nbt.getList("DragonMap", 10);
+        this.tickCounter = nbt.getIntOr("Tick", 0);
+        ListTag nbttaglist = nbt.getListOrEmpty("DragonMap");
         this.lastDragonPositions.clear();
         for (int i = 0; i < nbttaglist.size(); ++i) {
-            CompoundTag CompoundNBT = nbttaglist.getCompound(i);
+            CompoundTag CompoundNBT = nbttaglist.getCompoundOrEmpty(i);
             UUID uuid = CompoundNBT.getUUID("DragonUUID");
-            BlockPos pos = new BlockPos(CompoundNBT.getInt("DragonPosX"), CompoundNBT.getInt("DragonPosY"), CompoundNBT.getInt("DragonPosZ"));
+            BlockPos pos = new BlockPos(CompoundNBT.getIntOr("DragonPosX", 0), CompoundNBT.getIntOr("DragonPosY", 0), CompoundNBT.getIntOr("DragonPosZ", 0));
             this.lastDragonPositions.put(uuid, pos);
         }
         return this;

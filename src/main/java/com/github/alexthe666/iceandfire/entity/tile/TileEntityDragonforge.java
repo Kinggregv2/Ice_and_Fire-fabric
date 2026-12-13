@@ -202,7 +202,7 @@ public class TileEntityDragonforge extends BaseContainerBlockEntity implements W
         super.load(compound);
         this.forgeItemStacks = NonNullList.withSize(this.getContainerSize(), ItemStack.EMPTY);
         ContainerHelper.loadAllItems(compound, this.forgeItemStacks);
-        this.cookTime = compound.getInt("CookTime");
+        this.cookTime = compound.getIntOr("CookTime", 0);
     }
 
     @Override

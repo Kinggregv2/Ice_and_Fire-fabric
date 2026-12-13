@@ -38,7 +38,7 @@ public class ItemDragonHorn extends Item {
 
     public static int getDragonType(ItemStack stack) {
         if (stack.getTag() != null) {
-            String id = stack.getTag().getString("DragonHornEntityID");
+            String id = stack.getTag().getStringOr("DragonHornEntityID", "");
             if (EntityType.byString(id).isPresent()) {
                 EntityType entityType = EntityType.byString(id).get();
                 if (entityType == IafEntityRegistry.FIRE_DRAGON.get())
@@ -65,7 +65,7 @@ public class ItemDragonHorn extends Item {
     @Override
     public @NotNull InteractionResult interactLivingEntity(@NotNull ItemStack stack, Player playerIn, @NotNull LivingEntity target, @NotNull InteractionHand hand) {
         ItemStack trueStack = playerIn.getItemInHand(hand);
-        if (!playerIn.level().isClientSide() && hand == InteractionHand.MAIN_HAND && target instanceof EntityDragonBase && ((EntityDragonBase) target).isOwnedBy(playerIn) && (trueStack.getTag() == null || (trueStack.getTag() != null && trueStack.getTag().getCompound("EntityTag").isEmpty()))) {
+        if (!playerIn.level().isClientSide() && hand == InteractionHand.MAIN_HAND && target instanceof EntityDragonBase && ((EntityDragonBase) target).isOwnedBy(playerIn) && (trueStack.getTag() == null || (trueStack.getTag() != null && trueStack.getTag().getCompoundOrEmpty("EntityTag").isEmpty()))) {
             CompoundTag newTag = new CompoundTag();
 
             CompoundTag entityTag = new CompoundTag();
@@ -90,15 +90,15 @@ public class ItemDragonHorn extends Item {
         if (context.getClickedFace() != Direction.UP)
             return InteractionResult.FAIL;
         ItemStack stack = context.getItemInHand();
-        if (stack.getTag() != null && !stack.getTag().getString("DragonHornEntityID").isEmpty()) {
+        if (stack.getTag() != null && !stack.getTag().getStringOr("DragonHornEntityID", "").isEmpty()) {
             Level world = context.getLevel();
-            String id = stack.getTag().getString("DragonHornEntityID");
+            String id = stack.getTag().getStringOr("DragonHornEntityID", "");
             EntityType type = EntityType.byString(id).orElse(null);
             if (type != null) {
                 Entity entity = type.create(world);
                 if (entity instanceof EntityDragonBase) {
                     EntityDragonBase dragon = (EntityDragonBase) entity;
-                    dragon.load(stack.getTag().getCompound("EntityTag"));
+                    dragon.load(stack.getTag().getCompoundOrEmpty("EntityTag"));
                 }
                 //Still needed to allow for intercompatibility
                 if (stack.getTag().contains("EntityUUID"))
@@ -120,23 +120,23 @@ public class ItemDragonHorn extends Item {
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level worldIn, @NotNull List<Component> tooltip, @NotNull TooltipFlag flagIn) {
         if (stack.getTag() != null) {
-            CompoundTag entityTag = stack.getTag().getCompound("EntityTag");
+            CompoundTag entityTag = stack.getTag().getCompoundOrEmpty("EntityTag");
             if (!entityTag.isEmpty()) {
-                String id = stack.getTag().getString("DragonHornEntityID");
+                String id = stack.getTag().getStringOr("DragonHornEntityID", "");
                 if (EntityType.byString(id).isPresent()) {
                     EntityType type = EntityType.byString(id).get();
                     tooltip.add((Component.translatable(type.getDescriptionId())).withStyle(getTextColorForEntityType(type)));
                     String name = (Component.translatable("dragon.unnamed")).getString();
-                    if (!entityTag.getString("CustomName").isEmpty()) {
-                        MutableComponent component = Component.Serializer.fromJson(entityTag.getString("CustomName"));
+                    if (!entityTag.getStringOr("CustomName", "").isEmpty()) {
+                        MutableComponent component = Component.Serializer.fromJson(entityTag.getStringOr("CustomName", ""));
                         if (component != null)
                             name = component.getString();
                     }
 
                     tooltip.add((Component.literal(name)).withStyle(ChatFormatting.GRAY));
-                    String gender = (Component.translatable("dragon.gender")).getString() + " " + (Component.translatable(entityTag.getBoolean("Gender") ? "dragon.gender.male" : "dragon.gender.female")).getString();
+                    String gender = (Component.translatable("dragon.gender")).getString() + " " + (Component.translatable(entityTag.getBooleanOr("Gender", false) ? "dragon.gender.male" : "dragon.gender.female")).getString();
                     tooltip.add((Component.literal(gender)).withStyle(ChatFormatting.GRAY));
-                    int stagenumber = entityTag.getInt("AgeTicks") / 24000;
+                    int stagenumber = entityTag.getIntOr("AgeTicks", 0) / 24000;
                     int stage1 = 0;
                     if (stagenumber >= 100) {
                         stage1 = 5;

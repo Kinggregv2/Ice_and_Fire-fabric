@@ -126,11 +126,11 @@ public class MyrmexWorldData extends SavedData {
     }
 
     public void load(CompoundTag nbt) {
-        this.tickCounter = nbt.getInt("Tick");
-        ListTag nbttaglist = nbt.getList("Hives", 10);
+        this.tickCounter = nbt.getIntOr("Tick", 0);
+        ListTag nbttaglist = nbt.getListOrEmpty("Hives");
 
         for (int i = 0; i < nbttaglist.size(); ++i) {
-            CompoundTag CompoundNBT = nbttaglist.getCompound(i);
+            CompoundTag CompoundNBT = nbttaglist.getCompoundOrEmpty(i);
             MyrmexHive village = new MyrmexHive();
             village.readVillageDataFromNBT(CompoundNBT);
             this.hiveList.add(village);

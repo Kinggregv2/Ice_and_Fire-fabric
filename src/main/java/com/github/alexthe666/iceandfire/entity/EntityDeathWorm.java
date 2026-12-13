@@ -59,7 +59,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.minecraftforge.common.MinecraftForge;
+import com.github.alexthe666.iceandfire.compat.forge.MinecraftForge;
 import org.jetbrains.annotations.NotNull;
 
 import org.jspecify.annotations.Nullable;
@@ -307,12 +307,12 @@ public class EntityDeathWorm extends TamableAnimal implements ISyncMount, ICusto
     @Override
     public void readAdditionalSaveData(@NotNull CompoundTag compound) {
         super.readAdditionalSaveData(compound);
-        this.setVariant(compound.getInt("Variant"));
-        this.growthCounter = compound.getInt("GrowthCounter");
-        this.setDeathWormScale(compound.getFloat("Scale"));
-        this.setWormAge(compound.getInt("WormAge"));
-        this.setWormHome(BlockPos.of(compound.getLong("WormHome")));
-        this.willExplode = compound.getBoolean("WillExplode");
+        this.setVariant(compound.getIntOr("Variant", 0));
+        this.growthCounter = compound.getIntOr("GrowthCounter", 0);
+        this.setDeathWormScale(compound.getFloatOr("Scale", 0.0F));
+        this.setWormAge(compound.getIntOr("WormAge", 0));
+        this.setWormHome(BlockPos.of(compound.getLongOr("WormHome", 0L)));
+        this.willExplode = compound.getBooleanOr("WillExplode", false);
         this.setConfigurableAttributes();
     }
 

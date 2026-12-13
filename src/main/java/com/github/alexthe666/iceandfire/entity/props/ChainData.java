@@ -2,7 +2,7 @@ package com.github.alexthe666.iceandfire.entity.props;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtUtils;
+import com.github.alexthe666.iceandfire.compat.forge.NbtCompat;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -99,7 +99,7 @@ public class ChainData {
                 Entity entity = chainedTo.get(i);
 
                 ids[i] = entity.getId();
-                uuids.add(NbtUtils.createUUID(entity.getUUID()));
+                uuids.add(NbtCompat.createUUID(entity.getUUID()));
             }
 
             chainedData.putIntArray("chainedToIds", ids);
@@ -110,9 +110,9 @@ public class ChainData {
     }
 
     public void deserialize(final CompoundTag tag) {
-        CompoundTag chainedData = tag.getCompound("chainedData");
-        int[] loadedChainedToIds = chainedData.getIntArray("chainedToIds");
-        ListTag uuids = chainedData.getList("chainedToUUIDs", ListTag.TAG_INT_ARRAY);
+        CompoundTag chainedData = tag.getCompoundOrEmpty("chainedData");
+        int[] loadedChainedToIds = chainedData.getIntArray("chainedToIds").orElse(new int[0]);
+        ListTag uuids = chainedData.getListOrEmpty("chainedToUUIDs");
 
         isInitialized = false;
 
@@ -130,7 +130,7 @@ public class ChainData {
             chainedToUUIDs = new ArrayList<>();
 
             for (Tag uuid : uuids) {
-                chainedToUUIDs.add(NbtUtils.loadUUID(uuid));
+                chainedToUUIDs.add(NbtCompat.loadUUID(uuid));
             }
         } else {
             chainedToUUIDs = null;

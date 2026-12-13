@@ -118,7 +118,7 @@ public class EntityMyrmexWorker extends EntityMyrmexBase {
                 CompoundTag tag = this.getItemInHand(InteractionHand.MAIN_HAND).getTag();
                 int metadata = 0;
                 if (tag != null) {
-                    metadata = tag.getInt("EggOrdinal");
+                    metadata = tag.getIntOr("EggOrdinal", 0);
                 }
                 EntityMyrmexEgg egg = new EntityMyrmexEgg(IafEntityRegistry.MYRMEX_EGG.get(), level());
                 egg.copyPosition(this);

@@ -109,11 +109,11 @@ public class MiscData {
     }
 
     public void deserialize(final CompoundTag tag) {
-        CompoundTag miscData = tag.getCompound("miscData");
-        loveTicks = miscData.getInt("loveTicks");
-        lungeTicks = miscData.getInt("lungeTicks");
-        hasDismounted = miscData.getBoolean("hasDismounted");
-        int[] loadedChainedToIds = miscData.getIntArray("targetedByScepterIds");
+        CompoundTag miscData = tag.getCompoundOrEmpty("miscData");
+        loveTicks = miscData.getIntOr("loveTicks", 0);
+        lungeTicks = miscData.getIntOr("lungeTicks", 0);
+        hasDismounted = miscData.getBooleanOr("hasDismounted", false);
+        int[] loadedChainedToIds = miscData.getIntArray("targetedByScepterIds").orElse(new int[0]);
 
         isInitialized = false;
 

@@ -181,8 +181,8 @@ public class EntityDreadLich extends EntityDreadMob implements IAnimatedEntity, 
     @Override
     public void readAdditionalSaveData(CompoundTag compound) {
         super.readAdditionalSaveData(compound);
-        this.setVariant(compound.getInt("Variant"));
-        this.setMinionCount(compound.getInt("MinionCount"));
+        this.setVariant(compound.getIntOr("Variant", 0));
+        this.setMinionCount(compound.getIntOr("MinionCount", 0));
         this.setCombatTask();
     }
 

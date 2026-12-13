@@ -62,7 +62,7 @@ public class ItemDragonSkull extends Item {
         String iceorfire = "dragon." + getType(dragonType);
         tooltip.add(Component.translatable(iceorfire).withStyle(ChatFormatting.GRAY));
         if (stack.getTag() != null) {
-            tooltip.add(Component.translatable("dragon.stage").withStyle(ChatFormatting.GRAY).append(Component.literal(" " + stack.getTag().getInt("Stage"))));
+            tooltip.add(Component.translatable("dragon.stage").withStyle(ChatFormatting.GRAY).append(Component.literal(" " + stack.getTag().getIntOr("Stage", 0))));
         }
     }
 
@@ -77,8 +77,8 @@ public class ItemDragonSkull extends Item {
         if (stack.getTag() != null) {
             EntityDragonSkull skull = new EntityDragonSkull(IafEntityRegistry.DRAGON_SKULL.get(), context.getLevel());
             skull.setDragonType(dragonType);
-            skull.setStage(stack.getTag().getInt("Stage"));
-            skull.setDragonAge(stack.getTag().getInt("DragonAge"));
+            skull.setStage(stack.getTag().getIntOr("Stage", 0));
+            skull.setDragonAge(stack.getTag().getIntOr("DragonAge", 0));
             BlockPos offset = context.getClickedPos().relative(context.getClickedFace(), 1);
             skull.moveTo(offset.getX() + 0.5, offset.getY(), offset.getZ() + 0.5, 0, 0);
             float yaw = context.getPlayer().getYRot();

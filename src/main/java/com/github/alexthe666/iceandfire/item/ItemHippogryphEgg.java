@@ -80,7 +80,7 @@ public class ItemHippogryphEgg extends Item {
         CompoundTag tag = stack.getTag();
         int eggOrdinal = 0;
         if (tag != null) {
-            eggOrdinal = tag.getInt("EggOrdinal");
+            eggOrdinal = tag.getIntOr("EggOrdinal", 0);
         }
 
         String type = EnumHippogryphTypes.values()[Mth.clamp(eggOrdinal, 0, EnumHippogryphTypes.values().length - 1)].name().toLowerCase();

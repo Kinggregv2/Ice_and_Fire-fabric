@@ -30,7 +30,7 @@ public class RenderTideTridentItem extends BlockEntityWithoutLevelRenderer {
         if (type == ItemDisplayContext.GUI || type == ItemDisplayContext.FIXED || type == ItemDisplayContext.NONE || type == ItemDisplayContext.GROUND) {
             ItemStack tridentInventory = new ItemStack(IafItemRegistry.TIDE_TRIDENT_INVENTORY.get());
             if (stack.isEnchanted()) {
-                ListTag enchantments = stack.getTag().getList("Enchantments", 10);
+                ListTag enchantments = stack.getTag().getListOrEmpty("Enchantments");
                 tridentInventory.addTagElement("Enchantments", enchantments);
             }
             Minecraft.getInstance().getItemRenderer().renderStatic(tridentInventory, type, type == ItemDisplayContext.GROUND ? combinedLightIn : 240, combinedOverlayIn, stackIn, bufferIn, Minecraft.getInstance().level, 0);

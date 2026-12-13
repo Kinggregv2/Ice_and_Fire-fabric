@@ -1,6 +1,6 @@
 package com.github.alexthe666.iceandfire.config;
 
-import net.minecraftforge.common.ForgeConfigSpec;
+import com.github.alexthe666.iceandfire.compat.forge.ForgeConfigSpec;
 
 public class ClientConfig {
 

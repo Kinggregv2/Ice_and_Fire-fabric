@@ -402,16 +402,16 @@ public class EntityHippocampus extends TamableAnimal implements ISyncMount, IAni
     @Override
     public void readAdditionalSaveData(@NotNull CompoundTag compound) {
         super.readAdditionalSaveData(compound);
-        this.setVariant(compound.getInt("Variant"));
-        this.setChested(compound.getBoolean("Chested"));
-        this.setSaddled(compound.getBoolean("Saddled"));
-        this.setArmor(compound.getInt("Armor"));
+        this.setVariant(compound.getIntOr("Variant", 0));
+        this.setChested(compound.getBooleanOr("Chested", false));
+        this.setSaddled(compound.getBooleanOr("Saddled", false));
+        this.setArmor(compound.getIntOr("Armor", 0));
         if (inventory != null) {
-            ListTag nbttaglist = compound.getList("Items", 10);
+            ListTag nbttaglist = compound.getListOrEmpty("Items");
             this.createInventory();
             for (int i = 0; i < nbttaglist.size(); ++i) {
-                CompoundTag CompoundNBT = nbttaglist.getCompound(i);
-                int j = CompoundNBT.getByte("Slot") & 255;
+                CompoundTag CompoundNBT = nbttaglist.getCompoundOrEmpty(i);
+                int j = CompoundNBT.getByteOr("Slot", (byte) 0) & 255;
                 this.inventory.setItem(j, ItemStack.of(CompoundNBT));
             }
         }

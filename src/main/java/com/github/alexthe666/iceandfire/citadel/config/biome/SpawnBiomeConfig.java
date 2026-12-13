@@ -1,6 +1,6 @@
 package com.github.alexthe666.iceandfire.citadel.config.biome;
 
-import com.github.alexthe666.iceandfire.citadel.Citadel;
+import com.github.alexthe666.iceandfire.IceAndFire;
 import com.google.common.reflect.TypeToken;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;

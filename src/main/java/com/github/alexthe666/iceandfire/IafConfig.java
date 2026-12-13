@@ -1,7 +1,6 @@
 package com.github.alexthe666.iceandfire;
 
 import com.github.alexthe666.iceandfire.config.ConfigHolder;
-import net.minecraftforge.fml.config.ModConfig;
 
 public class IafConfig {
     public static boolean customMainMenu = true;
@@ -142,7 +141,7 @@ public class IafConfig {
     public static int villagerHouseWeight = 5;
     public static boolean allowAttributeOverriding = true;
 
-    public static void bakeClient(final ModConfig config) {
+    public static void bakeClient() {
         try {
             customMainMenu = ConfigHolder.CLIENT.customMainMenu.get();
             useVanillaFont = ConfigHolder.CLIENT.useVanillaFont.get();
@@ -153,7 +152,7 @@ public class IafConfig {
         }
     }
 
-    public static void bakeServer(final ModConfig config) {
+    public static void bakeServer() {
         try {
             generateDragonSkeletons = ConfigHolder.SERVER.generateDragonSkeletons.get();
             generateDragonSkeletonChance = ConfigHolder.SERVER.generateDragonSkeletonChance.get();

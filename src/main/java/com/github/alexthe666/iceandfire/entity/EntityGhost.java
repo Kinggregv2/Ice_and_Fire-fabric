@@ -345,10 +345,10 @@ public class EntityGhost extends Monster implements IAnimatedEntity, IVillagerFe
     @Override
     public void readAdditionalSaveData(@NotNull CompoundTag compound) {
         super.readAdditionalSaveData(compound);
-        this.setColor(compound.getInt("Color"));
-        this.setDaytimeMode(compound.getBoolean("DaytimeMode"));
-        this.setDaytimeCounter(compound.getInt("DaytimeCounter"));
-        this.setFromChest(compound.getBoolean("FromChest"));
+        this.setColor(compound.getIntOr("Color", 0));
+        this.setDaytimeMode(compound.getBooleanOr("DaytimeMode", false));
+        this.setDaytimeCounter(compound.getIntOr("DaytimeCounter", 0));
+        this.setFromChest(compound.getBooleanOr("FromChest", false));
 
         this.setConfigurableAttributes();
     }

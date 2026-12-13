@@ -53,7 +53,7 @@ public class ItemSummoningCrystal extends Item {
         if (stack.getItem() instanceof ItemSummoningCrystal && stack.getTag() != null) {
             for (String tagInfo : stack.getTag().getAllKeys()) {
                 if (tagInfo.contains("Dragon")) {
-                    return stack.getTag().getCompound(tagInfo);
+                    return stack.getTag().getCompoundOrEmpty(tagInfo);
                 }
             }
         }
@@ -87,10 +87,10 @@ public class ItemSummoningCrystal extends Item {
         if (stack.getTag() != null) {
             for (String tagInfo : stack.getTag().getAllKeys()) {
                 if (tagInfo.contains("Dragon")) {
-                    CompoundTag dragonTag = stack.getTag().getCompound(tagInfo);
+                    CompoundTag dragonTag = stack.getTag().getCompoundOrEmpty(tagInfo);
                     String dragonName = I18n.get(desc);
-                    if (!dragonTag.getString("CustomName").isEmpty()) {
-                        dragonName = dragonTag.getString("CustomName");
+                    if (!dragonTag.getStringOr("CustomName", "").isEmpty()) {
+                        dragonName = dragonTag.getStringOr("CustomName", "");
                     }
                     tooltip.add(Component.translatable("item.iceandfire.summoning_crystal.bound", dragonName).withStyle(ChatFormatting.GRAY));
                     flag = true;
@@ -132,7 +132,7 @@ public class ItemSummoningCrystal extends Item {
 
         this.dragonUuid = dragonTag.getUUID("DragonUUID");
 
-        IceAndFire.LOGGER.info("Trying to summon dragon {} {}", this.dragonUuid, dragonTag.getString("CustomName"));
+        IceAndFire.LOGGER.info("Trying to summon dragon {} {}", this.dragonUuid, dragonTag.getStringOr("CustomName", ""));
         Entity entity = serverWorld.getEntity(this.dragonUuid);
         // If the dragon is already loaded, summon it immediately
         if (entity != null) {

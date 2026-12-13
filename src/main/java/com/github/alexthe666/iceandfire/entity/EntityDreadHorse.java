@@ -60,7 +60,7 @@ public class EntityDreadHorse extends SkeletonHorse implements IDreadMob {
         if (compound.hasUUID("CommanderUUID")) {
             uuid = compound.getUUID("CommanderUUID");
         } else {
-            String s = compound.getString("CommanderUUID");
+            String s = compound.getStringOr("CommanderUUID", "");
             uuid = OldUsersConverter.convertMobOwnerIfNecessary(this.getServer(), s);
         }
 

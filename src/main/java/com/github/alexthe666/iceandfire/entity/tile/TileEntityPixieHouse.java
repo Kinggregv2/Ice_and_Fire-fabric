@@ -91,7 +91,7 @@ public class TileEntityPixieHouse extends BlockEntity {
         load(packet.getTag());
         if (!level.isClientSide()) {
             IceAndFire.sendMSGToAll(
-                new MessageUpdatePixieHouseModel(worldPosition.asLong(), packet.getTag().getInt("HouseType")));
+                new MessageUpdatePixieHouseModel(worldPosition.asLong(), packet.getTag().getIntOr("HouseType", 0)));
         }
     }
 
@@ -102,10 +102,10 @@ public class TileEntityPixieHouse extends BlockEntity {
 
     @Override
     public void load(CompoundTag compound) {
-        houseType = compound.getInt("HouseType");
-        hasPixie = compound.getBoolean("HasPixie");
-        pixieType = compound.getInt("PixieType");
-        tamedPixie = compound.getBoolean("TamedPixie");
+        houseType = compound.getIntOr("HouseType", 0);
+        hasPixie = compound.getBooleanOr("HasPixie", false);
+        pixieType = compound.getIntOr("PixieType", 0);
+        tamedPixie = compound.getBooleanOr("TamedPixie", false);
         if (compound.hasUUID("PixieOwnerUUID")) {
             pixieOwnerUUID = compound.getUUID("PixieOwnerUUID");
         }

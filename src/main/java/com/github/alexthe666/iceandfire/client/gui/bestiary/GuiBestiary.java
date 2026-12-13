@@ -61,7 +61,7 @@ public class GuiBestiary extends Screen {
         if (!book.isEmpty() && book.getItem() != null && book.getItem() == IafItemRegistry.BESTIARY.get()) {
             if (book.getTag() != null) {
                 Set<EnumBestiaryPages> pages = EnumBestiaryPages
-                        .containedPages(Ints.asList(book.getTag().getIntArray("Pages")));
+                        .containedPages(Ints.asList(book.getTag().getIntArray("Pages").orElse(new int[0])));
                 allPageTypes.addAll(pages);
                 // Make sure the pages are sorted according to the enum
                 allPageTypes.sort(Comparator.comparingInt(Enum::ordinal));

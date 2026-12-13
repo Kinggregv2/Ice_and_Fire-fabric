@@ -72,15 +72,15 @@ public class TileEntityEggInIce extends BlockEntity {
     @Override
     public void load(@NotNull CompoundTag tag) {
         super.load(tag);
-        type = EnumDragonEgg.values()[tag.getByte("Color")];
-        age = tag.getInt("Age");
+        type = EnumDragonEgg.values()[tag.getByteOr("Color", (byte) 0)];
+        age = tag.getIntOr("Age", 0);
         UUID s = null;
 
         if (tag.hasUUID("OwnerUUID")) {
             s = tag.getUUID("OwnerUUID");
         } else {
             try {
-                String s1 = tag.getString("OwnerUUID");
+                String s1 = tag.getStringOr("OwnerUUID", "");
                 s = OldUsersConverter.convertMobOwnerIfNecessary(this.level.getServer(), s1);
             } catch (Exception ignored) {
             }

@@ -59,9 +59,9 @@ public class EntityMyrmexEgg extends LivingEntity implements IBlacklistedFromSta
     @Override
     public void readAdditionalSaveData(@NotNull CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        this.setJungle(tag.getBoolean("Jungle"));
-        this.setMyrmexAge(tag.getInt("MyrmexAge"));
-        this.setMyrmexCaste(tag.getInt("MyrmexCaste"));
+        this.setJungle(tag.getBooleanOr("Jungle", false));
+        this.setMyrmexAge(tag.getIntOr("MyrmexAge", 0));
+        this.setMyrmexCaste(tag.getIntOr("MyrmexCaste", 0));
         hiveUUID = tag.getUUID("HiveUUID");
     }
 

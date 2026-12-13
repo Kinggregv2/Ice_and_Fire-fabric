@@ -47,7 +47,7 @@ public class ItemMyrmexEgg extends Item {
         CompoundTag tag = stack.getTag();
         int eggOrdinal = 0;
         if (tag != null) {
-            eggOrdinal = tag.getInt("EggOrdinal");
+            eggOrdinal = tag.getIntOr("EggOrdinal", 0);
         }
         switch (eggOrdinal) {
             default:
@@ -80,7 +80,7 @@ public class ItemMyrmexEgg extends Item {
         CompoundTag tag = itemstack.getTag();
         int eggOrdinal = 0;
         if (tag != null) {
-            eggOrdinal = tag.getInt("EggOrdinal");
+            eggOrdinal = tag.getIntOr("EggOrdinal", 0);
         }
         egg.setJungle(isJungle);
         egg.setMyrmexCaste(eggOrdinal);
@@ -101,7 +101,7 @@ public class ItemMyrmexEgg extends Item {
         CompoundTag tag = stack.getTag();
         int eggOrdinal = 0;
         if (tag != null) {
-            eggOrdinal = tag.getInt("EggOrdinal");
+            eggOrdinal = tag.getIntOr("EggOrdinal", 0);
         }
         return super.isFoil(stack) || eggOrdinal == 4;
     }
