@@ -65,9 +65,11 @@ public class IafWorldRegistry {
 
     public static boolean isFarEnoughFromSpawn(final LevelAccessor level, final BlockPos position) {
         LevelData spawnPoint = level.getLevelData();
-        // Port: getXSpawn / getYSpawn -> respawn data (the original uses the spawn Y as Z coordinate, kept as is)
+        // Port: getXSpawn / getZSpawn -> respawn data
+        // Fix: the original used the spawn Y coordinate (getYSpawn) as the Z coordinate, so the distance check was made
+        // against the wrong point and dangerous structures could generate right next to the world spawn
         BlockPos spawnPos = spawnPoint.getRespawnData().pos();
-        BlockPos spawnRelative = new BlockPos(spawnPos.getX(), position.getY(), spawnPos.getY());
+        BlockPos spawnRelative = new BlockPos(spawnPos.getX(), position.getY(), spawnPos.getZ());
         return !spawnRelative.closerThan(position, IafConfig.dangerousWorldGenDistanceLimit);
     }
 
