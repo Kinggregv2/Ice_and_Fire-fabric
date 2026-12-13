@@ -52,3 +52,10 @@ jar {
 tasks.named('compileJava') {
 	options.compilerArgs += ['-Xmaxerrs', '100000']
 }
+
+tasks.register('printClasspath') {
+	def cp = sourceSets.main.compileClasspath
+	doLast {
+		println "CP=" + cp.asPath
+	}
+}
