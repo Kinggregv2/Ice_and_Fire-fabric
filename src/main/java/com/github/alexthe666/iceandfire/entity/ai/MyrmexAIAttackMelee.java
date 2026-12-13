@@ -127,8 +127,8 @@ public class MyrmexAIAttackMelee extends Goal {
 
             if (d0 <= d1 && this.attackTick <= 0) {
                 this.attackTick = 20;
-                this.myrmex.swing(InteractionHand.MAIN_HAND);
-                this.myrmex.doHurtTarget(entity);
+                this.myrmex.swingForAttack(InteractionHand.MAIN_HAND);
+                this.myrmex.doHurtTarget(getServerLevel(this.myrmex), entity);
             }
         }
     }

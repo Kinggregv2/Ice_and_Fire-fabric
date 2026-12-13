@@ -89,7 +89,7 @@ public class HippogryphAIMate extends Goal {
         this.targetMate.setAge(6000);
         this.hippo.resetLove();
         this.targetMate.resetLove();
-        egg.moveTo(this.hippo.getX(), this.hippo.getY(), this.hippo.getZ(), 0.0F, 0.0F);
+        egg.snapTo(this.hippo.getX(), this.hippo.getY(), this.hippo.getZ(), 0.0F, 0.0F);
         if (!world.isClientSide()) {
             this.world.addFreshEntity(egg);
         }
@@ -106,7 +106,7 @@ public class HippogryphAIMate extends Goal {
                 this.hippo.getZ() + d5, d0, d1, d2);
         }
 
-        if (this.world.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)) {
+        if (getServerLevel(this.world).getGameRules().get(GameRules.MOB_DROPS)) { // Port: game rules are server-side only in 26.3
             this.world.addFreshEntity(new ExperienceOrb(this.world, this.hippo.getX(), this.hippo.getY(),
                 this.hippo.getZ(), random.nextInt(7) + 1));
         }

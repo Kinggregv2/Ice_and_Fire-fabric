@@ -15,7 +15,7 @@ public class DreadAITargetNonDread extends NearestAttackableTargetGoal<LivingEnt
 
     public DreadAITargetNonDread(Mob entityIn, Class<LivingEntity> classTarget, boolean checkSight,
                                  Predicate<LivingEntity> targetSelector) {
-        super(entityIn, classTarget, 0, checkSight, false, targetSelector);
+        super(entityIn, classTarget, 0, checkSight, false, targetSelector == null ? null : (target, level) -> targetSelector.test(target));
     }
 
     @Override

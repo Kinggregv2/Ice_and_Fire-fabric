@@ -1,7 +1,10 @@
 package com.github.alexthe666.iceandfire.entity.ai;
 
 import com.github.alexthe666.iceandfire.IceAndFire;
+import com.github.alexthe666.iceandfire.mixin.MobGoalSelectorAccessor;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.goal.GoalSelector;
+import net.minecraft.world.entity.ai.goal.WrappedGoal;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -32,13 +35,16 @@ public class AiDebug {
                 entities.remove(entity);
                 continue;
             }
-            if (entity.goalSelector != null) {
-                List<String> goals = entity.goalSelector.getRunningGoals().map(goal -> goal.getGoal().toString()).collect(Collectors.toList());
+            // Port: goal selectors are protected in 26.3 (accessor mixin), GoalSelector#getRunningGoals was removed
+            GoalSelector goalSelector = ((MobGoalSelectorAccessor) entity).iceandfire$getGoalSelector();
+            GoalSelector targetSelector = ((MobGoalSelectorAccessor) entity).iceandfire$getTargetSelector();
+            if (goalSelector != null) {
+                List<String> goals = goalSelector.getAvailableGoals().stream().filter(WrappedGoal::isRunning).map(goal -> goal.getGoal().toString()).collect(Collectors.toList());
                 if (!goals.isEmpty())
                     LOGGER.debug("{} - GOALS: {}", entity, goals);
             }
-            if (entity.targetSelector != null) {
-                List<String> targets = entity.targetSelector.getRunningGoals().map(goal -> goal.getGoal().toString()).collect(Collectors.toList());
+            if (targetSelector != null) {
+                List<String> targets = targetSelector.getAvailableGoals().stream().filter(WrappedGoal::isRunning).map(goal -> goal.getGoal().toString()).collect(Collectors.toList());
                 if (!targets.isEmpty())
                     LOGGER.debug("{} - TARGET: {}", entity, targets);
             }

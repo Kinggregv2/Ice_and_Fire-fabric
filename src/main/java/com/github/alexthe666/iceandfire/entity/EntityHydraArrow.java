@@ -18,10 +18,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.common.ToolActions;
-import net.minecraftforge.network.NetworkHooks;
-import net.minecraftforge.network.PlayMessages;
+import com.github.alexthe666.iceandfire.mixin.AbstractArrowBaseDamageAccessor;
+import net.minecraft.core.component.DataComponents;
 import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.Nullable;
 
 public class EntityHydraArrow extends AbstractArrow {
 
@@ -36,25 +36,27 @@ public class EntityHydraArrow extends AbstractArrow {
         this.setBaseDamage(5F);
     }
 
-    public EntityHydraArrow(PlayMessages.SpawnEntity spawnEntity, Level worldIn) {
-        this(IafEntityRegistry.HYDRA_ARROW.get(), worldIn);
-    }
+    // Port: the Forge custom client factory constructor (PlayMessages.SpawnEntity) is not needed on Fabric
+    // public EntityHydraArrow(PlayMessages.SpawnEntity spawnEntity, Level worldIn) {
+    //     this(IafEntityRegistry.HYDRA_ARROW.get(), worldIn);
+    // }
 
-    @Override
-    public @NotNull Packet<ClientGamePacketListener> getAddEntityPacket() {
-        return NetworkHooks.getEntitySpawningPacket(this);
-    }
-
+    // Port: NetworkHooks.getEntitySpawningPacket is not needed on Fabric (vanilla spawn packet)
 
     public EntityHydraArrow(EntityType t, Level worldIn, LivingEntity shooter) {
-        super(t, shooter, worldIn);
+        // Port: arrows now carry their pickup item stack and the weapon they were fired from
+        this(t, worldIn, shooter, new ItemStack(IafItemRegistry.HYDRA_ARROW.get()), null);
+    }
+
+    public EntityHydraArrow(EntityType t, Level worldIn, LivingEntity shooter, ItemStack pickupItemStack, @Nullable ItemStack firedFromWeapon) {
+        super(t, shooter, worldIn, pickupItemStack, firedFromWeapon);
         this.setBaseDamage(5F);
     }
 
     @Override
     public void tick() {
         super.tick();
-        if (level().isClientSide() && !this.inGround) {
+        if (level().isClientSide() && !this.isInGround()) {
             double d0 = this.random.nextGaussian() * 0.02D;
             double d1 = this.random.nextGaussian() * 0.02D;
             double d2 = this.random.nextGaussian() * 0.02D;
@@ -67,24 +69,26 @@ public class EntityHydraArrow extends AbstractArrow {
     }
 
     protected void damageShield(Player player, float damage) {
-        if (damage >= 3.0F && player.getUseItem().getItem().canPerformAction(player.getUseItem(), ToolActions.SHIELD_BLOCK)) {
+        // Port: Forge ToolActions.SHIELD_BLOCK -> items with the blocks_attacks component (shields)
+        if (damage >= 3.0F && player.getUseItem().has(DataComponents.BLOCKS_ATTACKS)) {
             ItemStack copyBeforeUse = player.getUseItem().copy();
             int i = 1 + Mth.floor(damage);
-            player.getUseItem().hurtAndBreak(i, player, (p_213360_0_) -> {
-                p_213360_0_.broadcastBreakEvent(EquipmentSlot.CHEST);
-            });
+            // Port: the break callback (broadcastBreakEvent(CHEST)) is done by hurtAndBreak(amount, entity, slot)
+            player.getUseItem().hurtAndBreak(i, player, EquipmentSlot.CHEST);
 
             if (player.getUseItem().isEmpty()) {
                 InteractionHand Hand = player.getUsedItemHand();
-                net.minecraftforge.event.ForgeEventFactory.onPlayerDestroyItem(player, copyBeforeUse, Hand);
+                // Port: ForgeEventFactory.onPlayerDestroyItem (Forge-only event) has no Fabric equivalent
+                // net.minecraftforge.event.ForgeEventFactory.onPlayerDestroyItem(player, copyBeforeUse, Hand);
 
-                if (Hand == net.minecraft.world.InteractionHand.MAIN_HAND) {
-                    this.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
-                } else {
-                    this.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
-                }
+                // Port: Entity#setItemSlot (a no-op for projectiles in 1.20.1) no longer exists on Entity
+                // if (Hand == net.minecraft.world.InteractionHand.MAIN_HAND) {
+                //     this.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+                // } else {
+                //     this.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+                // }
                 player.stopUsingItem();
-                this.playSound(SoundEvents.SHIELD_BREAK, 0.8F, 0.8F + this.level().random.nextFloat() * 0.4F);
+                this.playSound(SoundEvents.SHIELD_BREAK.value(), 0.8F, 0.8F + this.level().getRandom().nextFloat() * 0.4F);
             }
         }
     }
@@ -92,17 +96,23 @@ public class EntityHydraArrow extends AbstractArrow {
     @Override
     protected void doPostHurtEffects(@NotNull LivingEntity living) {
         if (living instanceof Player) {
-            this.damageShield((Player) living, (float) this.getBaseDamage());
+            this.damageShield((Player) living, (float) ((AbstractArrowBaseDamageAccessor) this).iceandfire$getBaseDamage());
         }
         living.addEffect(new MobEffectInstance(MobEffects.POISON, 300, 0));
         Entity shootingEntity = this.getOwner();
         if (shootingEntity instanceof LivingEntity) {
-            ((LivingEntity) shootingEntity).heal((float) this.getBaseDamage());
+            ((LivingEntity) shootingEntity).heal((float) ((AbstractArrowBaseDamageAccessor) this).iceandfire$getBaseDamage());
         }
     }
 
     @Override
     protected @NotNull ItemStack getPickupItem() {
+        return new ItemStack(IafItemRegistry.HYDRA_ARROW.get());
+    }
+
+    // Port: new abstract method in 26.3
+    @Override
+    protected @NotNull ItemStack getDefaultPickupItem() {
         return new ItemStack(IafItemRegistry.HYDRA_ARROW.get());
     }
 }

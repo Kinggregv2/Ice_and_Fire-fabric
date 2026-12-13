@@ -7,7 +7,6 @@ import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.player.Player;
 
-import java.util.function.Predicate;
 
 public class CockatriceAIAggroLook extends NearestAttackableTargetGoal<Player> {
 
@@ -18,7 +17,8 @@ public class CockatriceAIAggroLook extends NearestAttackableTargetGoal<Player> {
     public CockatriceAIAggroLook(EntityCockatrice cockatriceIn) {
         super(cockatriceIn, Player.class, false);
         this.cockatrice = cockatriceIn;
-        Predicate<LivingEntity> LIVING_ENTITY_SELECTOR = (target) -> {
+        // Port: 26.3 target selectors are TargetingConditions.Selector (target, level)
+        TargetingConditions.Selector LIVING_ENTITY_SELECTOR = (target, level) -> {
             return EntityGorgon.isEntityLookingAt(target, this.cockatrice,
                 EntityCockatrice.VIEW_RADIUS) && cockatrice.distanceTo(target) < getFollowDistance();
         };
@@ -32,7 +32,8 @@ public class CockatriceAIAggroLook extends NearestAttackableTargetGoal<Player> {
     public boolean canUse() {
         if (cockatrice.isTame())
             return false;
-        this.player = this.cockatrice.level().getNearestPlayer(predicate, this.cockatrice.getX(),
+        // Port: TargetingConditions lookups are server-only in 26.3 (goals only run on the server)
+        this.player = getServerLevel(this.cockatrice).getNearestPlayer(predicate, this.cockatrice.getX(),
             this.cockatrice.getY(), this.cockatrice.getZ());
         return this.player != null;
     }

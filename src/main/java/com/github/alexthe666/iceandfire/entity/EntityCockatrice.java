@@ -810,4 +810,10 @@ public class EntityCockatrice extends TamableAnimal implements IAnimatedEntity, 
     public boolean removeWhenFarAway(double distanceToClosestPlayer) {
         return false;
     }
+
+    // Port: FollowOwnerGoal's "canFly" constructor flag (true in CockatriceAIFollowOwner) moved to TamableAnimal#canFlyToOwner
+    @Override
+    protected boolean canFlyToOwner() {
+        return true;
+    }
 }
