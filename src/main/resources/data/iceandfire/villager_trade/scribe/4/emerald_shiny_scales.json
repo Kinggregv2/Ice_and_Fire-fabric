@@ -1,0 +1,12 @@
+{
+  "gives": {
+    "id": "iceandfire:shiny_scales"
+  },
+  "max_uses": 5,
+  "reputation_discount": 0.05,
+  "wants": {
+    "id": "minecraft:emerald",
+    "count": 4
+  },
+  "xp": 2
+}

@@ -81,13 +81,18 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import com.github.alexthe666.iceandfire.compat.forge.ItemNbt;
 import com.github.alexthe666.iceandfire.compat.forge.MinecraftForge;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.event.ForgeEventFactory;
-import net.minecraftforge.items.wrapper.InvWrapper;
-import net.minecraftforge.network.NetworkHooks;
+import com.github.alexthe666.iceandfire.compat.forge.NbtCompat;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.profiling.Profiler;
+import net.minecraft.world.entity.ai.targeting.TargetingConditions;
+import net.minecraft.world.item.component.SwingAnimation;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.NotNull;
 
 import org.jspecify.annotations.Nullable;
@@ -96,11 +101,12 @@ import java.util.Random;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-public abstract class EntityDragonBase extends TamableAnimal implements IPassabilityNavigator, ISyncMount, IFlyingMount, IMultipartEntity, IAnimatedEntity, IDragonFlute, IDeadMob, IVillagerFear, IAnimalFear, IDropArmor, IHasCustomizableAttributes, ICustomSizeNavigator, ICustomMoveController, ContainerListener {
+public abstract class EntityDragonBase extends TamableAnimal implements IPassabilityNavigator, ISyncMount, IFlyingMount, IMultipartEntity, IAnimatedEntity, IDragonFlute, IDeadMob, IVillagerFear, IAnimalFear, IDropArmor, IHasCustomizableAttributes, ICustomSizeNavigator, ICustomMoveController, ListenableContainer.ContainerListener {
 
     public static final int FLIGHT_CHANCE_PER_TICK = 1500;
     protected static final EntityDataAccessor<Boolean> SWIMMING = SynchedEntityData.defineId(EntityDragonBase.class, EntityDataSerializers.BOOLEAN);
-    private static final UUID ARMOR_MODIFIER_UUID = UUID.fromString("556E1665-8B10-40C8-8F9D-CF9B1667F295");
+    // Port: attribute modifiers are identified by an Identifier instead of a UUID (was 556E1665-8B10-40C8-8F9D-CF9B1667F295)
+    private static final Identifier ARMOR_MODIFIER_UUID = Identifier.fromNamespaceAndPath(IceAndFire.MODID, "dragon_armor_bonus");
     private static final EntityDataAccessor<Integer> HUNGER = SynchedEntityData.defineId(EntityDragonBase.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> AGE_TICKS = SynchedEntityData.defineId(EntityDragonBase.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> GENDER = SynchedEntityData.defineId(EntityDragonBase.class, EntityDataSerializers.BOOLEAN);
@@ -205,7 +211,7 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
         2 = controlled flight
      */
     public int navigatorType;
-    public SimpleContainer dragonInventory;
+    public ListenableContainer dragonInventory;
     public String prevArmorResLoc = "0|0|0|0";
     public String armorResLoc = "0|0|0|0";
     public IafDragonFlightManager flightManager;
@@ -232,7 +238,8 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
     private EntityDragonPart tail4Part;
     private boolean isOverAir;
 
-    private LazyOptional<?> itemHandler = null;
+    // TODO(port): Forge exposed the dragon inventory to other mods through the ITEM_HANDLER capability; Fabric has no
+    //  entity item storage lookup. Original: private LazyOptional<?> itemHandler = null;
 
     public EntityDragonBase(EntityType t, Level world, DragonType type, double minimumDamage, double maximumDamage, double minimumHealth, double maximumHealth, double minimumSpeed, double maximumSpeed) {
         super(t, world);
@@ -257,7 +264,8 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
         legSolver = new LegSolverQuadruped(0.3F, 0.35F, 0.2F, 1.45F, 1.0F);
         this.flightManager = new IafDragonFlightManager(this);
         this.logic = createDragonLogic();
-        this.noCulling = true;
+        // Port: Entity#noCulling was removed; the dragon renderer must return false from affectedByCulling instead
+        // this.noCulling = true;
         switchNavigator(0);
         randomizeAttacks();
         resetParts(1);
@@ -282,25 +290,39 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
         this.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(Math.min(2048, IafConfig.dragonTargetSearchLength));
     }
 
-    @Override
+    // Port: Mob's restriction API was renamed to "home" (getHomePosition/getHomeRadius/hasHome). The original
+    // method names are kept for the mod's own callers and the vanilla getters delegate to them.
     public @NotNull BlockPos getRestrictCenter() {
-        return this.homePos == null ? super.getRestrictCenter() : homePos.getPosition();
+        return this.homePos == null ? super.getHomePosition() : homePos.getPosition();
+    }
+
+    public float getRestrictRadius() {
+        return IafConfig.dragonWanderFromHomeDistance;
     }
 
     @Override
-    public float getRestrictRadius() {
-        return IafConfig.dragonWanderFromHomeDistance;
+    public @NotNull BlockPos getHomePosition() {
+        return this.getRestrictCenter();
+    }
+
+    @Override
+    public int getHomeRadius() {
+        return (int) this.getRestrictRadius();
+    }
+
+    @Override
+    public boolean hasHome() {
+        return this.hasRestriction();
     }
 
     public String getHomeDimensionName() {
         return this.homePos == null ? "" : homePos.getDimension();
     }
 
-    @Override
     public boolean hasRestriction() {
         return this.hasHomePosition &&
                 getHomeDimensionName().equals(DragonUtils.getDimensionName(this.level()))
-                || super.hasRestriction();
+                || super.hasHome();
     }
 
     @Override
@@ -311,7 +333,7 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
         this.goalSelector.addGoal(3, new DragonAIReturnToRoost(this, 1.0D));
         this.goalSelector.addGoal(4, new DragonAIEscort(this, 1.0D));
         this.goalSelector.addGoal(5, new DragonAIAttackMelee(this, 1.5D, false));
-        this.goalSelector.addGoal(6, new TemptGoal(this, 1.0D, Ingredient.of(IafItemTags.TEMPT_DRAGON), false));
+        this.goalSelector.addGoal(6, new TemptGoal(this, 1.0D, stack -> stack.is(IafItemTags.TEMPT_DRAGON), false));
         this.goalSelector.addGoal(7, new DragonAIWander(this, 1.0D));
         this.goalSelector.addGoal(8, new DragonAIWatchClosest(this, LivingEntity.class, 6.0F));
         this.goalSelector.addGoal(8, new DragonAILookIdle(this));
@@ -319,7 +341,7 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
         this.targetSelector.addGoal(2, new OwnerHurtByTargetGoal(this));
         this.targetSelector.addGoal(3, new HurtByTargetGoal(this));
         this.targetSelector.addGoal(4, new DragonAITargetItems<>(this, 60, false, false, true));
-        this.targetSelector.addGoal(5, new DragonAITargetNonTamed<>(this, LivingEntity.class, false, (Predicate<LivingEntity>) entity -> {
+        this.targetSelector.addGoal(5, new DragonAITargetNonTamed<>(this, LivingEntity.class, false, (TargetingConditions.Selector) (entity, level) -> {
             if (entity instanceof Player player) {
                 return !player.isCreative();
             }
@@ -330,7 +352,7 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
 
             return false;
         }));
-        this.targetSelector.addGoal(6, new DragonAITarget<>(this, LivingEntity.class, true, (Predicate<LivingEntity>) entity -> DragonUtils.canHostilesTarget(entity) && entity.getType() != getType() && shouldTarget(entity) && DragonUtils.isAlive(entity)));
+        this.targetSelector.addGoal(6, new DragonAITarget<>(this, LivingEntity.class, true, (TargetingConditions.Selector) (entity, level) -> DragonUtils.canHostilesTarget(entity) && entity.getType() != getType() && shouldTarget(entity) && DragonUtils.isAlive(entity)));
         this.targetSelector.addGoal(7, new DragonAITargetItems<>(this, false));
     }
 
@@ -494,8 +516,8 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
     }
 
     @Override
-    protected void customServerAiStep() {
-        super.customServerAiStep();
+    protected void customServerAiStep(ServerLevel level) {
+        super.customServerAiStep(level);
         breakBlocks(false);
     }
 
@@ -507,7 +529,8 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
     }
 
     public boolean canDestroyBlock(BlockPos pos, BlockState state) {
-        return state.getBlock().canEntityDestroy(state, level(), pos, this);
+        // Port: Forge's IForgeBlock#canEntityDestroy returned true for anything that is not the ender dragon or the wither
+        return true;
     }
 
     @Override
@@ -522,7 +545,7 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
 
     public void openInventory(Player player) {
         if (!this.level().isClientSide())
-            NetworkHooks.openScreen((ServerPlayer) player, getMenuProvider());
+            player.openMenu(getMenuProvider());
         IceAndFire.PROXY.setReferencedMob(this);
     }
 
@@ -567,7 +590,7 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
     }
 
     @Override
-    public int getExperienceReward() {
+    protected int getBaseExperienceReward(ServerLevel level) {
         return switch (this.getDragonStage()) {
             case 2 -> 20;
             case 3 -> 150;
@@ -594,25 +617,25 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(HUNGER, 0);
-        this.entityData.define(AGE_TICKS, 0);
-        this.entityData.define(GENDER, false);
-        this.entityData.define(VARIANT, 0);
-        this.entityData.define(SLEEPING, false);
-        this.entityData.define(FIREBREATHING, false);
-        this.entityData.define(HOVERING, false);
-        this.entityData.define(FLYING, false);
-        this.entityData.define(DEATH_STAGE, 0);
-        this.entityData.define(MODEL_DEAD, false);
-        this.entityData.define(CONTROL_STATE, (byte) 0);
-        this.entityData.define(TACKLE, false);
-        this.entityData.define(AGINGDISABLED, false);
-        this.entityData.define(COMMAND, 0);
-        this.entityData.define(DRAGON_PITCH, 0F);
-        this.entityData.define(CRYSTAL_BOUND, false);
-        this.entityData.define(CUSTOM_POSE, "");
+    protected void defineSynchedData(SynchedEntityData.@NotNull Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(HUNGER, 0);
+        builder.define(AGE_TICKS, 0);
+        builder.define(GENDER, false);
+        builder.define(VARIANT, 0);
+        builder.define(SLEEPING, false);
+        builder.define(FIREBREATHING, false);
+        builder.define(HOVERING, false);
+        builder.define(FLYING, false);
+        builder.define(DEATH_STAGE, 0);
+        builder.define(MODEL_DEAD, false);
+        builder.define(CONTROL_STATE, (byte) 0);
+        builder.define(TACKLE, false);
+        builder.define(AGINGDISABLED, false);
+        builder.define(COMMAND, 0);
+        builder.define(DRAGON_PITCH, 0F);
+        builder.define(CRYSTAL_BOUND, false);
+        builder.define(CUSTOM_POSE, "");
     }
 
     @Override
@@ -707,7 +730,7 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
     }
 
     @Override
-    public void addAdditionalSaveData(@NotNull CompoundTag compound) {
+    public void addAdditionalSaveData(@NotNull ValueOutput compound) {
         super.addAdditionalSaveData(compound);
         compound.putInt("Hunger", this.getHunger());
         compound.putInt("AgeTicks", this.getAgeInTicks());
@@ -731,33 +754,31 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
         compound.putBoolean("AgingDisabled", this.isAgingDisabled());
         compound.putInt("Command", this.getCommand());
         if (dragonInventory != null) {
-            ListTag nbttaglist = new ListTag();
+            // Port: same layout as before (list "Items" of compounds with a "Slot" byte and the item stack)
+            ValueOutput.TypedOutputList<ItemStackWithSlot> nbttaglist = compound.list("Items", ItemStackWithSlot.CODEC);
             for (int i = 0; i < dragonInventory.getContainerSize(); ++i) {
                 ItemStack itemstack = dragonInventory.getItem(i);
                 if (!itemstack.isEmpty()) {
-                    CompoundTag CompoundNBT = new CompoundTag();
-                    CompoundNBT.putByte("Slot", (byte) i);
-                    itemstack.save(CompoundNBT);
-                    nbttaglist.add(CompoundNBT);
+                    nbttaglist.add(new ItemStackWithSlot(i, itemstack));
                 }
             }
-            compound.put("Items", nbttaglist);
         }
         compound.putBoolean("CrystalBound", this.isBoundToCrystal());
-        if (this.hasCustomName()) {
-            compound.putString("CustomName", Component.Serializer.toJson(this.getCustomName()));
-        }
+        // Port: vanilla Entity already saves "CustomName" (component codec) under the same key, the JSON copy is gone
+        // if (this.hasCustomName()) {
+        //     compound.putString("CustomName", Component.Serializer.toJson(this.getCustomName()));
+        // }
     }
 
     @Override
-    public void readAdditionalSaveData(@NotNull CompoundTag compound) {
+    public void readAdditionalSaveData(@NotNull ValueInput compound) {
         super.readAdditionalSaveData(compound);
         this.setHunger(compound.getIntOr("Hunger", 0));
         this.setAgeInTicks(compound.getIntOr("AgeTicks", 0));
         this.setGender(compound.getBooleanOr("Gender", false));
         this.setVariant(compound.getIntOr("Variant", 0));
         this.setInSittingPose(compound.getBooleanOr("Sleeping", false));
-        this.setTame(compound.getBooleanOr("TamedDragon", false));
+        this.setTame(compound.getBooleanOr("TamedDragon", false), false);
         this.setBreathingFire(compound.getBooleanOr("FireBreathing", false));
         this.usingGroundAttack = compound.getBooleanOr("AttackDecision", false);
         this.setHovering(compound.getBooleanOr("Hovering", false));
@@ -774,28 +795,27 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
         this.setAgingDisabled(compound.getBooleanOr("AgingDisabled", false));
         this.setCommand(compound.getIntOr("Command", 0));
         if (dragonInventory != null) {
-            ListTag nbttaglist = compound.getListOrEmpty("Items");
+            ValueInput.TypedInputList<ItemStackWithSlot> nbttaglist = compound.listOrEmpty("Items", ItemStackWithSlot.CODEC);
             this.createInventory();
-            for (Tag inbt : nbttaglist) {
-                CompoundTag CompoundNBT = (net.minecraft.nbt.CompoundTag) inbt;
-                int j = CompoundNBT.getByteOr("Slot", (byte) 0) & 255;
+            for (ItemStackWithSlot inbt : nbttaglist) {
+                int j = inbt.slot() & 255;
                 if (j <= 4) {
-                    dragonInventory.setItem(j, ItemStack.of(CompoundNBT));
+                    dragonInventory.setItem(j, inbt.stack());
                 }
             }
         } else {
-            ListTag nbttaglist = compound.getListOrEmpty("Items");
+            ValueInput.TypedInputList<ItemStackWithSlot> nbttaglist = compound.listOrEmpty("Items", ItemStackWithSlot.CODEC);
             this.createInventory();
-            for (Tag inbt : nbttaglist) {
-                CompoundTag CompoundNBT = (net.minecraft.nbt.CompoundTag) inbt;
-                int j = CompoundNBT.getByteOr("Slot", (byte) 0) & 255;
-                dragonInventory.setItem(j, ItemStack.of(CompoundNBT));
+            for (ItemStackWithSlot inbt : nbttaglist) {
+                int j = inbt.slot() & 255;
+                dragonInventory.setItem(j, inbt.stack());
             }
         }
         this.setCrystalBound(compound.getBooleanOr("CrystalBound", false));
-        if (compound.contains("CustomName") && !compound.getStringOr("CustomName", "").startsWith("TextComponent")) {
-            this.setCustomName(Component.Serializer.fromJson(compound.getStringOr("CustomName", "")));
-        }
+        // Port: "CustomName" is read by vanilla Entity#load (same key)
+        // if (compound.contains("CustomName") && !compound.getString("CustomName").startsWith("TextComponent")) {
+        //     this.setCustomName(Component.Serializer.fromJson(compound.getString("CustomName")));
+        // }
 
         this.setConfigurableAttributes();
 
@@ -807,8 +827,8 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
     }
 
     protected void createInventory() {
-        SimpleContainer tempInventory = this.dragonInventory;
-        this.dragonInventory = new SimpleContainer(this.getContainerSize());
+        ListenableContainer tempInventory = this.dragonInventory;
+        this.dragonInventory = new ListenableContainer(this.getContainerSize());
         if (tempInventory != null) {
             tempInventory.removeListener(this);
             int i = Math.min(tempInventory.getContainerSize(), this.dragonInventory.getContainerSize());
@@ -823,7 +843,8 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
 
         this.dragonInventory.addListener(this);
         this.updateContainerEquipment();
-        this.itemHandler = LazyOptional.of(() -> new InvWrapper(this.dragonInventory));
+        // TODO(port): no Forge item handler capability, see itemHandler above
+        // this.itemHandler = LazyOptional.of(() -> new InvWrapper(this.dragonInventory));
     }
 
     protected void updateContainerEquipment() {
@@ -832,21 +853,32 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
         }
     }
 
-    @Override
-    public <T> @NotNull LazyOptional<T> getCapability(@NotNull Capability<T> capability, @Nullable Direction facing) {
-        if (this.isAlive() && capability == ForgeCapabilities.ITEM_HANDLER && itemHandler != null)
-            return itemHandler.cast();
-        return super.getCapability(capability, facing);
+    // TODO(port): Forge capability methods, no Fabric equivalent for entities
+    // @Override
+    // public <T> @NotNull LazyOptional<T> getCapability(@NotNull Capability<T> capability, @Nullable Direction facing) {
+    //     if (this.isAlive() && capability == ForgeCapabilities.ITEM_HANDLER && itemHandler != null)
+    //         return itemHandler.cast();
+    //     return super.getCapability(capability, facing);
+    // }
+    //
+    // @Override
+    // public void invalidateCaps() {
+    //     super.invalidateCaps();
+    //     if (itemHandler != null) {
+    //         LazyOptional<?> oldHandler = itemHandler;
+    //         itemHandler = null;
+    //         oldHandler.invalidate();
+    //     }
+    // }
+
+    // Port: TamableAnimal stores the owner as an EntityReference; these keep the original UUID based API
+    public @Nullable UUID getOwnerUUID() {
+        EntityReference<LivingEntity> owner = this.getOwnerReference();
+        return owner == null ? null : owner.getUUID();
     }
 
-    @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        if (itemHandler != null) {
-            LazyOptional<?> oldHandler = itemHandler;
-            itemHandler = null;
-            oldHandler.invalidate();
-        }
+    public void setOwnerUUID(@Nullable UUID uuid) {
+        this.setOwnerReference(uuid == null ? null : EntityReference.of(uuid));
     }
 
     public boolean hasInventoryChanged(Container pInventory) {
@@ -903,7 +935,7 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
         this.getAttribute(Attributes.ARMOR).setBaseValue(baseValue);
         if (!this.level().isClientSide()) {
             this.getAttribute(Attributes.ARMOR).removeModifier(ARMOR_MODIFIER_UUID);
-            this.getAttribute(Attributes.ARMOR).addPermanentModifier(new AttributeModifier(ARMOR_MODIFIER_UUID, "Dragon armor bonus", calculateArmorModifier(), AttributeModifier.Operation.ADDITION));
+            this.getAttribute(Attributes.ARMOR).addPermanentModifier(new AttributeModifier(ARMOR_MODIFIER_UUID, calculateArmorModifier(), AttributeModifier.Operation.ADD_VALUE));
         }
         this.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(Math.min(2048, IafConfig.dragonTargetSearchLength));
     }
@@ -1082,8 +1114,9 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
         return super.isAlive();
     }
 
+    // Port: interactAt was merged into interact(Player, InteractionHand, Vec3); the old interactAt logic runs first
     @Override
-    public @NotNull InteractionResult interactAt(Player player, @NotNull Vec3 vec, @NotNull InteractionHand hand) {
+    public @NotNull InteractionResult interact(Player player, @NotNull InteractionHand hand, @NotNull Vec3 vec) {
         ItemStack stack = player.getItemInHand(hand);
         int lastDeathStage = Math.min(this.getAgeInDays() / 5, 25);
         if (stack.getItem() == IafItemRegistry.DRAGON_DEBUG_STICK.get()) {
@@ -1101,22 +1134,23 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
             } else if (!level().isClientSide() && stack.isEmpty() && IafConfig.dragonDropSkull) {
                 if (this.getDeathStage() >= lastDeathStage - 1) {
                     ItemStack skull = getSkull().copy();
-                    skull.setTag(new CompoundTag());
-                    skull.getTag().putInt("Stage", this.getDragonStage());
-                    skull.getTag().putInt("DragonType", 0);
-                    skull.getTag().putInt("DragonAge", this.getAgeInDays());
+                    CompoundTag skullTag = new CompoundTag();
+                    skullTag.putInt("Stage", this.getDragonStage());
+                    skullTag.putInt("DragonType", 0);
+                    skullTag.putInt("DragonAge", this.getAgeInDays());
+                    ItemNbt.setTag(skull, skullTag);
                     this.setDeathStage(this.getDeathStage() + 1);
                     if (!level().isClientSide()) {
-                        this.spawnAtLocation(skull, 1);
+                        this.spawnAtLocation((ServerLevel) this.level(), skull, 1);
                     }
                     this.remove(RemovalReason.DISCARDED);
                 } else if (this.getDeathStage() == (lastDeathStage / 2) - 1 && IafConfig.dragonDropHeart) {
                     ItemStack heart = new ItemStack(this.getHeartItem(), 1);
                     ItemStack egg = new ItemStack(this.getVariantEgg(this.random.nextInt(4)), 1);
                     if (!level().isClientSide()) {
-                        this.spawnAtLocation(heart, 1);
+                        this.spawnAtLocation((ServerLevel) this.level(), heart, 1);
                         if (!this.isMale() && this.getDragonStage() > 3) {
-                            this.spawnAtLocation(egg, 1);
+                            this.spawnAtLocation((ServerLevel) this.level(), egg, 1);
                         }
                     }
                     this.setDeathStage(this.getDeathStage() + 1);
@@ -1124,13 +1158,13 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
                     this.setDeathStage(this.getDeathStage() + 1);
                     ItemStack drop = getRandomDrop();
                     if (!drop.isEmpty() && !level().isClientSide()) {
-                        this.spawnAtLocation(drop, 1);
+                        this.spawnAtLocation((ServerLevel) this.level(), drop, 1);
                     }
                 }
             }
             return InteractionResult.SUCCESS;
         }
-        return super.interactAt(player, vec, hand);
+        return super.interact(player, hand, vec);
     }
 
     @Override
@@ -1148,11 +1182,11 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
         }
         if (!this.isModelDead()) {
             if (stack.getItem() == IafItemRegistry.CREATIVE_DRAGON_MEAL.get()) {
-                this.setTame(true);
+                this.setTame(true, false);
                 this.tame(player);
                 this.setHunger(this.getHunger() + 20);
                 this.heal(Math.min(this.getHealth(), (int) (this.getMaxHealth() / 2)));
-                this.playSound(SoundEvents.GENERIC_EAT, this.getSoundVolume(), this.getVoicePitch());
+                this.playSound(SoundEvents.GENERIC_EAT.value(), this.getSoundVolume(), this.getVoicePitch());
                 this.spawnItemCrackParticles(stack.getItem());
                 this.spawnItemCrackParticles(Items.BONE);
                 this.spawnItemCrackParticles(Items.BONE_MEAL);
@@ -1171,15 +1205,14 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
             if (this.isOwnedBy(player)) {
                 if (stack.getItem() == getSummoningCrystal() && !ItemSummoningCrystal.hasDragon(stack)) {
                     this.setCrystalBound(true);
-                    CompoundTag compound = stack.getOrCreateTag();
                     CompoundTag dragonTag = new CompoundTag();
-                    dragonTag.putUUID("DragonUUID", this.getUUID());
+                    NbtCompat.putUUID(dragonTag, "DragonUUID", this.getUUID());
                     if (this.getCustomName() != null) {
                         dragonTag.putString("CustomName", this.getCustomName().getString());
                     }
-                    compound.put("Dragon", dragonTag);
+                    ItemNbt.update(stack, compound -> compound.put("Dragon", dragonTag));
                     this.playSound(SoundEvents.BOTTLE_FILL_DRAGONBREATH, 1, 1);
-                    player.swing(hand);
+                    player.swing(hand, SwingAnimation.DEFAULT, false);
                     return InteractionResult.SUCCESS;
                 }
                 this.tame(player);
@@ -1192,11 +1225,11 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
                         if (dragonStage < 2) {
                             if (player.getPassengers().size() >= 3)
                                 return InteractionResult.FAIL;
-                            this.startRiding(player, true);
+                            this.startRiding(player, true, true);
                             IceAndFire.sendMSGToAll(new MessageStartRidingMob(this.getId(), true, true));
                         } else if (dragonStage > 2 && !player.isPassenger()) {
                             player.setShiftKeyDown(false);
-                            player.startRiding(this, true);
+                            player.startRiding(this, true, true);
                             IceAndFire.sendMSGToAll(new MessageStartRidingMob(this.getId(), true, false));
                             this.setInSittingPose(false);
                         }
@@ -1211,7 +1244,7 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
                     if (itemFoodAmount > 0 && (this.getHunger() < 100 || this.getHealth() < this.getMaxHealth())) {
                         this.setHunger(this.getHunger() + itemFoodAmount);
                         this.setHealth(Math.min(this.getMaxHealth(), (int) (this.getHealth() + (itemFoodAmount / 10))));
-                        this.playSound(SoundEvents.GENERIC_EAT, this.getSoundVolume(), this.getVoicePitch());
+                        this.playSound(SoundEvents.GENERIC_EAT.value(), this.getSoundVolume(), this.getVoicePitch());
                         this.spawnItemCrackParticles(stack.getItem());
                         this.eatFoodBonus(stack);
                         if (!player.isCreative()) {
@@ -1224,7 +1257,7 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
                         this.growDragon(1);
                         this.setHunger(this.getHunger() + 20);
                         this.heal(Math.min(this.getHealth(), (int) (this.getMaxHealth() / 2)));
-                        this.playSound(SoundEvents.GENERIC_EAT, this.getSoundVolume(), this.getVoicePitch());
+                        this.playSound(SoundEvents.GENERIC_EAT.value(), this.getSoundVolume(), this.getVoicePitch());
                         this.spawnItemCrackParticles(stackItem);
                         this.spawnItemCrackParticles(Items.BONE);
                         this.spawnItemCrackParticles(Items.BONE_MEAL);
@@ -1252,13 +1285,13 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
                         if (player.isShiftKeyDown()) {
                             if (this.hasHomePosition) {
                                 this.hasHomePosition = false;
-                                player.displayClientMessage(Component.translatable("dragon.command.remove_home"), true);
+                                player.sendOverlayMessage(Component.translatable("dragon.command.remove_home"));
                                 return InteractionResult.SUCCESS;
                             } else {
                                 BlockPos pos = this.blockPosition();
                                 this.homePos = new HomePosition(pos, this.level());
                                 this.hasHomePosition = true;
-                                player.displayClientMessage(Component.translatable("dragon.command.new_home", pos.getX(), pos.getY(), pos.getZ(), homePos.getDimension()), true);
+                                player.sendOverlayMessage(Component.translatable("dragon.command.new_home", pos.getX(), pos.getY(), pos.getZ(), homePos.getDimension()));
                                 return InteractionResult.SUCCESS;
                             }
                         } else {
@@ -1275,7 +1308,7 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
                             } else if (this.getCommand() == 2) {
                                 commandText = "escort";
                             }
-                            player.displayClientMessage(Component.translatable("dragon.command." + commandText), true);
+                            player.sendOverlayMessage(Component.translatable("dragon.command." + commandText));
                             return InteractionResult.SUCCESS;
                         }
                     }
@@ -1301,7 +1334,7 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
         if (stack.getItem() == IafItemRegistry.DRAGON_BONE.get()) {
             this.playSound(SoundEvents.SKELETON_AMBIENT, 1, 1);
         } else {
-            this.playSound(SoundEvents.ARMOR_EQUIP_LEATHER, 1, 1);
+            this.playSound(SoundEvents.ARMOR_EQUIP_LEATHER.value(), 1, 1);
         }
         return stack;
     }
@@ -1315,7 +1348,7 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
     public abstract Identifier getDeadLootTable();
 
     public ItemStack getItemFromLootTable() {
-        LootTable loottable = this.level().getServer().getServerResources().managers().getLootData().getLootTable(getDeadLootTable());
+        LootTable loottable = this.level().getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, getDeadLootTable()));
         LootParams.Builder lootparams$builder = (new LootParams.Builder((ServerLevel) this.level())).withParameter(LootContextParams.THIS_ENTITY, this).withParameter(LootContextParams.ORIGIN, this.position()).withParameter(LootContextParams.DAMAGE_SOURCE, this.level().damageSources().generic());
         for (ItemStack itemstack : loottable.getRandomItems(lootparams$builder.create(LootContextParamSets.ENTITY))) {
             return itemstack;
@@ -1371,15 +1404,15 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
             final double motionZ = getRandom().nextGaussian() * 0.07D;
             final Vec3 headVec = this.getHeadPosition();
             if (!level().isClientSide()) {
-                ((ServerLevel) this.level()).sendParticles(new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(item)), headVec.x, headVec.y, headVec.z, 1, motionX, motionY, motionZ, 0.1);
+                ((ServerLevel) this.level()).sendParticles(new ItemParticleOption(ParticleTypes.ITEM, item), headVec.x, headVec.y, headVec.z, 1, motionX, motionY, motionZ, 0.1);
             } else {
-                this.level().addParticle(new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(item)), headVec.x, headVec.y, headVec.z, motionX, motionY, motionZ);
+                this.level().addParticle(new ItemParticleOption(ParticleTypes.ITEM, item), headVec.x, headVec.y, headVec.z, motionX, motionY, motionZ);
             }
         }
     }
 
     public boolean isTimeToWake() {
-        return this.level().isDay() || this.getCommand() == 2;
+        return this.level().isBrightOutside() || this.getCommand() == 2;
     }
 
     private boolean isStuck() {
@@ -1416,7 +1449,8 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
     }
 
     public boolean isBeyondHeight() {
-        if (this.getY() > this.level().getMaxBuildHeight()) {
+        // Port: getMaxBuildHeight() is now getMaxY() + 1
+        if (this.getY() > this.level().getMaxY() + 1) {
             return true;
         }
         return this.getY() > IafConfig.maxDragonFlight;
@@ -1460,7 +1494,8 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
         }
 
         if (doBreak) {
-            if (ForgeEventFactory.getMobGriefingEvent(this.level(), this)) {
+            // Port: Forge's mob griefing event defaulted to the mobGriefing game rule
+            if (DragonUtils.isMobGriefingAllowed(this)) {
                 if (DragonUtils.canGrief(this)) {
                     // TODO :: make `force` ignore the dragon stage?
                     if (!isModelDead() && this.getDragonStage() >= 3 && (this.canMove() || this.getControllingPassenger() != null)) {
@@ -1482,7 +1517,7 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
     }
 
     protected boolean isBreakable(BlockPos pos, BlockState state, float hardness, EntityDragonBase entity) {
-        return state.blocksMotion() && !state.isAir() &&
+        return DragonUtils.blocksMotion(state) && !state.isAir() &&
                 state.getFluidState().isEmpty() && !state.getShape(level(), pos).isEmpty() &&
                 state.getDestroySpeed(level(), pos) >= 0F &&
                 state.getDestroySpeed(level(), pos) <= hardness &&
@@ -1520,7 +1555,7 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
                         final double motionY = getRandom().nextGaussian() * 0.07D;
                         final double motionZ = getRandom().nextGaussian() * 0.07D;
 
-                        level().addParticle(new BlockParticleOption(ParticleTypes.BLOCK, BlockState), true, this.getX() + extraX, ground.getY() + extraY, this.getZ() + extraZ, motionX, motionY, motionZ);
+                        level().addParticle(new BlockParticleOption(ParticleTypes.BLOCK, BlockState), true, false, this.getX() + extraX, ground.getY() + extraY, this.getZ() + extraZ, motionX, motionY, motionZ);
                     }
                 }
             }
@@ -1544,13 +1579,13 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
 
     public abstract String getVariantName(int variant);
 
-    @Override
+    // Port: Forge hook (rider uses the sitting pose); vanilla has no equivalent, a client render mixin must call this
     public boolean shouldRiderSit() {
         return this.getControllingPassenger() != null;
     }
 
     @Override
-    public void positionRider(@NotNull Entity passenger, @NotNull MoveFunction callback) {
+    protected void positionRider(@NotNull Entity passenger, @NotNull MoveFunction callback) {
         super.positionRider(passenger, callback);
         if (this.hasPassenger(passenger)) {
             if (this.getControllingPassenger() == null || !this.getControllingPassenger().getUUID().equals(passenger.getUUID())) {
@@ -1587,7 +1622,7 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
         if (this.getAnimation() == ANIMATION_SHAKEPREY && this.getAnimationTick() > 55 && prey != null) {
             float baseDamage = (float) this.getAttribute(Attributes.ATTACK_DAMAGE).getValue();
             float damage = baseDamage * 2;
-            boolean didDamage = prey.hurt(this.level().damageSources().mobAttack(this), damage);
+            boolean didDamage = prey.hurtOrSimulate(this.level().damageSources().mobAttack(this), damage);
 
             if (didDamage && IafConfig.canDragonsHealFromBiting) {
                 heal(damage * 0.5f);
@@ -1631,20 +1666,32 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
         return getDragonStage() < 4 && getDragonStage() > 2;
     }
 
-    @Override
     public boolean shouldDropLoot() {
         return getDragonStage() >= 4;
     }
 
+    // Port: shouldDropLoot() gained a level parameter and now includes the doMobLoot game rule check
     @Override
-    public boolean isBaby() {
+    protected boolean shouldDropLoot(@NotNull ServerLevel level) {
+        return this.shouldDropLoot() && level.getGameRules().get(GameRules.MOB_DROPS);
+    }
+
+    // Port: AgeableMob#isBaby() is final now. AgeableMobMixin returns this value for dragons.
+    // @Override
+    public boolean isDragonBaby() {
         return getDragonStage() < 2;
+    }
+
+    // Port: AgeableMob#aiStep ages a mob up while isBaby(); in 1.20 only a negative age counted, keep that
+    @Override
+    public boolean canAgeUp() {
+        return this.getAge() < 0 && !this.isAgeLocked();
     }
 
     @Override
     @Nullable
-    public SpawnGroupData finalizeSpawn(@NotNull ServerLevelAccessor worldIn, @NotNull DifficultyInstance difficultyIn, @NotNull EntitySpawnReason reason, @Nullable SpawnGroupData spawnDataIn, @Nullable CompoundTag dataTag) {
-        spawnDataIn = super.finalizeSpawn(worldIn, difficultyIn, reason, spawnDataIn, dataTag);
+    public SpawnGroupData finalizeSpawn(@NotNull ServerLevelAccessor worldIn, @NotNull DifficultyInstance difficultyIn, @NotNull EntitySpawnReason reason, @Nullable SpawnGroupData spawnDataIn) {
+        spawnDataIn = super.finalizeSpawn(worldIn, difficultyIn, reason, spawnDataIn);
         this.setGender(this.getRandom().nextBoolean());
         final int age = this.getRandom().nextInt(80) + 1;
         this.growDragon(age);
@@ -1658,7 +1705,7 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
     }
 
     @Override
-    public boolean hurt(@NotNull DamageSource dmg, float i) {
+    public boolean hurtServer(@NotNull ServerLevel level, @NotNull DamageSource dmg, float i) {
         if (this.isModelDead() && dmg != this.level().damageSources().fellOutOfWorld()) {
             return false;
         }
@@ -1686,7 +1733,7 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
                 }
             }
         }
-        return super.hurt(dmg, i);
+        return super.hurtServer(level, dmg, i);
 
     }
 
@@ -1708,7 +1755,12 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
         lastScale = scale;
     }
 
+    // Port: Forge's getStepHeight()/setMaxUpStep were replaced by overriding maxUpStep()
     @Override
+    public float maxUpStep() {
+        return this.getStepHeight();
+    }
+
     public float getStepHeight() {
         return Math.max(1.2F, 1.2F + (Math.min(this.getAgeInDays(), 125) - 25) * 1.8F / 100F);
     }
@@ -1719,8 +1771,8 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
         refreshDimensions();
         updateParts();
         this.prevDragonPitch = getDragonPitch();
-        level().getProfiler().push("dragonLogic");
-        this.setMaxUpStep(getStepHeight());
+        Profiler.get().push("dragonLogic");
+        // this.setMaxUpStep(getStepHeight()); Port: see maxUpStep()
         isOverAir = isOverAirLogic();
         logic.updateDragonCommon();
         if (this.isModelDead()) {
@@ -1745,13 +1797,13 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
                 logic.updateDragonAttack();
             }
         }
-        level().getProfiler().pop();
-        level().getProfiler().push("dragonFlight");
+        Profiler.get().pop();
+        Profiler.get().push("dragonFlight");
         if (useFlyingPathFinder() && !level().isClientSide() /*&& isControlledByLocalInstance()*/) {
             this.flightManager.update();
         }
-        level().getProfiler().pop();
-        level().getProfiler().pop();
+        Profiler.get().pop();
+        Profiler.get().pop();
 
         if (!level().isClientSide() && IafConfig.dragonDigWhenStuck && isStuck()) {
             breakBlocks(true);
@@ -1792,13 +1844,15 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
         }
     }
 
+    // Port: LivingEntity#getDimensions and #getScale are final (getScale is the SCALE attribute). The old
+    // dragon scale is the "age scale" now, which getDefaultDimensions/getDimensions multiply in like before.
     @Override
-    public @NotNull EntityDimensions getDimensions(@NotNull Pose poseIn) {
-        return this.getType().getDimensions().scale(this.getScale());
+    protected @NotNull EntityDimensions getDefaultDimensions(@NotNull Pose poseIn) {
+        return this.getType().getDimensions().scale(this.getAgeScale());
     }
 
     @Override
-    public float getScale() {
+    public float getAgeScale() {
         return Math.min(this.getRenderSize() * 0.35F, 7F);
     }
 
@@ -1820,16 +1874,18 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
     }
 
     @Override
-    public boolean doHurtTarget(@NotNull Entity entityIn) {
+    public boolean doHurtTarget(@NotNull ServerLevel level, @NotNull Entity entityIn) {
         this.getLookControl().setLookAt(entityIn, 30.0F, 30.0F);
         if (this.isTackling() || this.isModelDead()) {
             return false;
         }
 
-        final boolean flag = entityIn.hurt(this.level().damageSources().mobAttack(this), ((int) this.getAttribute(Attributes.ATTACK_DAMAGE).getValue()));
+        final DamageSource damageSource = this.level().damageSources().mobAttack(this);
+        final boolean flag = entityIn.hurtServer(level, damageSource, ((int) this.getAttribute(Attributes.ATTACK_DAMAGE).getValue()));
 
         if (flag) {
-            this.doEnchantDamageEffects(this, entityIn);
+            // Port: doEnchantDamageEffects(this, entityIn)
+            EnchantmentHelper.doPostAttackEffects(level, entityIn, damageSource);
         }
 
         return flag;
@@ -2075,7 +2131,7 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
                         vertical = -1f;
                     }
                     // Damp the vertical motion so the dragon's head is more responsive to the control
-                    else if (isControlledByLocalInstance()) {
+                    else if (isLocalInstanceAuthoritative()) {
 //                        this.setDeltaMovement(this.getDeltaMovement().multiply(1.0f, 0.8f, 1.0f));
                     }
                 } else {
@@ -2102,14 +2158,14 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
                         vertical *= 1;
                     } else if (this.getXRot() > 0) {
                         vertical *= -1;
-                    } else if (isControlledByLocalInstance()) {
+                    } else if (isLocalInstanceAuthoritative()) {
 //                        this.setDeltaMovement(this.getDeltaMovement().multiply(1.0f, 0.8f, 1.0f));
                     }
                 }
                 // Speed bonus damping
                 glidingSpeedBonus -= (float) (glidingSpeedBonus * 0.01d);
 
-                if (this.isControlledByLocalInstance()) {
+                if (this.isLocalInstanceAuthoritative()) {
                     // Vanilla friction on Y axis is smaller, which will influence terminal speed for climbing and diving
                     // use same friction coefficient on all axis simplifies how travel vector is computed
                     flyingSpeed = speed * 0.1F;
@@ -2129,7 +2185,8 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
                 } else {
                     this.setDeltaMovement(Vec3.ZERO);
                 }
-                this.tryCheckInsideBlocks();
+                // Port: tryCheckInsideBlocks() is done by LivingEntity#aiStep (applyEffectsFromBlocks) after travel now
+                // this.tryCheckInsideBlocks();
                 this.updatePitch(this.yOld - this.getY());
                 return;
             }
@@ -2175,14 +2232,15 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
                 // Slower going back
                 forward *= rider.zza > 0 ? 1.0f : 0.2f;
 
-                if (this.isControlledByLocalInstance()) {
+                if (this.isLocalInstanceAuthoritative()) {
                     this.setSpeed(speed);
                     // Vanilla walking behavior includes going up steps
                     super.travel(new Vec3(strafing, vertical, forward));
                 } else {
                     this.setDeltaMovement(Vec3.ZERO);
                 }
-                this.tryCheckInsideBlocks();
+                // Port: see above
+                // this.tryCheckInsideBlocks();
                 this.updatePitch(this.yOld - this.getY());
             }
         }
@@ -2342,7 +2400,7 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
                 this.setTarget(null);
             }
             // Stop flying when hit the water, but waterfalls do not block flying
-            if (this.getFeetBlockState().getFluidState().isSource() && this.isInWater() && !this.isGoingUp()) {
+            if (this.getInBlockState().getFluidState().isSource() && this.isInWater() && !this.isGoingUp()) {
                 this.setFlying(false);
                 this.setHovering(false);
             }
@@ -2417,7 +2475,7 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
         if (this.isVehicle()) {
             // When riding, the server side movement check is performed in ServerGamePacketListenerImpl#handleMoveVehicle
             // verticalCollide tag might get inconsistent due to dragon's large bounding box and causes move wrongly msg
-            if (isControlledByLocalInstance()) {
+            if (isLocalInstanceAuthoritative()) {
                 // This is how EntityDragonBase#breakBlock handles movement when breaking blocks
                 // it's done by server, however client does not fire server side events, so breakBlock() here won't work
                 if (horizontalCollision) {
@@ -2488,7 +2546,7 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
                     final boolean isStrongerDragon = entity instanceof EntityDragonBase && ((EntityDragonBase) entity).getDragonStage() >= this.getDragonStage();
                     if (entity instanceof LivingEntity living && !isStrongerDragon) {
                         if (this.isOwnedBy(living) || this.isOwnersPet(living)) {
-                            living.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 50 * size));
+                            living.addEffect(new MobEffectInstance(MobEffects.STRENGTH, 50 * size));
                         } else {
                             if (living.getItemBySlot(EquipmentSlot.HEAD).getItem() != IafItemRegistry.EARPLUGS.get()) {
                                 living.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 50 * size));
@@ -2509,7 +2567,7 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
                     final boolean isStrongerDragon = entity instanceof EntityDragonBase && ((EntityDragonBase) entity).getDragonStage() >= this.getDragonStage();
                     if (entity instanceof LivingEntity living && !isStrongerDragon) {
                         if (this.isOwnedBy(living) || this.isOwnersPet(living)) {
-                            living.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 30 * size));
+                            living.addEffect(new MobEffectInstance(MobEffects.STRENGTH, 30 * size));
                         } else {
                             living.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 30 * size));
                         }
@@ -2550,7 +2608,7 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
     }
 
     @Override
-    protected void dropFromLootTable(@NotNull DamageSource damageSourceIn, boolean attackedRecently) {
+    protected void dropFromLootTable(@NotNull ServerLevel level, @NotNull DamageSource damageSourceIn, boolean attackedRecently) {
     }
 
     public HitResult rayTraceRider(Entity rider, double blockReachDistance, float partialTicks) {
@@ -2655,14 +2713,15 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
     }
 
     @Override
-    public void kill() {
+    public void kill(@NotNull ServerLevel level) {
         this.remove(RemovalReason.KILLED);
         this.setDeathStage(this.getAgeInDays() / 5);
         this.setModelDead(false);
     }
 
+    // Port: Entity#isAlliedTo(Entity) is final, the per-entity part moved to considersEntityAsAlly
     @Override
-    public boolean isAlliedTo(@NotNull Entity entityIn) {
+    protected boolean considersEntityAsAlly(@NotNull Entity entityIn) {
         // Workaround to make sure dragons won't be attacked when dead
         if (this.isModelDead())
             return true;
@@ -2679,7 +2738,7 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
             }
         }
 
-        return super.isAlliedTo(entityIn);
+        return super.considersEntityAsAlly(entityIn);
     }
 
     public Vec3 getHeadPosition() {
@@ -2766,7 +2825,7 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
     @Override
     public boolean wantsToAttack(@NotNull LivingEntity target, @NotNull LivingEntity owner) {
         if (this.isTame() && target instanceof TamableAnimal tamableTarget) {
-            UUID targetOwner = tamableTarget.getOwnerUUID();
+            UUID targetOwner = DragonUtils.getOwnerUUID(tamableTarget);
             if (targetOwner != null && targetOwner.equals(this.getOwnerUUID())) {
                 return false;
             }
@@ -2797,7 +2856,7 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
     }
 
     public BlockPos getEscortPosition() {
-        return this.getOwner() != null ? new BlockPos(this.getOwner().blockPosition()) : this.blockPosition();
+        return this.getOwner() != null ? this.getOwner().blockPosition() : this.blockPosition();
     }
 
     public boolean shouldTPtoOwner() {
@@ -2809,13 +2868,13 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
     }
 
     @Override
-    public boolean save(@NotNull CompoundTag compound) {
+    public boolean save(@NotNull ValueOutput compound) {
         return this.saveAsPassenger(compound);
     }
 
     @Override
     public void playSound(@NotNull SoundEvent soundIn, float volume, float pitch) {
-        if (soundIn == SoundEvents.GENERIC_EAT || soundIn == this.getAmbientSound() || soundIn == this.getHurtSound(this.level().damageSources().generic()) || soundIn == this.getDeathSound() || soundIn == this.getRoarSound()) {
+        if (soundIn == SoundEvents.GENERIC_EAT.value() || soundIn == this.getAmbientSound() || soundIn == this.getHurtSound(this.level().damageSources().generic()) || soundIn == this.getDeathSound() || soundIn == this.getRoarSound()) {
             if (!this.isSilent() && this.headPart != null) {
                 this.level().playSound(null, this.headPart.getX(), this.headPart.getY(), this.headPart.getZ(), soundIn, this.getSoundSource(), volume, pitch);
             }
@@ -2880,7 +2939,8 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
         return FLIGHT_CHANCE_PER_TICK;
     }
 
-    @Override
+    // Port: Forge's onRemovedFromWorld/onAddedToWorld hooks are called from Fabric's ServerEntityEvents
+    // (see IafEntityRegistry#init)
     public void onRemovedFromWorld() {
         if (IafConfig.chunkLoadSummonCrystal) {
             if (this.isBoundToCrystal()) {
@@ -2890,12 +2950,9 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
                 }
             }
         }
-        super.onRemovedFromWorld();
     }
 
-    @Override
     public void onAddedToWorld() {
-        super.onAddedToWorld();
 
         ItemSummoningCrystal itemSummoningCrystal = ItemSummoningCrystal.DELAYED_SUMMONS.get(this.getUUID());
         if (itemSummoningCrystal != null) {
@@ -2930,10 +2987,10 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
         }
     }
 
-    @Override // TODO :: Block collision performance impact (due to the multi-part entity)?
-    public @NotNull Vec3 handleRelativeFrictionAndCalculateMovement(@NotNull Vec3 pDeltaMovement, float pFriction) {
-        if (this.moveControl instanceof IafDragonFlightManager.PlayerFlightMoveHelper)
-            return pDeltaMovement;
-        return super.handleRelativeFrictionAndCalculateMovement(pDeltaMovement, pFriction);
+    // TODO :: Block collision performance impact (due to the multi-part entity)?
+    // Port: LivingEntity#handleRelativeFrictionAndCalculateMovement is private now; DragonLivingEntityMixin
+    // returns pDeltaMovement unchanged when this is true, like the original override did.
+    public boolean skipRelativeFrictionMovement() {
+        return this.moveControl instanceof IafDragonFlightManager.PlayerFlightMoveHelper;
     }
 }

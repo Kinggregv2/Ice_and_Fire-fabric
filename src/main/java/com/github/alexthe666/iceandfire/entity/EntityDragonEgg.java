@@ -4,6 +4,7 @@ import com.github.alexthe666.iceandfire.IafConfig;
 import com.github.alexthe666.iceandfire.IceAndFire;
 import com.github.alexthe666.iceandfire.block.IafBlockRegistry;
 import com.github.alexthe666.iceandfire.entity.tile.TileEntityEggInIce;
+import com.github.alexthe666.iceandfire.entity.util.DragonUtils;
 import com.github.alexthe666.iceandfire.entity.util.IBlacklistedFromStatues;
 import com.github.alexthe666.iceandfire.entity.util.IDeadMob;
 import com.github.alexthe666.iceandfire.enums.EnumDragonEgg;
@@ -15,6 +16,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.players.OldUsersConverter;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -28,6 +30,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.NotNull;
 
 import org.jspecify.annotations.Nullable;
@@ -36,7 +40,8 @@ import java.util.UUID;
 
 public class EntityDragonEgg extends LivingEntity implements IBlacklistedFromStatues, IDeadMob {
 
-    protected static final EntityDataAccessor<java.util.Optional<UUID>> OWNER_UNIQUE_ID = SynchedEntityData.defineId(EntityDragonEgg.class, EntityDataSerializers.OPTIONAL_UUID);
+    // Port: there is no OPTIONAL_UUID serializer anymore; an entity reference syncs the same UUID
+    protected static final EntityDataAccessor<Optional<EntityReference<LivingEntity>>> OWNER_UNIQUE_ID = SynchedEntityData.defineId(EntityDragonEgg.class, EntityDataSerializers.OPTIONAL_LIVING_ENTITY_REFERENCE);
     private static final EntityDataAccessor<Integer> DRAGON_TYPE = SynchedEntityData.defineId(EntityDragonEgg.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DRAGON_AGE = SynchedEntityData.defineId(EntityDragonEgg.class, EntityDataSerializers.INT);
 
@@ -53,7 +58,7 @@ public class EntityDragonEgg extends LivingEntity implements IBlacklistedFromSta
     }
 
     @Override
-    public void addAdditionalSaveData(@NotNull CompoundTag tag) {
+    public void addAdditionalSaveData(@NotNull ValueOutput tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("Color", (byte) this.getEggType().ordinal());
         tag.putInt("DragonAge", this.getDragonAge());
@@ -69,17 +74,17 @@ public class EntityDragonEgg extends LivingEntity implements IBlacklistedFromSta
     }
 
     @Override
-    public void readAdditionalSaveData(@NotNull CompoundTag tag) {
+    public void readAdditionalSaveData(@NotNull ValueInput tag) {
         super.readAdditionalSaveData(tag);
         this.setEggType(EnumDragonEgg.values()[tag.getIntOr("Color", 0)]);
         this.setDragonAge(tag.getIntOr("DragonAge", 0));
         String s;
 
-        if (tag.contains("OwnerUUID")) {
+        if (tag.getString("OwnerUUID").isPresent()) {
             s = tag.getStringOr("OwnerUUID", "");
         } else {
             String s1 = tag.getStringOr("Owner", "");
-            UUID converedUUID = OldUsersConverter.convertMobOwnerIfNecessary(this.getServer(), s1);
+            UUID converedUUID = OldUsersConverter.convertMobOwnerIfNecessary(this.level().getServer(), s1);
             s = converedUUID == null ? s1 : converedUUID.toString();
         }
         if (!s.isEmpty()) {
@@ -88,20 +93,20 @@ public class EntityDragonEgg extends LivingEntity implements IBlacklistedFromSta
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.getEntityData().define(DRAGON_TYPE, 0);
-        this.getEntityData().define(DRAGON_AGE, 0);
-        this.getEntityData().define(OWNER_UNIQUE_ID, Optional.empty());
+    protected void defineSynchedData(SynchedEntityData.@NotNull Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DRAGON_TYPE, 0);
+        builder.define(DRAGON_AGE, 0);
+        builder.define(OWNER_UNIQUE_ID, Optional.empty());
     }
 
     @Nullable
     public UUID getOwnerId() {
-        return this.entityData.get(OWNER_UNIQUE_ID).orElse(null);
+        return this.entityData.get(OWNER_UNIQUE_ID).map(EntityReference::getUUID).orElse(null);
     }
 
     public void setOwnerId(@Nullable UUID p_184754_1_) {
-        this.entityData.set(OWNER_UNIQUE_ID, java.util.Optional.ofNullable(p_184754_1_));
+        this.entityData.set(OWNER_UNIQUE_ID, java.util.Optional.ofNullable(p_184754_1_).map(EntityReference::of));
     }
 
     public EnumDragonEgg getEggType() {
@@ -113,8 +118,8 @@ public class EntityDragonEgg extends LivingEntity implements IBlacklistedFromSta
     }
 
     @Override
-    public boolean isInvulnerableTo(DamageSource i) {
-        return i.getEntity() != null && super.isInvulnerableTo(i);
+    public boolean isInvulnerableTo(@NotNull ServerLevel level, @NotNull DamageSource i) {
+        return i.getEntity() != null && super.isInvulnerableTo(level, i);
     }
 
     public int getDragonAge() {
@@ -138,7 +143,7 @@ public class EntityDragonEgg extends LivingEntity implements IBlacklistedFromSta
         DragonType dragonType = getEggType().dragonType;
 
         if (dragonType == DragonType.FIRE) {
-            if (level().getBlockState(blockPosition()).isBurning(level(), blockPosition())) {
+            if (DragonUtils.isBurning(level().getBlockState(blockPosition()))) {
                 setDragonAge(getDragonAge() + 1);
             }
         } else if (dragonType == DragonType.ICE) {
@@ -166,7 +171,7 @@ public class EntityDragonEgg extends LivingEntity implements IBlacklistedFromSta
 
         if (getDragonAge() > IafConfig.dragonEggTime) {
             level().setBlockAndUpdate(blockPosition(), Blocks.AIR.defaultBlockState());
-            EntityDragonBase dragon = dragonType.getEntity().create(level());
+            EntityDragonBase dragon = dragonType.getEntity().create(level(), EntitySpawnReason.BREEDING);
 
             if (hasCustomName()) {
                 dragon.setCustomName(getCustomName());
@@ -190,11 +195,11 @@ public class EntityDragonEgg extends LivingEntity implements IBlacklistedFromSta
                 dragon.setCustomName(getCustomName());
             }
 
-            dragon.setTame(true);
+            dragon.setTame(true, false);
             dragon.setOwnerUUID(getOwnerId());
 
             if (dragonType == DragonType.LIGHTNING) {
-                LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level());
+                LightningBolt bolt = EntityTypes.LIGHTNING_BOLT.create(level(), EntitySpawnReason.TRIGGERED);
                 bolt.setPos(getX(), getY(), getZ());
                 bolt.setVisualOnly(true);
 
@@ -217,10 +222,7 @@ public class EntityDragonEgg extends LivingEntity implements IBlacklistedFromSta
         return null;
     }
 
-    @Override
-    public @NotNull Iterable<ItemStack> getArmorSlots() {
-        return ImmutableList.of();
-    }
+    // Port: LivingEntity#getArmorSlots() was removed (equipment is stored in EntityEquipment); the egg has none anyway
 
     @Override
     public @NotNull ItemStack getItemBySlot(@NotNull EquipmentSlot slotIn) {
@@ -233,11 +235,11 @@ public class EntityDragonEgg extends LivingEntity implements IBlacklistedFromSta
     }
 
     @Override
-    public boolean hurt(@NotNull DamageSource var1, float var2) {
+    public boolean hurtServer(@NotNull ServerLevel level, @NotNull DamageSource var1, float var2) {
         if (var1.is(DamageTypeTags.IS_FIRE) && getEggType().dragonType == DragonType.FIRE)
             return false;
         if (!this.level().isClientSide() && !var1.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && !isRemoved()) {
-            this.spawnAtLocation(this.getItem().getItem(), 1);
+            this.spawnAtLocation(level, new ItemStack(this.getItem().getItem()), 1);
         }
         this.remove(RemovalReason.KILLED);
         return true;

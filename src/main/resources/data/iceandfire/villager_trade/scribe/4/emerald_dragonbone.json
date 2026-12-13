@@ -1,0 +1,13 @@
+{
+  "gives": {
+    "id": "iceandfire:dragonbone",
+    "count": 2
+  },
+  "max_uses": 20,
+  "reputation_discount": 0.05,
+  "wants": {
+    "id": "minecraft:emerald",
+    "count": 10
+  },
+  "xp": 5
+}

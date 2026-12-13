@@ -1,0 +1,12 @@
+{
+  "gives": {
+    "id": "minecraft:emerald"
+  },
+  "max_uses": 10,
+  "reputation_discount": 0.05,
+  "wants": {
+    "id": "iceandfire:dread_shard",
+    "count": 5
+  },
+  "xp": 4
+}

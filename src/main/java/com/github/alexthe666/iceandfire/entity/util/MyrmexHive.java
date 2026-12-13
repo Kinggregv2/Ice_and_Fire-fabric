@@ -1,5 +1,8 @@
 package com.github.alexthe666.iceandfire.entity.util;
 
+import com.github.alexthe666.iceandfire.compat.forge.NbtCompat;
+import net.minecraft.server.players.NameAndId;
+
 import com.github.alexthe666.iceandfire.IafConfig;
 import com.github.alexthe666.iceandfire.IceAndFire;
 import com.github.alexthe666.iceandfire.entity.EntityMyrmexBase;
@@ -230,8 +233,9 @@ public class MyrmexHive {
     private UUID findUUID(String name) {
         if (this.world == null || this.world.getServer() == null)
             return UUIDUtil.createOfflinePlayerUUID(name);
-        Optional<GameProfile> profile = this.world.getServer().getProfileCache().get(name);
-        return profile.isPresent() ? UUIDUtil.getOrCreatePlayerUUID(profile.get()) : UUIDUtil.createOfflinePlayerUUID(name);
+        // Port: the profile cache is the name to id cache of the server services now
+        Optional<NameAndId> profile = this.world.getServer().services().nameToIdCache().get(name);
+        return profile.isPresent() ? profile.get().id() : UUIDUtil.createOfflinePlayerUUID(name);
     }
 
     public int modifyPlayerReputation(UUID playerName, int reputation) {
@@ -248,25 +252,25 @@ public class MyrmexHive {
         }
         if (player != null) {
             if (j - i != 0) {
-                player.displayClientMessage(Component.translatable(j - i >= 0 ? "myrmex.message.raised_reputation" : "myrmex.message.lowered_reputation", Math.abs(j - i), j), true);
+                player.sendOverlayMessage(Component.translatable(j - i >= 0 ? "myrmex.message.raised_reputation" : "myrmex.message.lowered_reputation", Math.abs(j - i), j));
             }
             if (i < 25 && j >= 25) {
-                player.displayClientMessage(Component.translatable("myrmex.message.peaceful"), false);
+                player.sendSystemMessage(Component.translatable("myrmex.message.peaceful"));
             }
             if (i >= 25 && j < 25) {
-                player.displayClientMessage(Component.translatable("myrmex.message.hostile"), false);
+                player.sendSystemMessage(Component.translatable("myrmex.message.hostile"));
             }
             if (i < 50 && j >= 50) {
-                player.displayClientMessage(Component.translatable("myrmex.message.trade"), false);
+                player.sendSystemMessage(Component.translatable("myrmex.message.trade"));
             }
             if (i >= 50 && j < 50) {
-                player.displayClientMessage(Component.translatable("myrmex.message.no_trade"), false);
+                player.sendSystemMessage(Component.translatable("myrmex.message.no_trade"));
             }
             if (i < 75 && j >= 75) {
-                player.displayClientMessage(Component.translatable("myrmex.message.can_use_staff"), false);
+                player.sendSystemMessage(Component.translatable("myrmex.message.can_use_staff"));
             }
             if (i >= 75 && j < 75) {
-                player.displayClientMessage(Component.translatable("myrmex.message.cant_use_staff"), false);
+                player.sendSystemMessage(Component.translatable("myrmex.message.cant_use_staff"));
             }
         }
 
@@ -293,12 +297,12 @@ public class MyrmexHive {
         this.numMyrmex = compound.getIntOr("PopSize", 0);
         this.reproduces = compound.getBooleanOr("Reproduces", false);
         this.hasOwner = compound.getBooleanOr("HasOwner", false);
-        if (compound.hasUUID("OwnerUUID")) {
-            this.ownerUUID = compound.getUUID("OwnerUUID");
+        if (NbtCompat.hasUUID(compound, "OwnerUUID")) {
+            this.ownerUUID = NbtCompat.getUUID(compound, "OwnerUUID");
         }
         this.colonyName = compound.getStringOr("ColonyName", "");
         this.villageRadius = compound.getIntOr("Radius", 0);
-        if (compound.hasUUID("WanderRadius")) {
+        if (NbtCompat.hasUUID(compound, "WanderRadius")) {
             this.wanderRadius = compound.getIntOr("WanderRadius", 0);
         }
         this.lastAddDoorTimestamp = compound.getIntOr("Stable", 0);
@@ -310,7 +314,7 @@ public class MyrmexHive {
         this.myrmexList.clear();
         for (int i = 0; i < hiveMembers.size(); ++i) {
             CompoundTag CompoundNBT = hiveMembers.getCompoundOrEmpty(i);
-            this.myrmexList.add(CompoundNBT.getUUID("MyrmexUUID"));
+            this.myrmexList.add(NbtCompat.getUUID(CompoundNBT, "MyrmexUUID"));
         }
         ListTag foodRoomList = compound.getListOrEmpty("FoodRooms");
         this.foodRooms.clear();
@@ -343,14 +347,14 @@ public class MyrmexHive {
             CompoundTag CompoundNBT = entranceBottomsList.getCompoundOrEmpty(i);
             this.entranceBottoms.put(new BlockPos(CompoundNBT.getIntOr("X", 0), CompoundNBT.getIntOr("Y", 0), CompoundNBT.getIntOr("Z", 0)), Direction.from2DDataValue(CompoundNBT.getIntOr("Facing", 0)));
         }
-        hiveUUID = compound.getUUID("HiveUUID");
+        hiveUUID = NbtCompat.getUUID(compound, "HiveUUID");
         ListTag nbttaglist1 = compound.getListOrEmpty("Players");
         this.playerReputation.clear();
         for (int j = 0; j < nbttaglist1.size(); ++j) {
             CompoundTag CompoundNBT1 = nbttaglist1.getCompoundOrEmpty(j);
 
-            if (CompoundNBT1.hasUUID("UUID")) {
-                this.playerReputation.put(CompoundNBT1.getUUID("UUID"), CompoundNBT1.getIntOr("S", 0));
+            if (NbtCompat.hasUUID(CompoundNBT1, "UUID")) {
+                this.playerReputation.put(NbtCompat.getUUID(CompoundNBT1, "UUID"), CompoundNBT1.getIntOr("S", 0));
             } else {
                 //World is never set here, so this will always be offline UUIDs, sadly there is no way to convert this.
                 this.playerReputation.put(findUUID(CompoundNBT1.getStringOr("Name", "")), CompoundNBT1.getIntOr("S", 0));
@@ -366,7 +370,7 @@ public class MyrmexHive {
         compound.putBoolean("Reproduces", this.reproduces);
         compound.putBoolean("HasOwner", this.hasOwner);
         if (this.ownerUUID != null) {
-            compound.putUUID("OwnerUUID", this.ownerUUID);
+            NbtCompat.putUUID(compound, "OwnerUUID", this.ownerUUID);
         }
         compound.putString("ColonyName", this.colonyName);
         compound.putInt("Radius", this.villageRadius);
@@ -383,7 +387,7 @@ public class MyrmexHive {
         ListTag hiveMembers = new ListTag();
         for (UUID memberUUID : this.myrmexList) {
             CompoundTag CompoundNBT = new CompoundTag();
-            CompoundNBT.putUUID("MyrmexUUID", memberUUID);
+            NbtCompat.putUUID(CompoundNBT, "MyrmexUUID", memberUUID);
             hiveMembers.add(CompoundNBT);
         }
         compound.put("HiveMembers", hiveMembers);
@@ -435,7 +439,7 @@ public class MyrmexHive {
             entranceBottomsList.add(CompoundNBT);
         }
         compound.put("EntranceBottoms", entranceBottomsList);
-        compound.putUUID("HiveUUID", this.hiveUUID);
+        NbtCompat.putUUID(compound, "HiveUUID", this.hiveUUID);
         ListTag nbttaglist1 = new ListTag();
 
         for (UUID s : this.playerReputation.keySet()) {
@@ -443,7 +447,7 @@ public class MyrmexHive {
 
             try {
                 {
-                    CompoundNBT1.putUUID("UUID", s);
+                    NbtCompat.putUUID(CompoundNBT1, "UUID", s);
                     CompoundNBT1.putInt("S", this.playerReputation.get(s).intValue());
                     nbttaglist1.add(CompoundNBT1);
                 }
@@ -472,23 +476,23 @@ public class MyrmexHive {
         if (roomType == WorldGenMyrmexHive.RoomType.FOOD) {
             if (!this.foodRooms.contains(center) && !allCurrentRooms.contains(center)) {
                 this.foodRooms.add(center);
-                player.displayClientMessage(Component.translatable("myrmex.message.added_food_room", center.getX(), center.getY(), center.getZ()), false);
+                player.sendSystemMessage(Component.translatable("myrmex.message.added_food_room", center.getX(), center.getY(), center.getZ()));
             } else {
-                player.displayClientMessage(Component.translatable("myrmex.message.dupe_room", center.getX(), center.getY(), center.getZ()), false);
+                player.sendSystemMessage(Component.translatable("myrmex.message.dupe_room", center.getX(), center.getY(), center.getZ()));
 
             }
         } else if (roomType == WorldGenMyrmexHive.RoomType.NURSERY) {
             if (!this.babyRooms.contains(center) && !allCurrentRooms.contains(center)) {
                 this.babyRooms.add(center);
-                player.displayClientMessage(Component.translatable("myrmex.message.added_nursery_room", center.getX(), center.getY(), center.getZ()), false);
+                player.sendSystemMessage(Component.translatable("myrmex.message.added_nursery_room", center.getX(), center.getY(), center.getZ()));
             } else {
-                player.displayClientMessage(Component.translatable("myrmex.message.dupe_room", center.getX(), center.getY(), center.getZ()), false);
+                player.sendSystemMessage(Component.translatable("myrmex.message.dupe_room", center.getX(), center.getY(), center.getZ()));
             }
         } else if (!this.miscRooms.contains(center) && !allCurrentRooms.contains(center)) {
             this.miscRooms.add(center);
-            player.displayClientMessage(Component.translatable("myrmex.message.added_misc_room", center.getX(), center.getY(), center.getZ()), false);
+            player.sendSystemMessage(Component.translatable("myrmex.message.added_misc_room", center.getX(), center.getY(), center.getZ()));
         } else {
-            player.displayClientMessage(Component.translatable("myrmex.message.dupe_room", center.getX(), center.getY(), center.getZ()), false);
+            player.sendSystemMessage(Component.translatable("myrmex.message.dupe_room", center.getX(), center.getY(), center.getZ()));
         }
     }
 
@@ -498,17 +502,17 @@ public class MyrmexHive {
         allCurrentRooms.addAll(this.getEntranceBottoms().keySet());
         if (bottom) {
             if (allCurrentRooms.contains(center)) {
-                player.displayClientMessage(Component.translatable("myrmex.message.dupe_room", center.getX(), center.getY(), center.getZ()), false);
+                player.sendSystemMessage(Component.translatable("myrmex.message.dupe_room", center.getX(), center.getY(), center.getZ()));
             } else {
                 this.getEntranceBottoms().put(center, facing);
-                player.displayClientMessage(Component.translatable("myrmex.message.added_enterance_bottom", center.getX(), center.getY(), center.getZ()), false);
+                player.sendSystemMessage(Component.translatable("myrmex.message.added_enterance_bottom", center.getX(), center.getY(), center.getZ()));
             }
         } else {
             if (allCurrentRooms.contains(center)) {
-                player.displayClientMessage(Component.translatable("myrmex.message.dupe_room", center.getX(), center.getY(), center.getZ()), false);
+                player.sendSystemMessage(Component.translatable("myrmex.message.dupe_room", center.getX(), center.getY(), center.getZ()));
             } else {
                 this.getEntrances().put(center, facing);
-                player.displayClientMessage(Component.translatable("myrmex.message.added_enterance_surface", center.getX(), center.getY(), center.getZ()), false);
+                player.sendSystemMessage(Component.translatable("myrmex.message.added_enterance_surface", center.getX(), center.getY(), center.getZ()));
             }
         }
     }

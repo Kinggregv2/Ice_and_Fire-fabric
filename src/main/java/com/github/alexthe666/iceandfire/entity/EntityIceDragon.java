@@ -1,5 +1,7 @@
 package com.github.alexthe666.iceandfire.entity;
 
+import net.minecraft.server.level.ServerLevel;
+
 import com.github.alexthe666.iceandfire.citadel.animation.Animation;
 import com.github.alexthe666.iceandfire.citadel.animation.IAnimatedEntity;
 import com.github.alexthe666.iceandfire.IafConfig;
@@ -70,9 +72,9 @@ public class EntityIceDragon extends EntityDragonBase {
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(SWIMMING, Boolean.FALSE);
+    protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.@NotNull Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(SWIMMING, Boolean.FALSE);
     }
 
     @Override
@@ -129,14 +131,14 @@ public class EntityIceDragon extends EntityDragonBase {
 
 
     @Override
-    public void addAdditionalSaveData(@NotNull CompoundTag compound) {
+    public void addAdditionalSaveData(net.minecraft.world.level.storage.@NotNull ValueOutput compound) {
         super.addAdditionalSaveData(compound);
         compound.putBoolean("Swimming", this.isSwimming());
         compound.putInt("SwimmingTicks", this.ticksSwiming);
     }
 
     @Override
-    public void readAdditionalSaveData(@NotNull CompoundTag compound) {
+    public void readAdditionalSaveData(net.minecraft.world.level.storage.@NotNull ValueInput compound) {
         super.readAdditionalSaveData(compound);
         this.setSwimming(compound.getBooleanOr("Swimming", false));
         this.ticksSwiming = compound.getIntOr("SwimmingTicks", 0);
@@ -148,7 +150,7 @@ public class EntityIceDragon extends EntityDragonBase {
     }*/
 
     @Override
-    public boolean doHurtTarget(@NotNull Entity entityIn) {
+    public boolean doHurtTarget(@NotNull ServerLevel level, @NotNull Entity entityIn) {
         this.getLookControl().setLookAt(entityIn, 30.0F, 30.0F);
         if (!this.isPlayingAttackAnimation()) {
             switch (groundAttack) {
@@ -192,7 +194,7 @@ public class EntityIceDragon extends EntityDragonBase {
         }
         if (!level().isClientSide() && attackTarget != null) {
             if (this.getBoundingBox().inflate(0 + this.getRenderSize() * 0.33F, 0 + this.getRenderSize() * 0.33F, 0 + this.getRenderSize() * 0.33F).intersects(attackTarget.getBoundingBox())) {
-                doHurtTarget(attackTarget);
+                doHurtTarget((ServerLevel) this.level(), attackTarget);
             }
             if (this.groundAttack == IafDragonAttacks.Ground.FIRE && (usingGroundAttack || this.onGround())) {
                 shootIceAtMob(attackTarget);
@@ -204,7 +206,7 @@ public class EntityIceDragon extends EntityDragonBase {
                 this.setDeltaMovement(this.getDeltaMovement().add(difX * 0.1D, difY * 0.1D, difZ * 0.1D));
 
                 if (this.getBoundingBox().inflate(1 + this.getRenderSize() * 0.5F, 1 + this.getRenderSize() * 0.5F, 1 + this.getRenderSize() * 0.5F).intersects(attackTarget.getBoundingBox())) {
-                    doHurtTarget(attackTarget);
+                    doHurtTarget((ServerLevel) this.level(), attackTarget);
                     usingGroundAttack = true;
                     randomizeAttacks();
                     setFlying(false);
@@ -309,10 +311,10 @@ public class EntityIceDragon extends EntityDragonBase {
     }
 
     @Override
-    public void onAboveBubbleCol(boolean pDownwards) {
+    public void onAboveBubbleColumn(boolean pDownwards, @NotNull BlockPos pos) {
         // Disable bubble column drag for elder dragons
         if (this.getDragonStage() < 2) {
-            super.onAboveBubbleCol(pDownwards);
+            super.onAboveBubbleColumn(pDownwards, pos);
         }
     }
 
@@ -343,7 +345,7 @@ public class EntityIceDragon extends EntityDragonBase {
                     vertical = 1f;
                 } else if (isGoingDown() && !isGoingUp()) {
                     vertical = -1f;
-                } else if (isGoingUp() && isGoingDown() && isControlledByLocalInstance()) {
+                } else if (isGoingUp() && isGoingDown() && isLocalInstanceAuthoritative()) {
                     // Try floating
                     this.setDeltaMovement(this.getDeltaMovement().multiply(1.0f, 0.5f, 1.0f));
                 }
@@ -353,7 +355,7 @@ public class EntityIceDragon extends EntityDragonBase {
                         vertical,
                         rider.zza
                 );
-                if (this.isControlledByLocalInstance()) {
+                if (this.isLocalInstanceAuthoritative()) {
                     this.setSpeed(speed);
 
                     this.moveRelative(this.getSpeed(), travelVector);
@@ -369,7 +371,8 @@ public class EntityIceDragon extends EntityDragonBase {
                 } else {
                     this.setDeltaMovement(Vec3.ZERO);
                 }
-                this.tryCheckInsideBlocks();
+                // Port: tryCheckInsideBlocks() is done by LivingEntity#aiStep (applyEffectsFromBlocks) after travel now
+                // this.tryCheckInsideBlocks();
             } else {
                 super.travel(pTravelVector);
             }
@@ -398,7 +401,7 @@ public class EntityIceDragon extends EntityDragonBase {
             // Slower going sideway
             strafing *= 0.05f;
 
-            if (this.isControlledByLocalInstance()) {
+            if (this.isLocalInstanceAuthoritative()) {
                 flyingSpeed = speed * 0.1F;
                 this.setSpeed(speed);
 
@@ -413,7 +416,8 @@ public class EntityIceDragon extends EntityDragonBase {
             } else {
                 this.setDeltaMovement(Vec3.ZERO);
             }
-            this.tryCheckInsideBlocks();
+            // Port: tryCheckInsideBlocks() is done by LivingEntity#aiStep (applyEffectsFromBlocks) after travel now
+            // this.tryCheckInsideBlocks();
 //            this.updatePitch(this.yOld - this.getY());
             return;
         } else {
