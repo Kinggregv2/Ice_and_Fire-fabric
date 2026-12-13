@@ -9,7 +9,7 @@ import com.github.alexthe666.iceandfire.item.ItemSeaSerpentArmor;
 import com.github.alexthe666.iceandfire.item.ItemSeaSerpentScales;
 import net.minecraft.ChatFormatting;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import com.github.alexthe666.iceandfire.compat.forge.RegistryObject;
@@ -44,17 +44,19 @@ public enum EnumSeaSerpent {
     public static void initArmors() {
         for (EnumSeaSerpent color : EnumSeaSerpent.values()) {
             color.armorMaterial = new IafArmorMaterial("iceandfire:sea_serpent_scales_" + color.resourceName, 30, new int[]{4, 8, 7, 4}, 25, SoundEvents.ARMOR_EQUIP_GOLD, 2.5F);
+            // Port: armor layer textures are equipment assets now (equipment/armor_tide_<color>.json)
+            color.armorMaterial.setAssetId("armor_tide_" + color.resourceName);
             color.scaleBlock = IafBlockRegistry.register("sea_serpent_scale_block_" + color.resourceName, () -> new BlockSeaSerpentScales(color.resourceName, color.color));
             color.scale = IafItemRegistry.registerItem("sea_serpent_scales_" + color.resourceName, () ->
                 new ItemSeaSerpentScales(color.resourceName, color.color));
             color.helmet = IafItemRegistry.registerItem("tide_" + color.resourceName + "_helmet", () ->
-                new ItemSeaSerpentArmor(color, color.armorMaterial, ArmorItem.Type.HELMET));
+                new ItemSeaSerpentArmor(color, color.armorMaterial, ArmorType.HELMET));
             color.chestplate = IafItemRegistry.registerItem("tide_" + color.resourceName + "_chestplate", () ->
-                new ItemSeaSerpentArmor(color, color.armorMaterial, ArmorItem.Type.CHESTPLATE));
+                new ItemSeaSerpentArmor(color, color.armorMaterial, ArmorType.CHESTPLATE));
             color.leggings = IafItemRegistry.registerItem("tide_" + color.resourceName + "_leggings", () ->
-                new ItemSeaSerpentArmor(color, color.armorMaterial, ArmorItem.Type.LEGGINGS));
+                new ItemSeaSerpentArmor(color, color.armorMaterial, ArmorType.LEGGINGS));
             color.boots = IafItemRegistry.registerItem("tide_" + color.resourceName + "_boots", () ->
-                new ItemSeaSerpentArmor(color, color.armorMaterial, ArmorItem.Type.BOOTS));
+                new ItemSeaSerpentArmor(color, color.armorMaterial, ArmorType.BOOTS));
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.github.alexthe666.iceandfire.item;
 
+import net.minecraft.core.component.DataComponents;
 import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
 import com.github.alexthe666.iceandfire.entity.EntityMobSkull;
 import com.github.alexthe666.iceandfire.entity.IafEntityRegistry;
@@ -11,7 +12,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
-import org.jetbrains.annotations.NotNull;
 
 public class ItemMobSkull extends Item {
 
@@ -23,12 +23,12 @@ public class ItemMobSkull extends Item {
     }
 
     @Override
-    public @NotNull InteractionResult useOn(UseOnContext context) {
+    public InteractionResult useOn(UseOnContext context) {
         Player player = context.getPlayer();
         EntityMobSkull skull = new EntityMobSkull(IafEntityRegistry.MOB_SKULL.get(), context.getLevel());
         ItemStack stack = player.getItemInHand(context.getHand());
         BlockPos offset = context.getClickedPos().relative(context.getClickedFace(), 1);
-        skull.moveTo(offset.getX() + 0.5, offset.getY(), offset.getZ() + 0.5, 0, 0);
+        skull.snapTo(offset.getX() + 0.5, offset.getY(), offset.getZ() + 0.5, 0, 0);
         float yaw = player.getYRot();
         if (context.getClickedFace() != Direction.UP) {
             yaw = player.getDirection().toYRot();
@@ -38,7 +38,7 @@ public class ItemMobSkull extends Item {
         if (!context.getLevel().isClientSide()) {
             context.getLevel().addFreshEntity(skull);
         }
-        if (stack.hasCustomHoverName()) {
+        if (stack.has(DataComponents.CUSTOM_NAME)) {
             skull.setCustomName(stack.getHoverName());
         }
         if (!player.isCreative()) {

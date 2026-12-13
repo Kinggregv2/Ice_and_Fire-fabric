@@ -10,7 +10,6 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.BannerItem;
 import net.minecraft.world.item.ItemStack;
-import org.jetbrains.annotations.NotNull;
 
 public class ContainerDragon extends AbstractContainerMenu {
     private final Container dragonInventory;
@@ -93,12 +92,12 @@ public class ContainerDragon extends AbstractContainerMenu {
     }
 
     @Override
-    public boolean stillValid(@NotNull Player playerIn) {
+    public boolean stillValid(Player playerIn) {
         return !this.dragon.hasInventoryChanged(this.dragonInventory) && this.dragonInventory.stillValid(playerIn) && this.dragon.isAlive() && this.dragon.distanceTo(playerIn) < 8.0F;
     }
 
     @Override
-    public @NotNull ItemStack quickMoveStack(@NotNull Player playerIn, int index) {
+    public ItemStack quickMoveStack(Player playerIn, int index) {
         ItemStack itemstack = ItemStack.EMPTY;
         Slot slot = this.slots.get(index);
         if (slot != null && slot.hasItem()) {
@@ -145,7 +144,7 @@ public class ContainerDragon extends AbstractContainerMenu {
     }
 
     @Override
-    public void removed(@NotNull Player playerIn) {
+    public void removed(Player playerIn) {
         super.removed(playerIn);
         this.dragonInventory.stopOpen(playerIn);
     }

@@ -5,7 +5,6 @@ import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import com.github.alexthe666.iceandfire.compat.forge.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
 import com.github.alexthe666.iceandfire.compat.forge.RegistryObject;
 
 import java.util.function.Supplier;
@@ -13,7 +12,7 @@ import java.util.function.Supplier;
 public class IafContainerRegistry {
 
     public static final DeferredRegister<MenuType<?>> CONTAINERS = DeferredRegister
-        .create(ForgeRegistries.MENU_TYPES, IceAndFire.MODID);
+        .create(net.minecraft.core.registries.Registries.MENU, IceAndFire.MODID);
 
     public static final RegistryObject<MenuType<ContainerLectern>> IAF_LECTERN_CONTAINER = register(
         () -> new MenuType<>(ContainerLectern::new, FeatureFlags.VANILLA_SET), "iaf_lectern");
