@@ -91,4 +91,10 @@ public class RenderDragonSkull extends EntityRenderer<EntityDragonSkull> {
         return (skull.getDragonStage() > 1 ? skull.getDragonAge() - (25 * (skull.getDragonStage() - 1)) : skull.getDragonAge());
     }
 
+
+    // Port: replaces Entity#noCulling = true
+    @Override
+    protected boolean affectedByCulling(EntityDragonSkull entity) {
+        return false;
+    }
 }

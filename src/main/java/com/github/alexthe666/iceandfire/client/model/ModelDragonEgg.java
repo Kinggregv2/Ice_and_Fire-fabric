@@ -55,9 +55,8 @@ public class ModelDragonEgg<T extends LivingEntity> extends AdvancedEntityModel<
         if (entity instanceof EntityDragonEgg egg) {
             boolean isLocationValid = false;
             if (egg.getEggType().dragonType == DragonType.FIRE) {
-                // Port: Forge IForgeBlockState#isBurning (default: fire or lava)
-                net.minecraft.world.level.block.state.BlockState burning = egg.level().getBlockState(egg.blockPosition());
-                isLocationValid = burning.is(net.minecraft.world.level.block.Blocks.FIRE) || burning.is(net.minecraft.world.level.block.Blocks.LAVA);
+                // Port: Forge IForgeBlockState#isBurning
+                isLocationValid = com.github.alexthe666.iceandfire.entity.util.DragonUtils.isBurning(egg.level().getBlockState(egg.blockPosition()));
             } else if (egg.getEggType().dragonType == DragonType.LIGHTNING) {
                 isLocationValid = egg.level().isRainingAt(egg.blockPosition());
             }

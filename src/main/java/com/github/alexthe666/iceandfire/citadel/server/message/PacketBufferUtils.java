@@ -133,8 +133,8 @@ public class PacketBufferUtils {
      * @param stack The itemstack to write
      */
     public static void writeItemStack(ByteBuf to, ItemStack stack) {
-        FriendlyByteBuf pb = new FriendlyByteBuf(to);
-        pb.writeItem(stack);
+        // Port: item stacks need registry access in 26.3; IafNetwork hands the messages a RegistryFriendlyByteBuf
+        ItemStack.OPTIONAL_STREAM_CODEC.encode((net.minecraft.network.RegistryFriendlyByteBuf) to, stack);
     }
 
     /**
@@ -144,9 +144,9 @@ public class PacketBufferUtils {
      * @return The itemstack read
      */
     public static ItemStack readItemStack(ByteBuf from) {
-        FriendlyByteBuf pb = new FriendlyByteBuf(from);
         try {
-            return pb.readItem();
+            // Port: see writeItemStack
+            return ItemStack.OPTIONAL_STREAM_CODEC.decode((net.minecraft.network.RegistryFriendlyByteBuf) from);
         } catch (Exception e) {
             // Unpossible?
             throw new RuntimeException(e);

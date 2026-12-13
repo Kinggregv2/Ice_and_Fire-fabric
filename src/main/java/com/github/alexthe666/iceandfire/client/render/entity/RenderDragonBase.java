@@ -79,4 +79,10 @@ public class RenderDragonBase extends MobRenderer<EntityDragonBase, AdvancedEnti
         return resourcelocation;
     }
 
+
+    // Port: replaces Entity#noCulling = true
+    @Override
+    protected boolean affectedByCulling(EntityDragonBase entity) {
+        return false;
+    }
 }
