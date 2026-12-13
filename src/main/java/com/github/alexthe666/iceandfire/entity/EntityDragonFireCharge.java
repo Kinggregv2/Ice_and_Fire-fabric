@@ -9,7 +9,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.projectile.hurtingprojectile.Fireball;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.network.PlayMessages;
 
 import org.jspecify.annotations.Nullable;
 
@@ -19,9 +18,7 @@ public class EntityDragonFireCharge extends EntityDragonCharge {
         super(type, worldIn);
     }
 
-    public EntityDragonFireCharge(PlayMessages.SpawnEntity spawnEntity, Level worldIn) {
-        this(IafEntityRegistry.FIRE_DRAGON_CHARGE.get(), worldIn);
-    }
+    // Port: the Forge client spawn factory constructor (PlayMessages.SpawnEntity) is not needed on Fabric
 
     public EntityDragonFireCharge(EntityType<? extends Fireball> type, Level worldIn, double posX,
                                   double posY, double posZ, double accelX, double accelY, double accelZ) {
@@ -46,7 +43,7 @@ public class EntityDragonFireCharge extends EntityDragonCharge {
             remove(RemovalReason.DISCARDED);
         }
         if (this.shouldBurn()) {
-            this.setSecondsOnFire(1);
+            this.igniteForSeconds(1);
         }
         super.tick();
     }

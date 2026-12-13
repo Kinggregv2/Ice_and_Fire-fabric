@@ -1,0 +1,33 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_dragonsteel_lightning_block": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "iceandfire:dragonsteel_lightning_block"
+          }
+        ]
+      }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipes": "iceandfire:dragonsteel_lightning_block_to_dragonsteel_lightning_ingot"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_dragonsteel_lightning_block",
+      "has_the_recipe"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "iceandfire:dragonsteel_lightning_block_to_dragonsteel_lightning_ingot"
+    ]
+  },
+  "sends_telemetry_event": false
+}

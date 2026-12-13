@@ -12,12 +12,12 @@ import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.EnumSet;
-import java.util.function.Predicate;
+import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 
 public class DragonAITarget<T extends LivingEntity> extends NearestAttackableTargetGoal<T> {
     private final EntityDragonBase dragon;
 
-    public DragonAITarget(EntityDragonBase entityIn, Class<T> classTarget, boolean checkSight, Predicate<LivingEntity> targetSelector) {
+    public DragonAITarget(EntityDragonBase entityIn, Class<T> classTarget, boolean checkSight, TargetingConditions.Selector targetSelector) {
         super(entityIn, classTarget, 3, checkSight, false, targetSelector);
         this.setFlags(EnumSet.of(Flag.TARGET));
         this.dragon = entityIn;

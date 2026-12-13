@@ -1,11 +1,13 @@
 package com.github.alexthe666.iceandfire.world.gen;
 
+import net.minecraft.resources.ResourceKey;
 import com.github.alexthe666.iceandfire.IafConfig;
 import com.github.alexthe666.iceandfire.entity.EntityHydra;
 import com.github.alexthe666.iceandfire.entity.IafEntityRegistry;
 import com.github.alexthe666.iceandfire.world.IafWorldData;
 import com.github.alexthe666.iceandfire.world.IafWorldRegistry;
-import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -22,25 +24,20 @@ import net.minecraft.world.level.block.SkullBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.chunk.ChunkGenerator;
-import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
-import net.minecraft.world.level.levelgen.feature.Feature;
-import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
-import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 
 import java.util.Random;
 import java.util.stream.Collectors;
 
-public class WorldGenHydraCave extends Feature<NoneFeatureConfiguration> implements TypedFeature {
+public class WorldGenHydraCave implements IafFeature, TypedFeature {
 
     public static final Identifier HYDRA_CHEST = Identifier.fromNamespaceAndPath("iceandfire", "chest/hydra_cave");
     private static final Direction[] HORIZONTALS = new Direction[]{Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
 
-    public WorldGenHydraCave(Codec<NoneFeatureConfiguration> configFactoryIn) {
-        super(configFactoryIn);
+    public WorldGenHydraCave() {
     }
 
     @Override
-    public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
+    public boolean place(FeaturePlaceContext context) {
         WorldGenLevel worldIn = context.level();
         RandomSource rand = context.random();
         BlockPos position = context.origin();
@@ -76,12 +73,13 @@ public class WorldGenHydraCave extends Feature<NoneFeatureConfiguration> impleme
                             worldIn.setBlock(blockpos.below(), Blocks.DIRT.defaultBlockState(), 3);
                         }
                         if (rand.nextInt(4) == 0) {
-                            worldIn.setBlock(blockpos.above(), Blocks.GRASS.defaultBlockState(), 2);
+                            worldIn.setBlock(blockpos.above(), Blocks.SHORT_GRASS.defaultBlockState(), 2);
                         }
                         if (rand.nextInt(9) == 0) {
-                            Holder<ConfiguredFeature<?, ?>> holder = context.level().registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE).getHolder(TreeFeatures.SWAMP_OAK).orElse((Holder.Reference<ConfiguredFeature<?, ?>>)null);
+                            // Port: configured features are now Feature instances in the worldgen/feature registry
+                            Holder<Feature> holder = context.level().registryAccess().lookupOrThrow(Registries.FEATURE).get(TreeFeatures.SWAMP_OAK).orElse((Holder.Reference<Feature>)null);
                             if (holder != null)
-                                holder.get().place(worldIn, generator, rand, blockpos.above());
+                                holder.value().place(worldIn, generator, rand, blockpos.above());
                         }
 
                     }
@@ -118,7 +116,7 @@ public class WorldGenHydraCave extends Feature<NoneFeatureConfiguration> impleme
                         if (worldIn.getBlockState(blockpos.above(1)).getBlock() instanceof ChestBlock) {
                             BlockEntity tileentity1 = worldIn.getBlockEntity(blockpos.above(1));
                             if (tileentity1 instanceof ChestBlockEntity) {
-                                ((ChestBlockEntity) tileentity1).setLootTable(HYDRA_CHEST, rand.nextLong());
+                                ((ChestBlockEntity) tileentity1).setLootTable(ResourceKey.create(Registries.LOOT_TABLE, HYDRA_CHEST), rand.nextLong());
                             }
                         }
                         continue;
@@ -149,8 +147,8 @@ public class WorldGenHydraCave extends Feature<NoneFeatureConfiguration> impleme
         }
         EntityHydra hydra = new EntityHydra(IafEntityRegistry.HYDRA.get(), worldIn.getLevel());
         hydra.setVariant(rand.nextInt(3));
-        hydra.restrictTo(position, 15);
-        hydra.absMoveTo(position.getX() + 0.5, position.getY() + 1.5, position.getZ() + 0.5, rand.nextFloat() * 360, 0);
+        hydra.setHomeTo(position, 15); // Port: restrictTo -> setHomeTo
+        hydra.absSnapTo(position.getX() + 0.5, position.getY() + 1.5, position.getZ() + 0.5, rand.nextFloat() * 360, 0);
         worldIn.addFreshEntity(hydra);
         return true;
     }
@@ -173,5 +171,10 @@ public class WorldGenHydraCave extends Feature<NoneFeatureConfiguration> impleme
     @Override
     public String getId() {
         return "hydra_cave";
+    }
+
+    @Override
+    public MapCodec<? extends Feature> codec() {
+        return IafWorldRegistry.HYDRA_CAVE.get();
     }
 }

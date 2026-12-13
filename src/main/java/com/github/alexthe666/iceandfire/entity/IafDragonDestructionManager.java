@@ -18,11 +18,10 @@ import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.SpreadingSnowyDirtBlock;
+import net.minecraft.world.level.block.SpreadingSnowyBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import com.github.alexthe666.iceandfire.compat.forge.MinecraftForge;
-import net.minecraftforge.event.ForgeEventFactory;
 
 public class IafDragonDestructionManager {
     public static void destroyAreaBreath(final Level level, final BlockPos center, final EntityDragonBase dragon) {
@@ -47,7 +46,7 @@ public class IafDragonDestructionManager {
         }
 
         double damageRadius = 3.5;
-        boolean canBreakBlocks = ForgeEventFactory.getMobGriefingEvent(level, dragon);
+        boolean canBreakBlocks = DragonUtils.isMobGriefingAllowed(dragon);
 
         if (dragon.getDragonStage() <= 3) {
             BlockPos.betweenClosedStream(center.offset(-1, -1, -1), center.offset(1, 1, 1)).forEach(position -> {
@@ -62,9 +61,9 @@ public class IafDragonDestructionManager {
             });
         } else {
             final int radius = dragon.getDragonStage() == 4 ? 2 : 3;
-            final int x = radius + level.random.nextInt(1);
-            final int y = radius + level.random.nextInt(1);
-            final int z = radius + level.random.nextInt(1);
+            final int x = radius + level.getRandom().nextInt(1);
+            final int y = radius + level.getRandom().nextInt(1);
+            final int z = radius + level.getRandom().nextInt(1);
             final float f = (float) (x + y + z) * 0.333F + 0.5F;
             final float ff = f * f;
 
@@ -77,7 +76,7 @@ public class IafDragonDestructionManager {
                 }
 
                 if (canBreakBlocks && center.distSqr(position) <= ff) {
-                    if (DragonUtils.canGrief(dragon) && level.random.nextFloat() > (float) center.distSqr(position) / ff) {
+                    if (DragonUtils.canGrief(dragon) && level.getRandom().nextFloat() > (float) center.distSqr(position) / ff) {
                         attackBlock(level, dragon, position);
                     }
                 }
@@ -118,7 +117,7 @@ public class IafDragonDestructionManager {
         int y = 2;
         int z = 2;
 
-        boolean canBreakBlocks = DragonUtils.canGrief(dragon) && ForgeEventFactory.getMobGriefingEvent(level, dragon);
+        boolean canBreakBlocks = DragonUtils.canGrief(dragon) && DragonUtils.isMobGriefingAllowed(dragon);
 
         if (canBreakBlocks) {
             if (dragon.getDragonStage() <= 3) {
@@ -139,9 +138,9 @@ public class IafDragonDestructionManager {
                 });
             } else {
                 final int radius = dragon.getDragonStage() == 4 ? 2 : 3;
-                x = radius + level.random.nextInt(2);
-                y = radius + level.random.nextInt(2);
-                z = radius + level.random.nextInt(2);
+                x = radius + level.getRandom().nextInt(2);
+                y = radius + level.getRandom().nextInt(2);
+                z = radius + level.getRandom().nextInt(2);
                 final float f = (float) (x + y + z) * 0.333F + 0.5F;
                 final float ff = f * f;
 
@@ -257,18 +256,19 @@ public class IafDragonDestructionManager {
 
     private static void applyDragonEffect(final LivingEntity target, final EntityDragonBase dragon, int statusDuration) {
         if (dragon.dragonType == DragonType.FIRE) {
-            target.setSecondsOnFire(statusDuration);
+            target.igniteForSeconds(statusDuration);
         } else if (dragon.dragonType == DragonType.ICE) {
             EntityDataProvider.getCapability(target).ifPresent(data -> data.frozenData.setFrozen(target, statusDuration));
         } else if (dragon.dragonType == DragonType.LIGHTNING) {
             double x = dragon.getX() - target.getX();
             double y = dragon.getZ() - target.getZ();
-            target.knockback((double) statusDuration / 10, x, y);
+            // Port: knockback(strength, x, z) now also takes the damage source and amount
+            target.knockback((double) statusDuration / 10, x, y, getDamageSource(dragon), 0.0F);
         }
     }
 
     private static void causeExplosion(Level world, BlockPos center, EntityDragonBase destroyer, DamageSource source, int stage) {
-        Explosion.BlockInteraction mode = ForgeEventFactory.getMobGriefingEvent(world, destroyer) ? Explosion.BlockInteraction.DESTROY : Explosion.BlockInteraction.KEEP;
+        Explosion.BlockInteraction mode = DragonUtils.isMobGriefingAllowed(destroyer) ? Explosion.BlockInteraction.DESTROY : Explosion.BlockInteraction.KEEP;
         BlockLaunchExplosion explosion = new BlockLaunchExplosion(world, destroyer, source, center.getX(), center.getY(), center.getZ(), Math.min(2, stage - 2), mode);
         explosion.explode();
         explosion.finalizeExplosion(true);
@@ -283,7 +283,7 @@ public class IafDragonDestructionManager {
                     return;
                 }
 
-                if (world.random.nextFloat() * 3 > (float) center.distSqr(pos) / radius2 && DragonUtils.canDragonBreak(state, destroyer)) {
+                if (world.getRandom().nextFloat() * 3 > (float) center.distSqr(pos) / radius2 && DragonUtils.canDragonBreak(state, destroyer)) {
                     world.destroyBlock(pos, false);
                 }
             }
@@ -291,7 +291,7 @@ public class IafDragonDestructionManager {
     }
 
     public static BlockState transformBlockFire(BlockState in) {
-        if (in.getBlock() instanceof SpreadingSnowyDirtBlock) {
+        if (in.getBlock() instanceof SpreadingSnowyBlock) {
             return IafBlockRegistry.CHARRED_GRASS.get().defaultBlockState().setValue(BlockReturningState.REVERTS, true);
         } else if (in.is(Blocks.DIRT)) {
             return IafBlockRegistry.CHARRED_DIRT.get().defaultBlockState().setValue(BlockReturningState.REVERTS, true);
@@ -312,7 +312,7 @@ public class IafDragonDestructionManager {
     }
 
     public static BlockState transformBlockIce(BlockState in) {
-        if (in.getBlock() instanceof SpreadingSnowyDirtBlock) {
+        if (in.getBlock() instanceof SpreadingSnowyBlock) {
             return IafBlockRegistry.FROZEN_GRASS.get().defaultBlockState().setValue(BlockReturningState.REVERTS, true);
         } else if (in.is(BlockTags.DIRT) && in.getBlock() == Blocks.DIRT || in.is(BlockTags.SNOW)) {
             return IafBlockRegistry.FROZEN_DIRT.get().defaultBlockState().setValue(BlockReturningState.REVERTS, true);
@@ -337,7 +337,7 @@ public class IafDragonDestructionManager {
     }
 
     public static BlockState transformBlockLightning(BlockState in) {
-        if (in.getBlock() instanceof SpreadingSnowyDirtBlock) {
+        if (in.getBlock() instanceof SpreadingSnowyBlock) {
             return IafBlockRegistry.CRACKLED_GRASS.get().defaultBlockState().setValue(BlockReturningState.REVERTS, true);
         } else if (in.is(BlockTags.DIRT) && in.getBlock() == Blocks.DIRT) {
             return IafBlockRegistry.CRACKLED_DIRT.get().defaultBlockState().setValue(BlockReturningState.REVERTS, true);

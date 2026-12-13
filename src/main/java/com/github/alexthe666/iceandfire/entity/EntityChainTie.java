@@ -3,9 +3,8 @@ package com.github.alexthe666.iceandfire.entity;
 import com.github.alexthe666.iceandfire.entity.props.EntityDataProvider;
 import com.github.alexthe666.iceandfire.item.IafItemRegistry;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -19,7 +18,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.phys.AABB;
-import net.minecraftforge.network.NetworkHooks;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 
 import org.jspecify.annotations.Nullable;
@@ -75,26 +76,46 @@ public class EntityChainTie extends HangingEntity {
             this.getX() + xSize, this.getY() + ySize - 0.5, this.getZ() + zSize));
     }
 
+    // Port: HangingEntity now asks for the bounding box of a position/direction; same box as recalculateBoundingBox
     @Override
-    public boolean hurt(DamageSource source, float amount) {
+    protected @NotNull AABB calculateBoundingBox(@NotNull BlockPos pos, @NotNull Direction direction) {
+        double x = pos.getX() + 0.5D;
+        double y = pos.getY() + 0.5D;
+        double z = pos.getZ() + 0.5D;
+        double xSize = 0.3D;
+        double ySize = 0.875D;
+        double zSize = xSize;
+        return new AABB(x - xSize, y - 0.5, z - zSize, x + xSize, y + ySize - 0.5, z + zSize);
+    }
+
+    // Port: hurt split into hurtServer/hurtClient
+    @Override
+    public boolean hurtServer(@NotNull ServerLevel level, @NotNull DamageSource source, float amount) {
         if (source.getEntity() != null && source.getEntity() instanceof Player) {
-            return super.hurt(source, amount);
+            return super.hurtServer(level, source, amount);
         }
         return false;
     }
 
     @Override
+    public boolean hurtClient(@NotNull DamageSource source) {
+        if (source.getEntity() != null && source.getEntity() instanceof Player) {
+            return super.hurtClient(source);
+        }
+        return false;
+    }
+
+    // Port: no longer part of HangingEntity (only used by the old survives(), which this class overrides)
     public int getWidth() {
         return 9;
     }
 
-    @Override
     public int getHeight() {
         return 9;
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag compound) {
+    public void addAdditionalSaveData(@NotNull ValueOutput compound) {
         BlockPos blockpos = this.getPos();
         compound.putInt("TileX", blockpos.getX());
         compound.putInt("TileY", blockpos.getY());
@@ -102,14 +123,11 @@ public class EntityChainTie extends HangingEntity {
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag compound) {
+    public void readAdditionalSaveData(@NotNull ValueInput compound) {
         this.pos = new BlockPos(compound.getIntOr("TileX", 0), compound.getIntOr("TileY", 0), compound.getIntOr("TileZ", 0));
     }
 
-    @Override
-    protected float getEyeHeight(@NotNull Pose poseIn, @NotNull EntityDimensions sizeIn) {
-        return -0.0625F;
-    }
+    // Port: the eye height (-0.0625F) is now set on the EntityType builder (.eyeHeight(-0.0625F)) in IafEntityRegistry
 
     @Override
     public boolean shouldRenderAtSqrDistance(double distance) {
@@ -117,8 +135,8 @@ public class EntityChainTie extends HangingEntity {
     }
 
     @Override
-    public void dropItem(@Nullable Entity brokenEntity) {
-        this.playSound(SoundEvents.ARMOR_EQUIP_CHAIN, 1.0F, 1.0F);
+    public void dropItem(@NotNull ServerLevel level, @Nullable Entity brokenEntity) {
+        this.playSound(SoundEvents.ARMOR_EQUIP_CHAIN.value(), 1.0F, 1.0F);
     }
 
     @Override
@@ -141,7 +159,7 @@ public class EntityChainTie extends HangingEntity {
     }
 
     @Override
-    public @NotNull InteractionResult interact(@NotNull Player player, @NotNull InteractionHand hand) {
+    public @NotNull InteractionResult interact(@NotNull Player player, @NotNull InteractionHand hand, @NotNull Vec3 location) {
         if (this.level().isClientSide()) {
             return InteractionResult.SUCCESS;
         } else {
@@ -169,10 +187,8 @@ public class EntityChainTie extends HangingEntity {
     }
 
 
-    @Override
-    public Packet<ClientGamePacketListener> getAddEntityPacket() {
-        return NetworkHooks.getEntitySpawningPacket(this);
-    }
+    // Port: NetworkHooks.getEntitySpawningPacket removed; the vanilla add entity packet carries the position,
+    // which the client passes to setPos(), restoring the hanging position as before.
 
     @Override
     public boolean survives() {
@@ -181,6 +197,6 @@ public class EntityChainTie extends HangingEntity {
 
     @Override
     public void playPlacementSound() {
-        this.playSound(SoundEvents.ARMOR_EQUIP_CHAIN, 1.0F, 1.0F);
+        this.playSound(SoundEvents.ARMOR_EQUIP_CHAIN.value(), 1.0F, 1.0F);
     }
 }

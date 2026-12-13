@@ -1,5 +1,15 @@
 package com.github.alexthe666.iceandfire.entity;
 
+import net.minecraft.world.level.block.BambooSaplingBlock;
+import net.minecraft.world.level.block.BambooStalkBlock;
+import net.minecraft.world.level.block.SugarCaneBlock;
+import net.minecraft.world.level.block.CactusBlock;
+import net.minecraft.world.level.block.VegetationBlock;
+import net.minecraft.world.item.Item;
+import net.minecraft.resources.Identifier;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import com.github.alexthe666.iceandfire.citadel.animation.Animation;
 import com.github.alexthe666.iceandfire.citadel.animation.AnimationHandler;
 import com.github.alexthe666.iceandfire.citadel.animation.IAnimatedEntity;
@@ -37,7 +47,7 @@ import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.vehicle.boat.Boat;
+import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
@@ -52,7 +62,6 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.IPlantable;
 import org.jetbrains.annotations.NotNull;
 
 import org.jspecify.annotations.Nullable;
@@ -78,7 +87,7 @@ public class EntitySeaSerpent extends Animal implements IAnimatedEntity, IMultip
     private static final Predicate<Entity> NOT_SEA_SERPENT_IN_WATER = new Predicate<Entity>() {
         @Override
         public boolean apply(@Nullable Entity entity) {
-            return entity instanceof LivingEntity && !(entity instanceof EntitySeaSerpent) && DragonUtils.isAlive((LivingEntity) entity) && entity.isInWaterOrBubble();
+            return entity instanceof LivingEntity && !(entity instanceof EntitySeaSerpent) && DragonUtils.isAlive((LivingEntity) entity) && entity.isInWater(); // Port: isInWaterOrBubble -> isInWater (bubble columns count as water)
         }
     };
     public int swimCycle;
@@ -106,7 +115,8 @@ public class EntitySeaSerpent extends Animal implements IAnimatedEntity, IMultip
     public EntitySeaSerpent(EntityType<EntitySeaSerpent> t, Level worldIn) {
         super(t, worldIn);
         switchNavigator(false);
-        this.noCulling = true;
+        // Port: Entity#noCulling was removed; the renderer must disable frustum culling (EntityRenderer#affectedByCulling)
+        // this.noCulling = true;
         resetParts(1.0F);
         this.setPathfindingMalus(PathType.WATER, 0.0F);
     }
@@ -114,7 +124,7 @@ public class EntitySeaSerpent extends Animal implements IAnimatedEntity, IMultip
     private static BlockPos clampBlockPosToWater(Entity entity, Level world, BlockPos pos) {
         BlockPos topY = new BlockPos(pos.getX(), entity.getBlockY(), pos.getZ());
         BlockPos bottomY = new BlockPos(pos.getX(), entity.getBlockY(), pos.getZ());
-        while (isWaterBlock(world, topY) && topY.getY() < world.getMaxBuildHeight()) {
+        while (isWaterBlock(world, topY) && topY.getY() < world.getMaxY() + 1 /* Port: getMaxBuildHeight() */) {
             topY = topY.above();
         }
         while (isWaterBlock(world, bottomY) && bottomY.getY() > 0) {
@@ -152,8 +162,14 @@ public class EntitySeaSerpent extends Animal implements IAnimatedEntity, IMultip
     }
 
     @Override
-    public int getExperienceReward() {
+    protected int getBaseExperienceReward(@NotNull ServerLevel level) {
         return this.isAncient() ? 30 : 15;
+    }
+
+    // Port: Animal#isFood is abstract now; 1.20.1 default
+    @Override
+    public boolean isFood(@NotNull ItemStack stack) {
+        return stack.is(Items.WHEAT);
     }
 
     @Override
@@ -182,10 +198,10 @@ public class EntitySeaSerpent extends Animal implements IAnimatedEntity, IMultip
 
     }
 
-    @Override
-    public @NotNull MobType getMobType() {
-        return MobType.WATER;
-    }
+    // Port: MobType was removed. MobType.WATER made the sea serpent breathe under water (canBreatheUnderwater below)
+    // and sensitive to Impaling (entity type tag minecraft:aquatic, see the data tags); canBreatheUnderwater is
+    // already overridden below
+    // public @NotNull MobType getMobType() { return MobType.WATER; }
 
     public static AttributeSupplier.Builder bakeAttributes() {
         return Mob.createMobAttributes()
@@ -244,13 +260,11 @@ public class EntitySeaSerpent extends Animal implements IAnimatedEntity, IMultip
         super.remove(reason);
     }
 
+    // Port: LivingEntity#getDimensions and getScale are final; the 1.20.1 override
+    // (getType().getDimensions().scale(getScale())) is reproduced by LivingEntity#getDefaultDimensions with this
+    // age scale (1.20.1 getScale())
     @Override
-    public @NotNull EntityDimensions getDimensions(@NotNull Pose poseIn) {
-        return this.getType().getDimensions().scale(this.getScale());
-    }
-
-    @Override
-    public float getScale() {
+    public float getAgeScale() {
         return this.getSeaSerpentScale();
     }
 
@@ -266,7 +280,7 @@ public class EntitySeaSerpent extends Animal implements IAnimatedEntity, IMultip
 
 
     @Override
-    public boolean doHurtTarget(@NotNull Entity entityIn) {
+    public boolean doHurtTarget(@NotNull ServerLevel level, @NotNull Entity entityIn) {
         if (this.getAnimation() != ANIMATION_BITE) {
             this.setAnimation(ANIMATION_BITE);
             return true;
@@ -347,24 +361,24 @@ public class EntitySeaSerpent extends Animal implements IAnimatedEntity, IMultip
                 double extraY = 0.8F;
                 double extraZ = radius * Mth.cos(angle);
                 if (level().isClientSide()) {
-                    level().addParticle(type, true, this.getX() + extraX, this.getY() + extraY, this.getZ() + extraZ, motionX, motionY, motionZ);
+                    level().addParticle(type, true, false, this.getX() + extraX, this.getY() + extraY, this.getZ() + extraZ, motionX, motionY, motionZ);
                 }
             }
         }
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(VARIANT, 0);
-        this.entityData.define(SCALE, 0F);
-        this.entityData.define(JUMPING, false);
-        this.entityData.define(BREATHING, false);
-        this.entityData.define(ANCIENT, false);
+    protected void defineSynchedData(SynchedEntityData.@NotNull Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(VARIANT, 0);
+        builder.define(SCALE, 0F);
+        builder.define(JUMPING, false);
+        builder.define(BREATHING, false);
+        builder.define(ANCIENT, false);
     }
 
     @Override
-    public void addAdditionalSaveData(@NotNull CompoundTag compound) {
+    public void addAdditionalSaveData(@NotNull ValueOutput compound) {
         super.addAdditionalSaveData(compound);
         compound.putInt("Variant", this.getVariant());
         compound.putInt("TicksSinceRoar", ticksSinceRoar);
@@ -377,7 +391,7 @@ public class EntitySeaSerpent extends Animal implements IAnimatedEntity, IMultip
     }
 
     @Override
-    public void readAdditionalSaveData(@NotNull CompoundTag compound) {
+    public void readAdditionalSaveData(@NotNull ValueInput compound) {
         super.readAdditionalSaveData(compound);
         this.setVariant(compound.getIntOr("Variant", 0));
         ticksSinceRoar = compound.getIntOr("TicksSinceRoar", 0);
@@ -548,8 +562,8 @@ public class EntitySeaSerpent extends Animal implements IAnimatedEntity, IMultip
             this.hurtMob(this.getTarget());
         }
         breakBlock();
-        if (!level().isClientSide() && this.isPassenger() && this.getRootVehicle() instanceof Boat) {
-            Boat boat = (Boat) this.getRootVehicle();
+        if (!level().isClientSide() && this.isPassenger() && this.getRootVehicle() instanceof AbstractBoat) {
+            AbstractBoat boat = (AbstractBoat) this.getRootVehicle();
             boat.remove(RemovalReason.KILLED);
             this.stopRiding();
         }
@@ -579,18 +593,31 @@ public class EntitySeaSerpent extends Animal implements IAnimatedEntity, IMultip
     }
 
     public void destroyBoat(Entity sailor) {
-        if (sailor.getVehicle() != null && sailor.getVehicle() instanceof Boat && !level().isClientSide()) {
-            Boat boat = (Boat) sailor.getVehicle();
+        // Port: 1.20.1 Boat covered every boat, chest boat and raft (AbstractBoat now)
+        if (sailor.getVehicle() != null && sailor.getVehicle() instanceof AbstractBoat && !level().isClientSide()) {
+            AbstractBoat boat = (AbstractBoat) sailor.getVehicle();
             boat.remove(RemovalReason.KILLED);
-            if (this.level().getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
+            ServerLevel serverLevel = (ServerLevel) this.level();
+            if (serverLevel.getGameRules().get(GameRules.ENTITY_DROPS)) {
                 for (int i = 0; i < 3; ++i) {
-                    boat.spawnAtLocation(new ItemStack(boat.getVariant().getPlanks().asItem()), 0.0F);
+                    boat.spawnAtLocation(serverLevel, new ItemStack(getBoatPlanks(boat)), 0.0F);
                 }
                 for (int j = 0; j < 2; ++j) {
-                    boat.spawnAtLocation(new ItemStack(Items.STICK));
+                    boat.spawnAtLocation(serverLevel, new ItemStack(Items.STICK));
                 }
             }
         }
+    }
+
+    /**
+     * Port: Boat.Type#getPlanks() was removed (every wood type has its own boat entity type now); the planks are
+     * derived from the boat entity type name (oak_boat, oak_chest_boat, bamboo_raft, ... -> *_planks).
+     */
+    private static Item getBoatPlanks(AbstractBoat boat) {
+        Identifier id = BuiltInRegistries.ENTITY_TYPE.getKey(boat.getType());
+        String path = id.getPath().replace("_chest", "").replace("_boat", "_planks").replace("_raft", "_planks");
+        Item planks = BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath(id.getNamespace(), path));
+        return planks == Items.AIR ? Items.OAK_PLANKS : planks;
     }
 
     private boolean isPreyAtSurface() {
@@ -637,6 +664,11 @@ public class EntitySeaSerpent extends Animal implements IAnimatedEntity, IMultip
         return true;
     }
 
+    // Port: Forge's IPlantable was implemented by BushBlock (VegetationBlock now, includes stems), cactus, sugar cane and bamboo
+    private static boolean isPlantable(Block block) {
+        return block instanceof VegetationBlock || block instanceof CactusBlock || block instanceof SugarCaneBlock || block instanceof BambooStalkBlock || block instanceof BambooSaplingBlock;
+    }
+
     public void breakBlock() {
         if (IafConfig.seaSerpentGriefing) {
             for (int a = (int) Math.round(this.getBoundingBox().minX) - 2; a <= (int) Math.round(this.getBoundingBox().maxX) + 2; a++) {
@@ -646,7 +678,7 @@ public class EntitySeaSerpent extends Animal implements IAnimatedEntity, IMultip
                         BlockState state = level().getBlockState(pos);
                         FluidState fluidState = level().getFluidState(pos);
                         Block block = state.getBlock();
-                        if (!state.isAir() && !state.getShape(level(), pos).isEmpty() && (state.getBlock() instanceof IPlantable || state.getBlock() instanceof LeavesBlock) && fluidState.isEmpty()) {
+                        if (!state.isAir() && !state.getShape(level(), pos).isEmpty() && (isPlantable(state.getBlock()) || state.getBlock() instanceof LeavesBlock) && fluidState.isEmpty()) {
                             if (block != Blocks.AIR) {
                                 if (!level().isClientSide()) {
                                     level().destroyBlock(pos, true);
@@ -661,8 +693,8 @@ public class EntitySeaSerpent extends Animal implements IAnimatedEntity, IMultip
 
     @Override
     @Nullable
-    public SpawnGroupData finalizeSpawn(@NotNull ServerLevelAccessor worldIn, @NotNull DifficultyInstance difficultyIn, @NotNull EntitySpawnReason reason, @Nullable SpawnGroupData spawnDataIn, @Nullable CompoundTag dataTag) {
-        spawnDataIn = super.finalizeSpawn(worldIn, difficultyIn, reason, spawnDataIn, dataTag);
+    public SpawnGroupData finalizeSpawn(@NotNull ServerLevelAccessor worldIn, @NotNull DifficultyInstance difficultyIn, @NotNull EntitySpawnReason reason, @Nullable SpawnGroupData spawnDataIn) {
+        spawnDataIn = super.finalizeSpawn(worldIn, difficultyIn, reason, spawnDataIn);
         this.setVariant(this.getRandom().nextInt(7));
         boolean ancient = this.getRandom().nextInt(16) == 1;
         if (ancient) {
@@ -840,7 +872,7 @@ public class EntitySeaSerpent extends Animal implements IAnimatedEntity, IMultip
     }
 
     @Override
-    public boolean killedEntity(@NotNull ServerLevel world, @NotNull LivingEntity entity) {
+    public boolean killedEntity(@NotNull ServerLevel world, @NotNull LivingEntity entity, @NotNull DamageSource source) {
         this.attackDecision = this.getRandom().nextBoolean();
         return attackDecision;
     }
@@ -868,11 +900,11 @@ public class EntitySeaSerpent extends Animal implements IAnimatedEntity, IMultip
     }
 
     @Override
-    public boolean isInvulnerableTo(@NotNull DamageSource source) {
+    public boolean isInvulnerableTo(@NotNull ServerLevel level, @NotNull DamageSource source) {
         DamageSources damageSources = this.level().damageSources();
         return source == damageSources.fall() || source == damageSources.drown() || source == damageSources.inWall()
                 || (source.getEntity() != null && source == damageSources.fallingBlock(source.getEntity()))
-                || source == damageSources.lava() || source.is(DamageTypes.IN_FIRE) || super.isInvulnerableTo(source);
+                || source == damageSources.lava() || source.is(DamageTypes.IN_FIRE) || super.isInvulnerableTo(level, source);
     }
 
     public class SwimmingMoveHelper extends MoveControl {

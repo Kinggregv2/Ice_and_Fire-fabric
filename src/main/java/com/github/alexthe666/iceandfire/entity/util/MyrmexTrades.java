@@ -7,16 +7,20 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.RandomSource;
+import com.github.alexthe666.iceandfire.compat.forge.ItemNbt;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.component.SuspiciousStewEffects;
+import net.minecraft.world.item.trading.ItemCost;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.item.trading.VillagerTrades;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.SuspiciousStewItem;
 import net.minecraft.world.item.alchemy.Potion;
-import net.minecraft.world.item.alchemy.PotionBrewing;
-import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.level.ItemLike;
@@ -25,51 +29,67 @@ import org.jetbrains.annotations.NotNull;
 
 import org.jspecify.annotations.Nullable;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 public class MyrmexTrades {
-    public static final Int2ObjectMap<VillagerTrades.ItemListing[]> DESERT_WORKER;
-    public static final Int2ObjectMap<VillagerTrades.ItemListing[]> JUNGLE_WORKER;
-    public static final Int2ObjectMap<VillagerTrades.ItemListing[]> DESERT_SOLDIER;
-    public static final Int2ObjectMap<VillagerTrades.ItemListing[]> JUNGLE_SOLDIER;
-    public static final Int2ObjectMap<VillagerTrades.ItemListing[]> DESERT_SENTINEL;
-    public static final Int2ObjectMap<VillagerTrades.ItemListing[]> JUNGLE_SENTINEL;
-    public static final Int2ObjectMap<VillagerTrades.ItemListing[]> DESERT_ROYAL;
-    public static final Int2ObjectMap<VillagerTrades.ItemListing[]> JUNGLE_ROYAL;
-    public static final Int2ObjectMap<VillagerTrades.ItemListing[]> DESERT_QUEEN;
-    public static final Int2ObjectMap<VillagerTrades.ItemListing[]> JUNGLE_QUEEN;
+    /**
+     * Port: VillagerTrades.ItemListing was removed (villager trades are data driven since 26.1). The myrmex trades
+     * were never villager trades, so the same functional interface is kept here.
+     */
+    @FunctionalInterface
+    public interface ItemListing {
+        @Nullable
+        MerchantOffer getOffer(Entity trader, RandomSource rand);
+    }
+
+    /** Port: the buying side of a MerchantOffer is an ItemCost now */
+    private static ItemCost cost(ItemStack stack) {
+        return new ItemCost(stack.getItem(), stack.getCount());
+    }
+
+    public static final Int2ObjectMap<ItemListing[]> DESERT_WORKER;
+    public static final Int2ObjectMap<ItemListing[]> JUNGLE_WORKER;
+    public static final Int2ObjectMap<ItemListing[]> DESERT_SOLDIER;
+    public static final Int2ObjectMap<ItemListing[]> JUNGLE_SOLDIER;
+    public static final Int2ObjectMap<ItemListing[]> DESERT_SENTINEL;
+    public static final Int2ObjectMap<ItemListing[]> JUNGLE_SENTINEL;
+    public static final Int2ObjectMap<ItemListing[]> DESERT_ROYAL;
+    public static final Int2ObjectMap<ItemListing[]> JUNGLE_ROYAL;
+    public static final Int2ObjectMap<ItemListing[]> DESERT_QUEEN;
+    public static final Int2ObjectMap<ItemListing[]> JUNGLE_QUEEN;
 
     static {
         DESERT_WORKER = createTrades(ImmutableMap.of(1,
-            new VillagerTrades.ItemListing[]{
+            new ItemListing[]{
                 new DesertResinForItemsTrade(Items.DIRT, 64, 1, 5),
                 new DesertResinForItemsTrade(Items.SAND, 64, 1, 5),
                 new ItemsForDesertResinTrade(Items.DEAD_BUSH, 2, 8, 5, 2),
                 new DesertResinForItemsTrade(Items.BONE, 10, 1, 1),
             },
             //Only 3 of these appears per myrmex
-            2, new VillagerTrades.ItemListing[]{
+            2, new ItemListing[]{
                 new ItemsForDesertResinTrade(Items.IRON_ORE, 1, 6, 3, 2),
                 new DesertResinForItemsTrade(Items.SUGAR, 15, 2, 1),
                 new ItemsForDesertResinTrade(Items.STICK, 1, 64, 5, 2),
                 new ItemsForDesertResinTrade(IafItemRegistry.COPPER_NUGGET.get(), 1, 4, 10),
             }));
         JUNGLE_WORKER = createTrades(ImmutableMap.of(1,
-            new VillagerTrades.ItemListing[]{
+            new ItemListing[]{
                 new JungleResinForItemsTrade(Items.DIRT, 64, 1, 5),
                 new ItemsForJungleResinTrade(Items.MELON_SLICE, 1, 20, 3, 1),
                 new ItemsForJungleResinTrade(Items.JUNGLE_LEAVES, 1, 64, 5, 1),
                 new JungleResinForItemsTrade(Items.BONE, 10, 1, 5),
             },
             //Only 3 of these appears per myrmex
-            2, new VillagerTrades.ItemListing[]{
+            2, new ItemListing[]{
                 new ItemsForJungleResinTrade(Items.GOLD_ORE, 2, 15, 3, 2),
                 new JungleResinForItemsTrade(Items.SUGAR, 15, 2, 3),
                 new ItemsForJungleResinTrade(Items.STICK, 1, 64, 5, 2),
                 new ItemsForJungleResinTrade(IafItemRegistry.COPPER_NUGGET.get(), 1, 4, 10),
             }));
         DESERT_SOLDIER = createTrades(ImmutableMap.of(1,
-            new VillagerTrades.ItemListing[]{
+            new ItemListing[]{
                 new DesertResinForItemsTrade(Items.BONE, 7, 1, 3),
                 new DesertResinForItemsTrade(Items.FEATHER, 16, 3, 3),
                 new DesertResinForItemsTrade(Items.GUNPOWDER, 5, 1, 4),
@@ -79,14 +99,14 @@ public class MyrmexTrades {
                 new ItemsForDesertResinTrade(IafItemRegistry.SILVER_NUGGET.get(), 4, 1, 15),
             },
             //Only 3 of these appears per myrmex
-            2, new VillagerTrades.ItemListing[]{
+            2, new ItemListing[]{
                 new ItemsForDesertResinTrade(Items.CACTUS, 1, 15, 6, 2),
                 new ItemsForDesertResinTrade(Items.GOLD_NUGGET, 1, 4, 6, 2),
                 new ItemsForDesertResinTrade(IafItemRegistry.TROLL_TUSK.get(), 6, 1, 4, 2),
                 new DesertResinForItemsTrade(IafItemRegistry.DRAGON_BONE.get(), 6, 2, 3),
             }));
         JUNGLE_SOLDIER = createTrades(ImmutableMap.of(1,
-            new VillagerTrades.ItemListing[]{
+            new ItemListing[]{
                 new JungleResinForItemsTrade(Items.BONE, 7, 1, 3),
                 new JungleResinForItemsTrade(Items.FEATHER, 16, 3, 3),
                 new JungleResinForItemsTrade(Items.GUNPOWDER, 5, 1, 4),
@@ -96,20 +116,20 @@ public class MyrmexTrades {
                 new ItemsForJungleResinTrade(IafItemRegistry.SILVER_NUGGET.get(), 1, 4, 15),
             },
             //Only 3 of these appears per myrmex
-            2, new VillagerTrades.ItemListing[]{
+            2, new ItemListing[]{
                 new ItemsForJungleResinTrade(Items.ROTTEN_FLESH, 1, 15, 6, 2),
                 new ItemsForJungleResinTrade(Items.GOLD_NUGGET, 1, 4, 6, 2),
                 new ItemsForJungleResinTrade(IafItemRegistry.TROLL_TUSK.get(), 6, 1, 4, 2),
                 new JungleResinForItemsTrade(IafItemRegistry.DRAGON_BONE.get(), 6, 2, 3),
             }));
         DESERT_SENTINEL = createTrades(ImmutableMap.of(1,
-            new VillagerTrades.ItemListing[]{
+            new ItemListing[]{
                 new DesertResinForItemsTrade(Items.SPIDER_EYE, 10, 2, 3),
                 new DesertResinForItemsTrade(Items.POISONOUS_POTATO, 2, 1, 2),
                 new DesertResinForItemsTrade(Items.PUFFERFISH, 4, 2, 4),
             },
             //Only 3 of these appears per myrmex
-            2, new VillagerTrades.ItemListing[]{
+            2, new ItemListing[]{
                 new ItemsForDesertResinTrade(Items.REDSTONE, 2, 5, 5, 1),
                 new ItemsForDesertResinTrade(Items.PORKCHOP, 2, 3, 4),
                 new ItemsForDesertResinTrade(Items.BEEF, 2, 3, 4),
@@ -117,13 +137,13 @@ public class MyrmexTrades {
                 new ItemsForDesertResinTrade(Items.SKELETON_SKULL, 15, 1, 2, 1),
             }));
         JUNGLE_SENTINEL = createTrades(ImmutableMap.of(1,
-            new VillagerTrades.ItemListing[]{
+            new ItemListing[]{
                 new JungleResinForItemsTrade(Items.SPIDER_EYE, 10, 2, 3),
                 new JungleResinForItemsTrade(Items.POISONOUS_POTATO, 2, 1, 2),
                 new JungleResinForItemsTrade(Items.PUFFERFISH, 4, 2, 4),
             },
             //Only 3 of these appears per myrmex
-            2, new VillagerTrades.ItemListing[]{
+            2, new ItemListing[]{
                 new ItemsForJungleResinTrade(Items.REDSTONE, 2, 5, 5, 1),
                 new ItemsForJungleResinTrade(Items.PORKCHOP, 2, 3, 4),
                 new ItemsForJungleResinTrade(Items.BEEF, 2, 3, 4),
@@ -131,14 +151,14 @@ public class MyrmexTrades {
                 new ItemsForJungleResinTrade(Items.SKELETON_SKULL, 15, 1, 2, 1),
             }));
         DESERT_ROYAL = createTrades(ImmutableMap.of(1,
-            new VillagerTrades.ItemListing[]{
+            new ItemListing[]{
                 new ItemsForDesertResinTrade(IafItemRegistry.MANUSCRIPT.get(), 1, 3, 5, 1),
                 new ItemsForDesertResinTrade(IafItemRegistry.WITHER_SHARD.get(), 3, 1, 3, 1),
                 new ItemsForDesertResinTrade(Items.EMERALD, 10, 1, 3, 1),
                 new ItemsForDesertResinTrade(Items.QUARTZ, 2, 4, 3, 1),
             },
             //Only 3 of these appears per myrmex
-            2, new VillagerTrades.ItemListing[]{
+            2, new ItemListing[]{
                 new ItemsForDesertResinTrade(Items.GOLDEN_CARROT, 3, 1, 2, 1),
                 new ItemsForDesertResinTrade(Items.MAGMA_CREAM, 5, 1, 3, 1),
                 new ItemsForDesertResinTrade(Items.GOLD_INGOT, 3, 1, 5, 1),
@@ -148,14 +168,14 @@ public class MyrmexTrades {
                 new ItemsForDesertResinTrade(Items.RABBIT_FOOT, 3, 1, 5, 1),
             }));
         JUNGLE_ROYAL = createTrades(ImmutableMap.of(1,
-            new VillagerTrades.ItemListing[]{
+            new ItemListing[]{
                 new ItemsForJungleResinTrade(IafItemRegistry.MANUSCRIPT.get(), 1, 3, 5, 1),
                 new ItemsForJungleResinTrade(IafItemRegistry.WITHER_SHARD.get(), 3, 1, 3, 1),
                 new ItemsForJungleResinTrade(Items.EMERALD, 10, 1, 3, 1),
                 new ItemsForJungleResinTrade(Items.QUARTZ, 2, 4, 3, 1),
             },
             //Only 3 of these appears per myrmex
-            2, new VillagerTrades.ItemListing[]{
+            2, new ItemListing[]{
                 new ItemsForJungleResinTrade(Items.GOLDEN_CARROT, 3, 1, 2, 1),
                 new ItemsForJungleResinTrade(Items.MAGMA_CREAM, 5, 1, 3, 1),
                 new ItemsForJungleResinTrade(Items.GOLD_INGOT, 3, 1, 5, 1),
@@ -166,27 +186,27 @@ public class MyrmexTrades {
             }));
 
         DESERT_QUEEN = createTrades(ImmutableMap.of(1,
-            new VillagerTrades.ItemListing[]{
+            new ItemListing[]{
                 new ItemsForDesertResinTrade(createEgg(false, 0), 10, 1, 10, 1),
                 new ItemsForDesertResinTrade(createEgg(false, 1), 20, 1, 8, 1),
                 new ItemsForDesertResinTrade(createEgg(false, 2), 30, 1, 5, 1),
                 new ItemsForDesertResinTrade(createEgg(false, 3), 40, 1, 3, 1),
             },
             //Only 3 of these appears per myrmex
-            2, new VillagerTrades.ItemListing[]{
+            2, new ItemListing[]{
                 new ItemsForDesertResinTrade(createEgg(false, 4), 60, 1, 2, 1),
                 new ItemsForDesertResinTrade(Items.EMERALD, 15, 1, 9, 1),
                 new ItemsForDesertResinTrade(Items.DIAMOND, 25, 1, 9, 1),
             }));
         JUNGLE_QUEEN = createTrades(ImmutableMap.of(1,
-            new VillagerTrades.ItemListing[]{
+            new ItemListing[]{
                 new ItemsForJungleResinTrade(createEgg(true, 0), 10, 1, 10, 1),
                 new ItemsForJungleResinTrade(createEgg(true, 1), 20, 1, 8, 1),
                 new ItemsForJungleResinTrade(createEgg(true, 2), 30, 1, 5, 1),
                 new ItemsForJungleResinTrade(createEgg(true, 3), 40, 1, 3, 1),
             },
             //Only 3 of these appears per myrmex
-            2, new VillagerTrades.ItemListing[]{
+            2, new ItemListing[]{
                 new ItemsForJungleResinTrade(createEgg(true, 4), 60, 1, 2, 1),
                 new ItemsForDesertResinTrade(Items.EMERALD, 15, 1, 9, 1),
                 new ItemsForDesertResinTrade(Items.DIAMOND, 25, 1, 9, 1),
@@ -194,18 +214,18 @@ public class MyrmexTrades {
     }
 
     private static ItemStack createEgg(boolean jungle, int caste){
-        ItemStack egg = new ItemStack(jungle ? IafItemRegistry.MYRMEX_JUNGLE_EGG.get() : IafItemRegistry.MYRMEX_DESERT_EGG.get());
+        ItemStack egg = new ItemStack((ItemLike) (jungle ? IafItemRegistry.MYRMEX_JUNGLE_EGG.get() : IafItemRegistry.MYRMEX_DESERT_EGG.get()));
         CompoundTag tag = new CompoundTag();
         tag.putInt("EggOrdinal", caste);
-        egg.setTag(tag);
+        ItemNbt.setTag(egg, tag);
         return egg;
     }
 
-    private static Int2ObjectMap<VillagerTrades.ItemListing[]> createTrades(ImmutableMap<Integer, VillagerTrades.ItemListing[]> p_221238_0_) {
+    private static Int2ObjectMap<ItemListing[]> createTrades(ImmutableMap<Integer, ItemListing[]> p_221238_0_) {
         return new Int2ObjectOpenHashMap(p_221238_0_);
     }
 
-    static class ItemsForDesertResinAndItemsTrade implements VillagerTrades.ItemListing {
+    static class ItemsForDesertResinAndItemsTrade implements ItemListing {
         private final ItemStack buyingItem;
         private final int buyingItemCount;
         private final int emeraldCount;
@@ -233,12 +253,12 @@ public class MyrmexTrades {
         @Override
         @Nullable
         public MerchantOffer getOffer(@NotNull Entity trader, @NotNull RandomSource rand) {
-            return new MerchantOffer(new ItemStack(IafItemRegistry.MYRMEX_DESERT_RESIN.get(), this.emeraldCount), new ItemStack(this.buyingItem.getItem(), this.buyingItemCount), new ItemStack(this.sellingItem.getItem(), this.sellingItemCount), this.maxUses, this.xpValue, this.priceMultiplier);
+            return new MerchantOffer(cost(new ItemStack(IafItemRegistry.MYRMEX_DESERT_RESIN.get(), this.emeraldCount)), Optional.of(cost(new ItemStack(this.buyingItem.getItem(), this.buyingItemCount))), new ItemStack(this.sellingItem.getItem(), this.sellingItemCount), this.maxUses, this.xpValue, this.priceMultiplier);
         }
     }
 
 
-    static class ItemWithPotionForDesertResinAndItemsTrade implements VillagerTrades.ItemListing {
+    static class ItemWithPotionForDesertResinAndItemsTrade implements ItemListing {
         private final ItemStack potionStack;
         private final int potionCount;
         private final int emeraldCount;
@@ -262,16 +282,18 @@ public class MyrmexTrades {
         @Override
         public MerchantOffer getOffer(@NotNull Entity trader, RandomSource rand) {
             ItemStack lvt_3_1_ = new ItemStack(IafItemRegistry.MYRMEX_DESERT_RESIN.get(), this.emeraldCount);
-            List<Potion> lvt_4_1_ = BuiltInRegistries.POTION.stream().filter((potion) -> {
-                return !potion.getEffects().isEmpty() && PotionBrewing.isBrewablePotion(potion);
+            // TODO(port): PotionBrewing#isBrewablePotion is gone (brewing is recipe based); only the "has effects" filter is kept
+            List<Holder.Reference<Potion>> lvt_4_1_ = BuiltInRegistries.POTION.listElements().filter((potion) -> {
+                return !potion.value().getEffects().isEmpty() /*&& PotionBrewing.isBrewablePotion(potion)*/;
             }).collect(Collectors.toList());
-            Potion lvt_5_1_ = lvt_4_1_.get(rand.nextInt(lvt_4_1_.size()));
-            ItemStack lvt_6_1_ = PotionUtils.setPotion(new ItemStack(this.potionStack.getItem(), this.potionCount), lvt_5_1_);
-            return new MerchantOffer(lvt_3_1_, new ItemStack(this.buyingItem, this.buyingItemCount), lvt_6_1_, this.maxUses, this.xpValue, this.priceMultiplier);
+            Holder<Potion> lvt_5_1_ = lvt_4_1_.get(rand.nextInt(lvt_4_1_.size()));
+            ItemStack lvt_6_1_ = new ItemStack(this.potionStack.getItem(), this.potionCount);
+            lvt_6_1_.set(DataComponents.POTION_CONTENTS, new PotionContents(lvt_5_1_));
+            return new MerchantOffer(cost(lvt_3_1_), Optional.of(cost(new ItemStack(this.buyingItem, this.buyingItemCount))), lvt_6_1_, this.maxUses, this.xpValue, this.priceMultiplier);
         }
     }
 
-    static class EnchantedItemForDesertResinTrade implements VillagerTrades.ItemListing {
+    static class EnchantedItemForDesertResinTrade implements ItemListing {
         private final ItemStack sellingStack;
         private final int emeraldCount;
         private final int maxUses;
@@ -293,20 +315,20 @@ public class MyrmexTrades {
         @Override
         public MerchantOffer getOffer(@NotNull Entity trader, RandomSource rand) {
             int lvt_3_1_ = 5 + rand.nextInt(15);
-            ItemStack lvt_4_1_ = EnchantmentHelper.enchantItem(rand, new ItemStack(this.sellingStack.getItem()), lvt_3_1_, false);
+            ItemStack lvt_4_1_ = EnchantmentHelper.enchantItem(rand, new ItemStack(this.sellingStack.getItem()), lvt_3_1_, trader.registryAccess(), trader.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).get(EnchantmentTags.IN_ENCHANTING_TABLE)); // Port: allowTreasure=false
             int lvt_5_1_ = Math.min(this.emeraldCount + lvt_3_1_, 64);
             ItemStack lvt_6_1_ = new ItemStack(IafItemRegistry.MYRMEX_DESERT_RESIN.get(), lvt_5_1_);
-            return new MerchantOffer(lvt_6_1_, lvt_4_1_, this.maxUses, this.xpValue, this.priceMultiplier);
+            return new MerchantOffer(cost(lvt_6_1_), lvt_4_1_, this.maxUses, this.xpValue, this.priceMultiplier);
         }
     }
 
-    static class SuspiciousStewForEmeraldTrade implements VillagerTrades.ItemListing {
-        final MobEffect effect;
+    static class SuspiciousStewForEmeraldTrade implements ItemListing {
+        final Holder<MobEffect> effect;
         final int duration;
         final int xpValue;
         private final float priceMultiplier;
 
-        public SuspiciousStewForEmeraldTrade(MobEffect effectIn, int durationIn, int xpValue) {
+        public SuspiciousStewForEmeraldTrade(Holder<MobEffect> effectIn, int durationIn, int xpValue) {
             this.effect = effectIn;
             this.duration = durationIn;
             this.xpValue = xpValue;
@@ -317,12 +339,12 @@ public class MyrmexTrades {
         @Nullable
         public MerchantOffer getOffer(@NotNull Entity trader, @NotNull RandomSource rand) {
             ItemStack lvt_3_1_ = new ItemStack(Items.SUSPICIOUS_STEW, 1);
-            SuspiciousStewItem.saveMobEffect(lvt_3_1_, this.effect, this.duration);
-            return new MerchantOffer(new ItemStack(IafItemRegistry.MYRMEX_DESERT_RESIN.get(), 1), lvt_3_1_, 12, this.xpValue, this.priceMultiplier);
+            lvt_3_1_.set(DataComponents.SUSPICIOUS_STEW_EFFECTS, new SuspiciousStewEffects(List.of(new SuspiciousStewEffects.Entry(this.effect, this.duration))));
+            return new MerchantOffer(cost(new ItemStack(IafItemRegistry.MYRMEX_DESERT_RESIN.get(), 1)), lvt_3_1_, 12, this.xpValue, this.priceMultiplier);
         }
     }
 
-    static class ItemsForDesertResinTrade implements VillagerTrades.ItemListing {
+    static class ItemsForDesertResinTrade implements ItemListing {
         private final ItemStack stack;
         private final int emeraldCount;
         private final int itemCount;
@@ -358,12 +380,12 @@ public class MyrmexTrades {
         @Override
         public MerchantOffer getOffer(@NotNull Entity trader, @NotNull RandomSource rand) {
             ItemStack cloneStack = new ItemStack(this.stack.getItem(), this.itemCount);
-            cloneStack.setTag(this.stack.getTag());
-            return new MerchantOffer(new ItemStack(IafItemRegistry.MYRMEX_DESERT_RESIN.get(), this.emeraldCount), cloneStack, this.maxUses, this.exp, this.multiplier);
+            ItemNbt.setTag(cloneStack, ItemNbt.getTag(this.stack));
+            return new MerchantOffer(cost(new ItemStack(IafItemRegistry.MYRMEX_DESERT_RESIN.get(), this.emeraldCount)), cloneStack, this.maxUses, this.exp, this.multiplier);
         }
     }
 
-    static class DesertResinForItemsTrade implements VillagerTrades.ItemListing {
+    static class DesertResinForItemsTrade implements ItemListing {
         private final Item tradeItem;
         private final int count;
         private final int maxUses;
@@ -381,12 +403,12 @@ public class MyrmexTrades {
         @Override
         public MerchantOffer getOffer(@NotNull Entity trader, @NotNull RandomSource rand) {
             ItemStack lvt_3_1_ = new ItemStack(this.tradeItem, this.count);
-            return new MerchantOffer(lvt_3_1_, new ItemStack(IafItemRegistry.MYRMEX_DESERT_RESIN.get()), this.maxUses, this.xpValue, this.priceMultiplier);
+            return new MerchantOffer(cost(lvt_3_1_), new ItemStack(IafItemRegistry.MYRMEX_DESERT_RESIN.get()), this.maxUses, this.xpValue, this.priceMultiplier);
         }
     }
 
 
-    static class ItemsForJungleResinAndItemsTrade implements VillagerTrades.ItemListing {
+    static class ItemsForJungleResinAndItemsTrade implements ItemListing {
         private final ItemStack buyingItem;
         private final int buyingItemCount;
         private final int emeraldCount;
@@ -414,11 +436,11 @@ public class MyrmexTrades {
         @Override
         @Nullable
         public MerchantOffer getOffer(@NotNull Entity trader, @NotNull RandomSource rand) {
-            return new MerchantOffer(new ItemStack(IafItemRegistry.MYRMEX_JUNGLE_RESIN.get(), this.emeraldCount), new ItemStack(this.buyingItem.getItem(), this.buyingItemCount), new ItemStack(this.sellingItem.getItem(), this.sellingItemCount), this.maxUses, this.xpValue, this.priceMultiplier);
+            return new MerchantOffer(cost(new ItemStack(IafItemRegistry.MYRMEX_JUNGLE_RESIN.get(), this.emeraldCount)), Optional.of(cost(new ItemStack(this.buyingItem.getItem(), this.buyingItemCount))), new ItemStack(this.sellingItem.getItem(), this.sellingItemCount), this.maxUses, this.xpValue, this.priceMultiplier);
         }
     }
 
-    static class ItemWithPotionForJungleResinAndItemsTrade implements VillagerTrades.ItemListing {
+    static class ItemWithPotionForJungleResinAndItemsTrade implements ItemListing {
         private final ItemStack potionStack;
         private final int potionCount;
         private final int emeraldCount;
@@ -442,16 +464,18 @@ public class MyrmexTrades {
         @Override
         public MerchantOffer getOffer(@NotNull Entity trader, RandomSource rand) {
             ItemStack lvt_3_1_ = new ItemStack(IafItemRegistry.MYRMEX_JUNGLE_RESIN.get(), this.emeraldCount);
-            List<Potion> lvt_4_1_ = BuiltInRegistries.POTION.stream().filter((potion) -> {
-                return !potion.getEffects().isEmpty() && PotionBrewing.isBrewablePotion(potion);
+            // TODO(port): PotionBrewing#isBrewablePotion is gone (brewing is recipe based); only the "has effects" filter is kept
+            List<Holder.Reference<Potion>> lvt_4_1_ = BuiltInRegistries.POTION.listElements().filter((potion) -> {
+                return !potion.value().getEffects().isEmpty() /*&& PotionBrewing.isBrewablePotion(potion)*/;
             }).collect(Collectors.toList());
-            Potion lvt_5_1_ = lvt_4_1_.get(rand.nextInt(lvt_4_1_.size()));
-            ItemStack lvt_6_1_ = PotionUtils.setPotion(new ItemStack(this.potionStack.getItem(), this.potionCount), lvt_5_1_);
-            return new MerchantOffer(lvt_3_1_, new ItemStack(this.buyingItem, this.buyingItemCount), lvt_6_1_, this.maxUses, this.xpValue, this.priceMultiplier);
+            Holder<Potion> lvt_5_1_ = lvt_4_1_.get(rand.nextInt(lvt_4_1_.size()));
+            ItemStack lvt_6_1_ = new ItemStack(this.potionStack.getItem(), this.potionCount);
+            lvt_6_1_.set(DataComponents.POTION_CONTENTS, new PotionContents(lvt_5_1_));
+            return new MerchantOffer(cost(lvt_3_1_), Optional.of(cost(new ItemStack(this.buyingItem, this.buyingItemCount))), lvt_6_1_, this.maxUses, this.xpValue, this.priceMultiplier);
         }
     }
 
-    static class EnchantedItemForJungleResinTrade implements VillagerTrades.ItemListing {
+    static class EnchantedItemForJungleResinTrade implements ItemListing {
         private final ItemStack sellingStack;
         private final int emeraldCount;
         private final int maxUses;
@@ -473,14 +497,14 @@ public class MyrmexTrades {
         @Override
         public MerchantOffer getOffer(@NotNull Entity trader, RandomSource rand) {
             int lvt_3_1_ = 5 + rand.nextInt(15);
-            ItemStack lvt_4_1_ = EnchantmentHelper.enchantItem(rand, new ItemStack(this.sellingStack.getItem()), lvt_3_1_, false);
+            ItemStack lvt_4_1_ = EnchantmentHelper.enchantItem(rand, new ItemStack(this.sellingStack.getItem()), lvt_3_1_, trader.registryAccess(), trader.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).get(EnchantmentTags.IN_ENCHANTING_TABLE)); // Port: allowTreasure=false
             int lvt_5_1_ = Math.min(this.emeraldCount + lvt_3_1_, 64);
             ItemStack lvt_6_1_ = new ItemStack(IafItemRegistry.MYRMEX_JUNGLE_RESIN.get(), lvt_5_1_);
-            return new MerchantOffer(lvt_6_1_, lvt_4_1_, this.maxUses, this.xpValue, this.priceMultiplier);
+            return new MerchantOffer(cost(lvt_6_1_), lvt_4_1_, this.maxUses, this.xpValue, this.priceMultiplier);
         }
     }
 
-    static class ItemsForJungleResinTrade implements VillagerTrades.ItemListing {
+    static class ItemsForJungleResinTrade implements ItemListing {
         private final ItemStack stack;
         private final int emeraldCount;
         private final int itemCount;
@@ -516,12 +540,12 @@ public class MyrmexTrades {
         @Override
         public MerchantOffer getOffer(@NotNull Entity trader, @NotNull RandomSource rand) {
             ItemStack cloneStack = new ItemStack(this.stack.getItem(), this.itemCount);
-            cloneStack.setTag(this.stack.getTag());
-            return new MerchantOffer(new ItemStack(IafItemRegistry.MYRMEX_JUNGLE_RESIN.get(), this.emeraldCount), cloneStack, this.maxUses, this.exp, this.multiplier);
+            ItemNbt.setTag(cloneStack, ItemNbt.getTag(this.stack));
+            return new MerchantOffer(cost(new ItemStack(IafItemRegistry.MYRMEX_JUNGLE_RESIN.get(), this.emeraldCount)), cloneStack, this.maxUses, this.exp, this.multiplier);
         }
     }
 
-    static class JungleResinForItemsTrade implements VillagerTrades.ItemListing {
+    static class JungleResinForItemsTrade implements ItemListing {
         private final Item tradeItem;
         private final int count;
         private final int maxUses;
@@ -539,7 +563,7 @@ public class MyrmexTrades {
         @Override
         public MerchantOffer getOffer(@NotNull Entity trader, @NotNull RandomSource rand) {
             ItemStack lvt_3_1_ = new ItemStack(this.tradeItem, this.count);
-            return new MerchantOffer(lvt_3_1_, new ItemStack(IafItemRegistry.MYRMEX_JUNGLE_RESIN.get()), this.maxUses, this.xpValue, this.priceMultiplier);
+            return new MerchantOffer(cost(lvt_3_1_), new ItemStack(IafItemRegistry.MYRMEX_JUNGLE_RESIN.get()), this.maxUses, this.xpValue, this.priceMultiplier);
         }
     }
 }
