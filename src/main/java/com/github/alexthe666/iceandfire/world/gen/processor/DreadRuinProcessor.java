@@ -1,12 +1,14 @@
 package com.github.alexthe666.iceandfire.world.gen.processor;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import com.github.alexthe666.iceandfire.block.IafBlockRegistry;
 import com.github.alexthe666.iceandfire.entity.IafEntityRegistry;
 import com.github.alexthe666.iceandfire.world.IafProcessors;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.LevelReader;
@@ -18,7 +20,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 import net.minecraftforge.registries.ForgeRegistries;
 import org.jetbrains.annotations.NotNull;
 
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 
 public class DreadRuinProcessor extends StructureProcessor {
 
@@ -50,7 +52,7 @@ public class DreadRuinProcessor extends StructureProcessor {
         if (infoIn2.state().getBlock() == IafBlockRegistry.DREAD_SPAWNER.get()) {
             CompoundTag tag = new CompoundTag();
             CompoundTag spawnData = new CompoundTag();
-            ResourceLocation spawnerMobId = ForgeRegistries.ENTITY_TYPES.getKey(getRandomMobForMobSpawner(random));
+            Identifier spawnerMobId = BuiltInRegistries.ENTITY_TYPE.getKey(getRandomMobForMobSpawner(random));
             if (spawnerMobId != null) {
                 CompoundTag entity = new CompoundTag();
                 entity.putString("id", spawnerMobId.toString());

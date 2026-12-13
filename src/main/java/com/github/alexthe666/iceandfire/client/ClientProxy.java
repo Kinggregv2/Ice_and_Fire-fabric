@@ -21,8 +21,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.Mod;
 
@@ -67,7 +65,6 @@ public class ClientProxy extends CommonProxy {
         IafClientSetup.clientInit();
     }
 
-    @OnlyIn(Dist.CLIENT)
     @Override
     public void spawnDragonParticle(final EnumParticles name, double x, double y, double z, double motX, double motY, double motZ, EntityDragonBase entityDragonBase) {
         ClientLevel world = Minecraft.getInstance().level;
@@ -85,7 +82,6 @@ public class ClientProxy extends CommonProxy {
         }
     }
 
-    @OnlyIn(Dist.CLIENT)
     @Override
     public void spawnParticle(final EnumParticles name, double x, double y, double z, double motX, double motY, double motZ, float size) {
         ClientLevel world = Minecraft.getInstance().level;
@@ -135,25 +131,21 @@ public class ClientProxy extends CommonProxy {
         }
     }
 
-    @OnlyIn(Dist.CLIENT)
     @Override
     public void openBestiaryGui(ItemStack book) {
         Minecraft.getInstance().setScreen(new GuiBestiary(book));
     }
 
-    @OnlyIn(Dist.CLIENT)
     @Override
     public void openMyrmexStaffGui(ItemStack staff) {
         Minecraft.getInstance().setScreen(new GuiMyrmexStaff(staff));
     }
 
-    @OnlyIn(Dist.CLIENT)
     @Override
     public void openMyrmexAddRoomGui(ItemStack staff, BlockPos pos, Direction facing) {
         Minecraft.getInstance().setScreen(new GuiMyrmexAddRoom(staff, pos, facing));
     }
 
-    @OnlyIn(Dist.CLIENT)
     @Override
     public Object getFontRenderer() {
         return Minecraft.getInstance().font;
@@ -184,7 +176,6 @@ public class ClientProxy extends CommonProxy {
         LayerDragonArmor.clearCache(clear);
     }
 
-    @OnlyIn(Dist.CLIENT)
     @Override
     public boolean shouldSeeBestiaryContents() {
         return InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), 340) || InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), 344);
@@ -210,7 +201,6 @@ public class ClientProxy extends CommonProxy {
         referencedTE = tileEntity;
     }
 
-    @OnlyIn(Dist.CLIENT)
     @Override
     public Player getClientSidePlayer() {
         return Minecraft.getInstance().player;

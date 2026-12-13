@@ -9,8 +9,8 @@ import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.RegistryObject;
+import com.github.alexthe666.iceandfire.compat.forge.DeferredRegister;
+import com.github.alexthe666.iceandfire.compat.forge.RegistryObject;
 
 import java.util.ArrayList;
 import java.util.List;

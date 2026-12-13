@@ -1,5 +1,6 @@
 package com.github.alexthe666.iceandfire.item;
 
+import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
 import com.github.alexthe666.iceandfire.entity.EntityDreadLichSkull;
 import com.github.alexthe666.iceandfire.entity.IafEntityRegistry;
 import net.minecraft.sounds.SoundEvents;
@@ -15,7 +16,7 @@ import org.jetbrains.annotations.NotNull;
 public class ItemLichStaff extends Item {
 
     public ItemLichStaff() {
-        super(new Item.Properties().durability(100));
+        super(RegistrationContext.itemProps().durability(100));
     }
 
     @Override
@@ -26,7 +27,7 @@ public class ItemLichStaff extends Item {
     @Override
     public @NotNull InteractionResultHolder<ItemStack> use(Level worldIn, Player playerIn, @NotNull InteractionHand hand) {
         ItemStack itemStackIn = playerIn.getItemInHand(hand);
-        if (!worldIn.isClientSide) {
+        if (!worldIn.isClientSide()) {
             playerIn.startUsingItem(hand);
             playerIn.swing(hand);
             double d2 = playerIn.getLookAngle().x;

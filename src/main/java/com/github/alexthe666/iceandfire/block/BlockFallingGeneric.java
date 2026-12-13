@@ -1,5 +1,6 @@
 package com.github.alexthe666.iceandfire.block;
 
+import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.SoundType;
@@ -32,7 +33,7 @@ public class BlockFallingGeneric extends FallingBlock {
     }*/
 
     public static BlockFallingGeneric builder(float hardness, float resistance, SoundType sound, MapColor color, NoteBlockInstrument instrument) {
-        BlockBehaviour.Properties props = BlockBehaviour.Properties.of()
+        BlockBehaviour.Properties props = RegistrationContext.blockProps()
                 .mapColor(color)
                 .instrument(instrument)
                 .sound(sound)

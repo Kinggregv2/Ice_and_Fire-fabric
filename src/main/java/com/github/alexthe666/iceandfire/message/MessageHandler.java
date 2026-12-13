@@ -1,6 +1,5 @@
 package com.github.alexthe666.iceandfire.message;
 
-import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
 import org.lwjgl.system.windows.MSG;

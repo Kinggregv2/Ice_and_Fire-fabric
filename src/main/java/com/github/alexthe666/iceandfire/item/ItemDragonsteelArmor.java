@@ -1,5 +1,6 @@
 package com.github.alexthe666.iceandfire.item;
 
+import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
 import com.github.alexthe666.iceandfire.client.model.armor.ModelDragonsteelFireArmor;
 import com.github.alexthe666.iceandfire.client.model.armor.ModelDragonsteelIceArmor;
 import com.github.alexthe666.iceandfire.client.model.armor.ModelDragonsteelLightningArmor;
@@ -19,7 +20,7 @@ import net.minecraft.world.level.Level;
 import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import org.jetbrains.annotations.NotNull;
 
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -33,7 +34,7 @@ public class ItemDragonsteelArmor extends ArmorItem implements IProtectAgainstDr
     private Multimap<Attribute, AttributeModifier> attributeModifierMultimap;
 
     public ItemDragonsteelArmor(ArmorMaterial material, int renderIndex, ArmorItem.Type slot) {
-        super(material, slot, new Item.Properties()/*.tab(IceAndFire.TAB_ITEMS)*/);
+        super(material, slot, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/);
         this.material = material;
         this.attributeModifierMultimap = createAttributeMap();
     }

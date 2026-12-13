@@ -19,7 +19,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.Level;
 
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 import java.util.List;
 
 
@@ -91,12 +91,12 @@ public interface DragonSteelOverrides<T extends TieredItem> {
                     flag = false;
                 }
             }
-            if (!attacker.level().isClientSide && flag) {
+            if (!attacker.level().isClientSide() && flag) {
                 LightningBolt lightningboltentity = EntityType.LIGHTNING_BOLT.create(target.level());
                 lightningboltentity.getTags().add(ServerEvents.BOLT_DONT_DESTROY_LOOT);
                 lightningboltentity.getTags().add(attacker.getStringUUID());
                 lightningboltentity.moveTo(target.position());
-                if (!target.level().isClientSide) {
+                if (!target.level().isClientSide()) {
                     target.level().addFreshEntity(lightningboltentity);
                 }
             }

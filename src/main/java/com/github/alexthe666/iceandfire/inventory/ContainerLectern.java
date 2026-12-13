@@ -149,7 +149,7 @@ public class ContainerLectern extends AbstractContainerMenu {
         ItemStack manuscriptStack = this.tileFurnace.getItem(1);
         int i = 3;
 
-        if (!playerIn.level().isClientSide && !playerIn.isCreative()) {
+        if (!playerIn.level().isClientSide() && !playerIn.isCreative()) {
             manuscriptStack.shrink(i);
             if (manuscriptStack.isEmpty()) {
                 this.tileFurnace.setItem(1, ItemStack.EMPTY);
@@ -168,7 +168,7 @@ public class ContainerLectern extends AbstractContainerMenu {
                 if (bookStack.getItem() == IafItemRegistry.BESTIARY.get()) {
                     this.tileFurnace.setItem(0, bookStack);
                     if (IceAndFire.PROXY.getRefrencedTE() instanceof TileEntityLectern) {
-                        if (!playerIn.level().isClientSide) {
+                        if (!playerIn.level().isClientSide()) {
 
                             if (bookStack.getItem() == IafItemRegistry.BESTIARY.get()) {
                                 EnumBestiaryPages.addPage(EnumBestiaryPages.fromInt(page.ordinal()), bookStack);

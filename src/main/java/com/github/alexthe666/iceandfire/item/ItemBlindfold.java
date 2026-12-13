@@ -1,5 +1,6 @@
 package com.github.alexthe666.iceandfire.item;
 
+import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -13,7 +14,7 @@ import net.minecraft.world.level.Level;
 public class ItemBlindfold extends ArmorItem {
 
     public ItemBlindfold() {
-        super(IafItemRegistry.BLINDFOLD_ARMOR_MATERIAL, Type.HELMET, new Item.Properties());
+        super(IafItemRegistry.BLINDFOLD_ARMOR_MATERIAL, Type.HELMET, RegistrationContext.itemProps());
     }
 
     @Override

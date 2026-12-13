@@ -1,5 +1,6 @@
 package com.github.alexthe666.iceandfire.block;
 
+import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
 import com.github.alexthe666.iceandfire.entity.EntityDreadMob;
 import com.github.alexthe666.iceandfire.entity.util.DragonUtils;
 import net.minecraft.world.entity.Entity;
@@ -33,7 +34,7 @@ public class BlockGeneric extends Block {
     }*/
 
     public static BlockGeneric builder(float hardness, float resistance, SoundType sound, MapColor color, NoteBlockInstrument instrument, PushReaction reaction, boolean ignited) {
-        BlockBehaviour.Properties props = BlockBehaviour.Properties.of()
+        BlockBehaviour.Properties props = RegistrationContext.blockProps()
                 .mapColor(color)
                 .sound(sound)
                 .strength(hardness, resistance)
@@ -51,7 +52,7 @@ public class BlockGeneric extends Block {
     }
 
     public static BlockGeneric builder(float hardness, float resistance, SoundType sound, boolean slippery, MapColor color, NoteBlockInstrument instrument, PushReaction reaction, boolean ignited) {
-        BlockBehaviour.Properties props = BlockBehaviour.Properties.of()
+        BlockBehaviour.Properties props = RegistrationContext.blockProps()
                 .mapColor(color)
                 .sound(sound)
                 .strength(hardness, resistance)

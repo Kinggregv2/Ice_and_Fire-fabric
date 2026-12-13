@@ -23,7 +23,7 @@ import net.minecraft.world.level.Level;
 import net.minecraftforge.network.NetworkHooks;
 import org.jetbrains.annotations.NotNull;
 
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -134,7 +134,7 @@ public abstract class EntityMutlipartPart extends Entity {
         if (this.tickCount > 10) {
             Entity parent = getParent();
             refreshDimensions();
-            if (parent != null && !level().isClientSide) {
+            if (parent != null && !level().isClientSide()) {
                 float renderYawOffset = parent.getYRot();
                 if (parent instanceof LivingEntity) {
                     renderYawOffset = ((LivingEntity) parent).yBodyRot;
@@ -149,20 +149,20 @@ public abstract class EntityMutlipartPart extends Entity {
                     this.markHurt();
                     this.setYRot(renderYawOffset);
                     this.setPartYaw(getYRot());
-                    if (!this.level().isClientSide) {
+                    if (!this.level().isClientSide()) {
                         this.collideWithNearbyEntities();
                     }
                 } else {
                     this.setPos(parent.getX() + this.radius * Mth.cos((float) (renderYawOffset * (Math.PI / 180.0F) + this.angleYaw)), parent.getY() + this.offsetY, parent.getZ() + this.radius * Mth.sin((float) (renderYawOffset * (Math.PI / 180.0F) + this.angleYaw)));
                     this.markHurt();
                 }
-                if (!this.level().isClientSide) {
+                if (!this.level().isClientSide()) {
                     this.collideWithNearbyEntities();
                 }
-                if (parent.isRemoved() && !level().isClientSide) {
+                if (parent.isRemoved() && !level().isClientSide()) {
                     this.remove(RemovalReason.DISCARDED);
                 }
-            } else if (tickCount > 20 && !level().isClientSide) {
+            } else if (tickCount > 20 && !level().isClientSide()) {
                 remove(RemovalReason.DISCARDED);
             }
         }
@@ -255,7 +255,7 @@ public abstract class EntityMutlipartPart extends Entity {
     @Override
     public @NotNull InteractionResult interact(@NotNull Player player, @NotNull InteractionHand hand) {
         Entity parent = getParent();
-        if (level().isClientSide && parent != null) {
+        if (level().isClientSide() && parent != null) {
             IceAndFire.NETWORK_WRAPPER.sendToServer(new MessageMultipartInteract(parent.getId(), 0));
         }
         return parent != null ? parent.interact(player, hand) : InteractionResult.PASS;
@@ -264,7 +264,7 @@ public abstract class EntityMutlipartPart extends Entity {
     @Override
     public boolean hurt(@NotNull DamageSource source, float damage) {
         Entity parent = getParent();
-        if (level().isClientSide && source.getEntity() instanceof Player && parent != null) {
+        if (level().isClientSide() && source.getEntity() instanceof Player && parent != null) {
             IceAndFire.NETWORK_WRAPPER.sendToServer(new MessageMultipartInteract(parent.getId(), damage * damageMultiplier));
         }
         return parent != null && parent.hurt(source, damage * this.damageMultiplier);

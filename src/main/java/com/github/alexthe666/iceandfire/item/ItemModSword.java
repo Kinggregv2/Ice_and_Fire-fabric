@@ -1,5 +1,6 @@
 package com.github.alexthe666.iceandfire.item;
 
+import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
 import com.github.alexthe666.iceandfire.IafConfig;
 import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
@@ -13,7 +14,7 @@ import net.minecraft.world.item.*;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
 
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 import java.util.List;
 
 public class ItemModSword extends SwordItem implements DragonSteelOverrides<ItemModSword> {
@@ -21,7 +22,7 @@ public class ItemModSword extends SwordItem implements DragonSteelOverrides<Item
     private Multimap<Attribute, AttributeModifier> dragonsteelModifiers;
 
     public ItemModSword(Tier toolmaterial) {
-        super(toolmaterial, 3, -2.4F, new Item.Properties());
+        super(toolmaterial, 3, -2.4F, RegistrationContext.itemProps());
     }
 
     @Override

@@ -1,7 +1,7 @@
 package com.github.alexthe666.iceandfire.entity.props;
 
 import com.github.alexthe666.iceandfire.IceAndFire;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -22,7 +22,7 @@ import org.jetbrains.annotations.Nullable;
 @Mod.EventBusSubscriber
 public class CapabilityHandler {
     public static final Capability<EntityData> ENTITY_DATA_CAPABILITY = CapabilityManager.get(new CapabilityToken<>() {});
-    public static final ResourceLocation ENTITY_DATA = new ResourceLocation(IceAndFire.MODID, "entity_data");
+    public static final Identifier ENTITY_DATA = Identifier.fromNamespaceAndPath(IceAndFire.MODID, "entity_data");
 
     @SubscribeEvent
     public static void attachCapability(final AttachCapabilitiesEvent<Entity> event) {

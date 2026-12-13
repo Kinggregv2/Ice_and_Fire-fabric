@@ -1,5 +1,6 @@
 package com.github.alexthe666.iceandfire.item;
 
+import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
 import com.github.alexthe666.iceandfire.client.render.tile.RenderGorgonHead;
 import com.github.alexthe666.iceandfire.datagen.tags.IafEntityTags;
 import com.github.alexthe666.iceandfire.entity.EntityStoneStatue;
@@ -31,7 +32,7 @@ import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import net.minecraftforge.common.util.NonNullLazy;
 import org.jetbrains.annotations.NotNull;
 
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -39,7 +40,7 @@ import java.util.function.Consumer;
 public class ItemGorgonHead extends Item {
 
     public ItemGorgonHead() {
-        super(new Item.Properties()/*.tab(IceAndFire.TAB_ITEMS)*/.durability(1));
+        super(RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/.durability(1));
     }
 
     @Override
@@ -121,7 +122,7 @@ public class ItemGorgonHead extends Item {
                 if (pointedEntity instanceof Player) {
                      wasSuccesful = pointedEntity.hurt(IafDamageRegistry.causeGorgonDamage(pointedEntity), Integer.MAX_VALUE);
                 } else {
-                    if (!worldIn.isClientSide)
+                    if (!worldIn.isClientSide())
                         pointedEntity.remove(Entity.RemovalReason.KILLED);
                 }
 
@@ -130,7 +131,7 @@ public class ItemGorgonHead extends Item {
                     EntityStoneStatue statue = EntityStoneStatue.buildStatueEntity(livingEntity);
                     statue.absMoveTo(pointedEntity.getX(), pointedEntity.getY(), pointedEntity.getZ(), pointedEntity.getYRot(), pointedEntity.getXRot());
                     statue.yBodyRot = pointedEntity.getYRot();
-                    if (!worldIn.isClientSide) {
+                    if (!worldIn.isClientSide()) {
                         worldIn.addFreshEntity(statue);
                     }
                 }

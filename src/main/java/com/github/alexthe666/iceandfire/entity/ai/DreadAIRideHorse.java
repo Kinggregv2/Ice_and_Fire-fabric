@@ -3,9 +3,8 @@ package com.github.alexthe666.iceandfire.entity.ai;
 import com.github.alexthe666.iceandfire.entity.EntityDreadKnight;
 import com.github.alexthe666.iceandfire.util.IAFMath;
 import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.entity.animal.horse.AbstractHorse;
+import net.minecraft.world.entity.animal.equine.AbstractHorse;
 
-import javax.annotation.Nonnull;
 import java.util.EnumSet;
 import java.util.List;
 
@@ -13,7 +12,6 @@ public class DreadAIRideHorse extends Goal {
     private final EntityDreadKnight knight;
     private AbstractHorse horse;
 
-    @Nonnull
     private List<AbstractHorse> list = IAFMath.emptyAbstractHorseEntityList;
 
     public DreadAIRideHorse(EntityDreadKnight knight) {

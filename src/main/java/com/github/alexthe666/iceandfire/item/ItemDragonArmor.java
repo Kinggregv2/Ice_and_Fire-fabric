@@ -1,5 +1,8 @@
 package com.github.alexthe666.iceandfire.item;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
@@ -9,7 +12,7 @@ import net.minecraft.world.level.Level;
 import net.minecraftforge.registries.ForgeRegistries;
 import org.jetbrains.annotations.NotNull;
 
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -22,7 +25,7 @@ public class ItemDragonArmor extends Item {
     private Pattern baseName = Pattern.compile("[a-z]+_[a-z]+");
 
     public ItemDragonArmor(DragonArmorType type, int dragonSlot) {
-        super(new Item.Properties()/*.tab(IceAndFire.TAB_ITEMS)*/.stacksTo(1));
+        super(RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/.stacksTo(1));
         this.type = type;
         this.dragonSlot = dragonSlot;
         if (type == DragonArmorType.FIRE || type == DragonArmorType.ICE || type == DragonArmorType.LIGHTNING)
@@ -31,7 +34,7 @@ public class ItemDragonArmor extends Item {
 
     @Override
     public @NotNull String getDescriptionId() {
-        String fullName = ForgeRegistries.ITEMS.getKey(this).getPath();
+        String fullName = BuiltInRegistries.ITEM.getKey(this).getPath();
         Matcher matcher = baseName.matcher(fullName);
         name = matcher.find() ? matcher.group() : fullName;
         return "item.iceandfire." + name;

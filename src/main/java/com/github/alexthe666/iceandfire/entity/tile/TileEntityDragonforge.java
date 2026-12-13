@@ -35,7 +35,7 @@ import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.wrapper.SidedInvWrapper;
 import org.jetbrains.annotations.NotNull;
 
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 import java.util.List;
 import java.util.Optional;
 
@@ -73,7 +73,7 @@ public class TileEntityDragonforge extends BaseContainerBlockEntity implements W
             entityDragonforge.lastDragonFlameTimer--;
         }
         entityDragonforge.updateGrills(entityDragonforge.assembled());
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             if (entityDragonforge.prevAssembled != entityDragonforge.assembled()) {
                 BlockDragonforgeCore.setState(entityDragonforge.fireType, entityDragonforge.prevAssembled, level, pos);
             }
@@ -84,10 +84,10 @@ public class TileEntityDragonforge extends BaseContainerBlockEntity implements W
         if (entityDragonforge.cookTime > 0 && entityDragonforge.canSmelt() && entityDragonforge.lastDragonFlameTimer == 0) {
             entityDragonforge.cookTime--;
         }
-        if (entityDragonforge.getItem(0).isEmpty() && !level.isClientSide) {
+        if (entityDragonforge.getItem(0).isEmpty() && !level.isClientSide()) {
             entityDragonforge.cookTime = 0;
         }
-        if (!entityDragonforge.level.isClientSide) {
+        if (!entityDragonforge.level.isClientSide()) {
             if (entityDragonforge.isBurning()) {
                 if (entityDragonforge.canSmelt()) {
                     ++entityDragonforge.cookTime;
@@ -375,7 +375,7 @@ public class TileEntityDragonforge extends BaseContainerBlockEntity implements W
     }
 
     public void transferPower(int i) {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             if (this.canSmelt()) {
                 if (canAddFlameAgain) {
                     cookTime = Math.min(this.getMaxCookTime() + 1,

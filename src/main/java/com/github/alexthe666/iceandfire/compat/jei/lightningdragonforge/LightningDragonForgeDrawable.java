@@ -7,13 +7,13 @@ import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import mezz.jei.api.gui.drawable.IDrawable;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 import org.joml.Matrix4f;
 
 public class LightningDragonForgeDrawable implements IDrawable {
-    private static final ResourceLocation TEXTURE = new ResourceLocation("iceandfire:textures/gui/dragonforge_lightning.png");
+    private static final Identifier TEXTURE = Identifier.parse("iceandfire:textures/gui/dragonforge_lightning.png");
 
     @Override
     public int getWidth() {
@@ -26,7 +26,7 @@ public class LightningDragonForgeDrawable implements IDrawable {
     }
 
     @Override
-    public void draw(@NotNull GuiGraphics ms, int xOffset, int yOffset) {
+    public void draw(@NotNull GuiGraphicsExtractor ms, int xOffset, int yOffset) {
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         RenderSystem.setShaderTexture(0, TEXTURE);
         this.drawTexturedModalRect(ms, xOffset, yOffset, 3, 4, 170, 79);
@@ -34,7 +34,7 @@ public class LightningDragonForgeDrawable implements IDrawable {
         this.drawTexturedModalRect(ms, xOffset + 9, yOffset + 19, 0, 166, scaledProgress, 38);
     }
 
-    public void drawTexturedModalRect(GuiGraphics ms, int x, int y, int textureX, int textureY, int width, int height) {
+    public void drawTexturedModalRect(GuiGraphicsExtractor ms, int x, int y, int textureX, int textureY, int width, int height) {
         Tesselator tessellator = Tesselator.getInstance();
         BufferBuilder bufferbuilder = tessellator.getBuilder();
         Matrix4f matrix4f = ms.pose().last().pose();

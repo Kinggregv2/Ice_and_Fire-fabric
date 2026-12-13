@@ -1,5 +1,7 @@
 package com.github.alexthe666.iceandfire.datagen;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import com.github.alexthe666.iceandfire.IceAndFire;
 import com.github.alexthe666.iceandfire.block.IafBlockRegistry;
 import com.github.alexthe666.iceandfire.datagen.tags.IafItemTags;
@@ -10,7 +12,7 @@ import com.github.alexthe666.iceandfire.item.IafItemRegistry;
 import com.github.alexthe666.iceandfire.item.ItemDragonArmor;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.recipes.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.*;
@@ -746,8 +748,8 @@ public class IafRecipes extends RecipeProvider {
     }
 
     private void compact(@NotNull final Consumer<FinishedRecipe> consumer, final ItemLike unpacked, final ItemLike packed) {
-        String packedPath = ForgeRegistries.ITEMS.getKey(packed.asItem()).getPath();
-        String unpackedPath = ForgeRegistries.ITEMS.getKey(unpacked.asItem()).getPath();
+        String packedPath = BuiltInRegistries.ITEM.getKey(packed.asItem()).getPath();
+        String unpackedPath = BuiltInRegistries.ITEM.getKey(unpacked.asItem()).getPath();
 
 
         nineBlockStorageRecipes(consumer, RecipeCategory.MISC, unpacked, RecipeCategory.BUILDING_BLOCKS, packed
@@ -1018,8 +1020,8 @@ public class IafRecipes extends RecipeProvider {
                 .save(consumer);
     }
     
-    private static ResourceLocation location(final String path) {
-        return new ResourceLocation(IceAndFire.MODID, path);
+    private static Identifier location(final String path) {
+        return Identifier.fromNamespaceAndPath(IceAndFire.MODID, path);
     }
 
     private static String locationString(final String path) {

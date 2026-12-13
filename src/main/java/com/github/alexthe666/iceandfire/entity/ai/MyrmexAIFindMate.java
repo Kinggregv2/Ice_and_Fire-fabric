@@ -9,7 +9,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.goal.target.TargetGoal;
 import net.minecraft.world.phys.AABB;
 
-import javax.annotation.Nonnull;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
@@ -21,7 +20,6 @@ public class MyrmexAIFindMate<T extends EntityMyrmexBase> extends TargetGoal {
     public EntityMyrmexRoyal myrmex;
     protected EntityMyrmexBase targetEntity;
 
-    @Nonnull
     private List<Entity> list = IAFMath.emptyEntityList;
 
     public MyrmexAIFindMate(EntityMyrmexRoyal myrmex) {

@@ -1,5 +1,6 @@
 package com.github.alexthe666.iceandfire.item;
 
+import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
 import com.github.alexthe666.iceandfire.entity.EntityChainTie;
 import com.github.alexthe666.iceandfire.entity.props.EntityDataProvider;
 import net.minecraft.ChatFormatting;
@@ -19,7 +20,7 @@ import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.NotNull;
 
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -28,7 +29,7 @@ public class ItemChain extends Item {
     private final boolean sticky;
 
     public ItemChain(boolean sticky) {
-        super(new Item.Properties()/*.tab(IceAndFire.TAB_ITEMS)*/);
+        super(RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/);
         this.sticky = sticky;
     }
 
@@ -124,7 +125,7 @@ public class ItemChain extends Item {
         if (!(block instanceof WallBlock)) {
             return InteractionResult.PASS;
         } else {
-            if (!context.getLevel().isClientSide) {
+            if (!context.getLevel().isClientSide()) {
                 attachToFence(context.getPlayer(), context.getLevel(), context.getClickedPos());
             }
             return InteractionResult.SUCCESS;

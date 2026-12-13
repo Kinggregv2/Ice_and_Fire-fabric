@@ -5,7 +5,7 @@ import com.github.alexthe666.iceandfire.entity.EntityDragonBase;
 import com.github.alexthe666.iceandfire.entity.IafEntityRegistry;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.block.Block;
@@ -17,7 +17,7 @@ import net.minecraftforge.common.Tags;
 import org.jetbrains.annotations.NotNull;
 
 public class WorldGenFireDragonRoosts extends WorldGenDragonRoosts {
-    private static final ResourceLocation DRAGON_CHEST = new ResourceLocation("iceandfire", "chest/fire_dragon_roost");
+    private static final Identifier DRAGON_CHEST = Identifier.fromNamespaceAndPath("iceandfire", "chest/fire_dragon_roost");
 
     public WorldGenFireDragonRoosts(final Codec<NoneFeatureConfiguration> configuration) {
         super(configuration, IafBlockRegistry.GOLD_PILE.get());
@@ -29,7 +29,7 @@ public class WorldGenFireDragonRoosts extends WorldGenDragonRoosts {
     }
 
     @Override
-    protected ResourceLocation getRoostLootTable() {
+    protected Identifier getRoostLootTable() {
         return DRAGON_CHEST;
     }
 

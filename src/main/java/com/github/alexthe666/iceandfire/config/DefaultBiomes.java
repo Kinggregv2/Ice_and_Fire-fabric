@@ -1,7 +1,7 @@
 package com.github.alexthe666.iceandfire.config;
 
-import com.github.alexthe666.citadel.config.biome.BiomeEntryType;
-import com.github.alexthe666.citadel.config.biome.SpawnBiomeData;
+import com.github.alexthe666.iceandfire.citadel.config.biome.BiomeEntryType;
+import com.github.alexthe666.iceandfire.citadel.config.biome.SpawnBiomeData;
 import net.minecraftforge.common.Tags;
 
 import static net.minecraft.tags.BiomeTags.*;

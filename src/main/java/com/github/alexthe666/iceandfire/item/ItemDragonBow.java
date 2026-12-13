@@ -1,5 +1,6 @@
 package com.github.alexthe666.iceandfire.item;
 
+import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
 import com.github.alexthe666.iceandfire.datagen.tags.IafItemTags;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.Item;
@@ -12,7 +13,7 @@ public class ItemDragonBow extends BowItem {
     private static final Predicate<ItemStack> DRAGON_ARROWS = stack -> stack.is(IafItemTags.DRAGON_ARROWS);
 
     public ItemDragonBow() {
-        super(new Item.Properties().durability(584));
+        super(RegistrationContext.itemProps().durability(584));
     }
 
     @Override

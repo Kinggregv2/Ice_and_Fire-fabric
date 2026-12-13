@@ -1,5 +1,6 @@
 package com.github.alexthe666.iceandfire.item;
 
+import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
 import com.github.alexthe666.iceandfire.entity.EntityMobSkull;
 import com.github.alexthe666.iceandfire.entity.IafEntityRegistry;
 import com.github.alexthe666.iceandfire.enums.EnumSkullType;
@@ -17,7 +18,7 @@ public class ItemMobSkull extends Item {
     private final EnumSkullType skull;
 
     public ItemMobSkull(EnumSkullType skull) {
-        super(new Item.Properties().stacksTo(1));
+        super(RegistrationContext.itemProps().stacksTo(1));
         this.skull = skull;
     }
 
@@ -34,7 +35,7 @@ public class ItemMobSkull extends Item {
         }
         skull.setYaw(yaw);
         skull.setSkullType(this.skull);
-        if (!context.getLevel().isClientSide) {
+        if (!context.getLevel().isClientSide()) {
             context.getLevel().addFreshEntity(skull);
         }
         if (stack.hasCustomHoverName()) {

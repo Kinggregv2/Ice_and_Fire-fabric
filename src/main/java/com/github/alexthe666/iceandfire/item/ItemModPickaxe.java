@@ -1,5 +1,6 @@
 package com.github.alexthe666.iceandfire.item;
 
+import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
 import com.github.alexthe666.iceandfire.IafConfig;
 import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
@@ -13,7 +14,7 @@ import net.minecraft.world.item.*;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
 
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 import java.util.List;
 
 public class ItemModPickaxe extends PickaxeItem implements DragonSteelOverrides<ItemModPickaxe> {
@@ -21,7 +22,7 @@ public class ItemModPickaxe extends PickaxeItem implements DragonSteelOverrides<
     private Multimap<Attribute, AttributeModifier> dragonsteelModifiers;
 
     public ItemModPickaxe(Tier toolmaterial) {
-        super(toolmaterial, 1, -2.8F, new Item.Properties());
+        super(toolmaterial, 1, -2.8F, RegistrationContext.itemProps());
     }
 
     @Override

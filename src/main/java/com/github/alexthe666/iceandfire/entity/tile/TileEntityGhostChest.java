@@ -6,7 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Difficulty;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
@@ -33,8 +33,8 @@ public class TileEntityGhostChest extends ChestBlockEntity {
             EntityGhost ghost = IafEntityRegistry.GHOST.get().create(level);
             ghost.absMoveTo(this.worldPosition.getX() + 0.5F, this.worldPosition.getY() + 0.5F, this.worldPosition.getZ() + 0.5F,
                 ThreadLocalRandom.current().nextFloat() * 360F, 0);
-            if (!this.level.isClientSide) {
-                ghost.finalizeSpawn((ServerLevel) level, level.getCurrentDifficultyAt(this.worldPosition), MobSpawnType.SPAWNER, null, null);
+            if (!this.level.isClientSide()) {
+                ghost.finalizeSpawn((ServerLevel) level, level.getCurrentDifficultyAt(this.worldPosition), EntitySpawnReason.SPAWNER, null, null);
                 if (!player.isCreative()) {
                     ghost.setTarget(player);
                 }

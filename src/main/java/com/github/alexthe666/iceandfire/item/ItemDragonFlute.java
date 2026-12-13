@@ -1,5 +1,6 @@
 package com.github.alexthe666.iceandfire.item;
 
+import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
 import com.github.alexthe666.iceandfire.IafConfig;
 import com.github.alexthe666.iceandfire.entity.util.IDragonFlute;
 import com.github.alexthe666.iceandfire.misc.IafSoundRegistry;
@@ -20,7 +21,7 @@ import java.util.*;
 public class ItemDragonFlute extends Item {
 
     public ItemDragonFlute() {
-        super(new Item.Properties().stacksTo(1));
+        super(RegistrationContext.itemProps().stacksTo(1));
     }
 
     @Override

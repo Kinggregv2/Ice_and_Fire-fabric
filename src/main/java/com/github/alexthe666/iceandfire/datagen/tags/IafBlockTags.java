@@ -5,7 +5,7 @@ import com.github.alexthe666.iceandfire.block.IafBlockRegistry;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.PackOutput;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
@@ -128,12 +128,12 @@ public class IafBlockTags extends BlockTagsProvider {
                 .add(IafBlockRegistry.DEEPSLATE_SILVER_ORE.get());
 
         // These are also used / created by other mods
-        tag(TagKey.create(Registries.BLOCK, new ResourceLocation("forge", "ores/silver"))).add(IafBlockRegistry.SILVER_ORE.get());
-        tag(TagKey.create(Registries.BLOCK, new ResourceLocation("forge", "ores/silver"))).add(IafBlockRegistry.DEEPSLATE_SILVER_ORE.get());
+        tag(TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath("forge", "ores/silver"))).add(IafBlockRegistry.SILVER_ORE.get());
+        tag(TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath("forge", "ores/silver"))).add(IafBlockRegistry.DEEPSLATE_SILVER_ORE.get());
     }
 
     private static TagKey<Block> createKey(final String name) {
-        return TagKey.create(Registries.BLOCK, new ResourceLocation(IceAndFire.MODID, name));
+        return TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(IceAndFire.MODID, name));
     }
 
     @Override

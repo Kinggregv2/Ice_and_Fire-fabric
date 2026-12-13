@@ -24,7 +24,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
 
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 
 public class EntityMobSkull extends Animal implements IBlacklistedFromStatues, IDeadMob {
 
@@ -112,7 +112,7 @@ public class EntityMobSkull extends Animal implements IBlacklistedFromStatues, I
             return;
         this.remove(RemovalReason.DISCARDED);
         ItemStack stack = new ItemStack(getSkullType().skull_item.get(), 1);
-        if (!this.level().isClientSide)
+        if (!this.level().isClientSide())
             this.spawnAtLocation(stack, 0.0F);
     }
 

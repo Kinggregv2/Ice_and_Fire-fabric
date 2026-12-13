@@ -1,5 +1,6 @@
 package com.github.alexthe666.iceandfire.block;
 
+import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -27,7 +28,7 @@ public class BlockDreadBase extends BlockGeneric implements IDragonProof, IDread
     }*/
 
     public static BlockDreadBase builder(float hardness, float resistance, SoundType sound, MapColor color, NoteBlockInstrument instrument, boolean ignited) {
-        Properties props = Properties.of()
+        Properties props = RegistrationContext.blockProps()
                 .mapColor(color)
                 .sound(sound)
                 .strength(hardness, resistance);
