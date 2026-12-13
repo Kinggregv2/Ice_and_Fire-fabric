@@ -1,26 +1,28 @@
 package com.github.alexthe666.iceandfire.world.feature;
 
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntitySpawnRequest;
+import com.github.alexthe666.iceandfire.world.IafWorldRegistry;
 import com.github.alexthe666.iceandfire.IafConfig;
 import com.github.alexthe666.iceandfire.entity.EntityHippocampus;
 import com.github.alexthe666.iceandfire.entity.IafEntityRegistry;
-import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.levelgen.feature.Feature;
-import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
-import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
+import com.github.alexthe666.iceandfire.world.gen.FeaturePlaceContext;
+import com.github.alexthe666.iceandfire.world.gen.IafFeature;
 import net.minecraft.world.level.material.Fluids;
 
-public class SpawnHippocampus extends Feature<NoneFeatureConfiguration> {
+public class SpawnHippocampus implements IafFeature {
 
-    public SpawnHippocampus(Codec<NoneFeatureConfiguration> configFactoryIn) {
-        super(configFactoryIn);
+    public SpawnHippocampus() {
     }
 
     @Override
-    public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
+    public boolean place(FeaturePlaceContext context) {
         WorldGenLevel worldIn = context.level();
         RandomSource rand = context.random();
         BlockPos position = context.origin();
@@ -32,14 +34,19 @@ public class SpawnHippocampus extends Feature<NoneFeatureConfiguration> {
             for (int i = 0; i < rand.nextInt(5); i++) {
                 BlockPos pos = oceanPos.offset(rand.nextInt(10) - 5, rand.nextInt(30), rand.nextInt(10) - 5);
                 if (worldIn.getFluidState(pos).getType() == Fluids.WATER) {
-                    EntityHippocampus campus = IafEntityRegistry.HIPPOCAMPUS.get().create(worldIn.getLevel());
+                    EntityHippocampus campus = IafEntityRegistry.HIPPOCAMPUS.get().create(worldIn.getLevel(), new EntitySpawnRequest(EntitySpawnReason.CHUNK_GENERATION, true));
                     campus.setVariant(rand.nextInt(6));
-                    campus.moveTo(pos.getX() + 0.5F, pos.getY() + 0.5F, pos.getZ() + 0.5F, 0, 0);
+                    campus.snapTo(pos.getX() + 0.5F, pos.getY() + 0.5F, pos.getZ() + 0.5F, 0, 0);
                     worldIn.addFreshEntity(campus);
                 }
             }
         }
 
         return true;
+    }
+
+    @Override
+    public MapCodec<? extends Feature> codec() {
+        return IafWorldRegistry.SPAWN_HIPPOCAMPUS.get();
     }
 }

@@ -1,0 +1,33 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_dragonscales_copper": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "iceandfire:dragonscales_copper"
+          }
+        ]
+      }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipes": "iceandfire:dragonscales_copper_to_dragonscale_copper"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_dragonscales_copper",
+      "has_the_recipe"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "iceandfire:dragonscales_copper_to_dragonscale_copper"
+    ]
+  },
+  "sends_telemetry_event": false
+}

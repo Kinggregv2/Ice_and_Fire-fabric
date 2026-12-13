@@ -242,8 +242,8 @@ public class PathingStuckHandler implements IStuckHandler
 
             for (int i = 1; i <= completeStuckBlockBreakRange; i++)
             {
-                if (!world.isEmptyBlock(new BlockPos(entity.blockPosition()).relative(facing, i)) || !world.isEmptyBlock(new BlockPos(entity.blockPosition()).relative(facing, i).above())) {
-                    breakBlocksAhead(world, new BlockPos(entity.blockPosition()).relative(facing, i - 1), facing);
+                if (!world.isEmptyBlock(entity.blockPosition().relative(facing, i)) || !world.isEmptyBlock(entity.blockPosition().relative(facing, i).above())) {
+                    breakBlocksAhead(world, entity.blockPosition().relative(facing, i - 1), facing);
                     break;
                 }
             }
@@ -278,7 +278,7 @@ public class PathingStuckHandler implements IStuckHandler
             stuckLevel++;
             delayToNextUnstuckAction = 200;
             navigator.stop();
-            navigator.moveAwayFromXYZ(new BlockPos(navigator.getOurEntity().blockPosition()), 10, 1.0f, false);
+            navigator.moveAwayFromXYZ(navigator.getOurEntity().blockPosition(), 10, 1.0f, false);
             navigator.getPathingOptions().setCanClimb(false);
             moveAwayStartPos = navigator.getOurEntity().blockPosition();
             return;
@@ -430,7 +430,7 @@ public class PathingStuckHandler implements IStuckHandler
     public static Direction getFacing(final BlockPos pos, final BlockPos neighbor)
     {
         final BlockPos vector = neighbor.subtract(pos);
-        return Direction.getNearest(vector.getX(), vector.getY(), -vector.getZ());
+        return Direction.getApproximateNearest((float) vector.getX(), (float) vector.getY(), (float) -vector.getZ());
     }
 
     /**
@@ -458,7 +458,7 @@ public class PathingStuckHandler implements IStuckHandler
         if (state.getBlock() != Blocks.LADDER && !state.canOcclude() && world.getFluidState(pos).isEmpty()) {
             for (final Direction dir : directions) {
                 final BlockState toPlace = Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, dir.getOpposite());
-                if (world.getBlockState(pos.relative(dir)).isSolid() && Blocks.LADDER.canSurvive(toPlace, world, pos)) {
+                if (world.getBlockState(pos.relative(dir)).isSolid() && toPlace.canSurvive(world, pos)) {
                     world.setBlockAndUpdate(pos, toPlace);
                     break;
                 }
@@ -623,7 +623,7 @@ public class PathingStuckHandler implements IStuckHandler
             y_offset = y_offset > 0 ? y_offset + 1 : y_offset - 1;
             y_offset *= -1;
 
-            if (world.getMaxBuildHeight() <= start.getY() + y) {
+            if (world.getMaxY() + 1 <= start.getY() + y) {
                 return null;
             }
         }

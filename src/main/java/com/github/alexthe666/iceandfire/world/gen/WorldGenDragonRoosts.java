@@ -1,12 +1,17 @@
 package com.github.alexthe666.iceandfire.world.gen;
 
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntitySpawnRequest;
 import com.github.alexthe666.iceandfire.IafConfig;
 import com.github.alexthe666.iceandfire.block.BlockGoldPile;
 import com.github.alexthe666.iceandfire.entity.EntityDragonBase;
 import com.github.alexthe666.iceandfire.entity.util.HomePosition;
 import com.github.alexthe666.iceandfire.util.WorldUtil;
 import com.github.alexthe666.iceandfire.world.IafWorldData;
-import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
@@ -19,21 +24,17 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.levelgen.feature.Feature;
-import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
-import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Random;
 import java.util.stream.Collectors;
 
-public abstract class WorldGenDragonRoosts extends Feature<NoneFeatureConfiguration> implements TypedFeature {
+public abstract class WorldGenDragonRoosts implements IafFeature, TypedFeature {
     protected static final Direction[] HORIZONTALS = new Direction[]{Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
 
     protected final Block treasureBlock;
 
-    public WorldGenDragonRoosts(final Codec<NoneFeatureConfiguration> configuration, final Block treasureBlock) {
-        super(configuration);
+    public WorldGenDragonRoosts(final Block treasureBlock) {
         this.treasureBlock = treasureBlock;
     }
 
@@ -48,7 +49,7 @@ public abstract class WorldGenDragonRoosts extends Feature<NoneFeatureConfigurat
     }
 
     @Override
-    public boolean place(@NotNull final FeaturePlaceContext<NoneFeatureConfiguration> context) {
+    public boolean place(@NotNull final FeaturePlaceContext context) {
         if (!WorldUtil.canGenerate(IafConfig.generateDragonRoostChance, context.level(), context.random(), context.origin(), getId(), true)) {
             return false;
         }
@@ -101,7 +102,7 @@ public abstract class WorldGenDragonRoosts extends Feature<NoneFeatureConfigurat
         return transform(block.defaultBlockState());
     }
 
-    private void generateDecoration(@NotNull final FeaturePlaceContext<NoneFeatureConfiguration> context, int radius, boolean isMale) {
+    private void generateDecoration(@NotNull final FeaturePlaceContext context, int radius, boolean isMale) {
         int height = (radius / 5);
         double circularArea = getCircularArea(radius, height);
 
@@ -141,7 +142,7 @@ public abstract class WorldGenDragonRoosts extends Feature<NoneFeatureConfigurat
                         BlockEntity blockEntity = context.level().getBlockEntity(surfacePosition);
 
                         if (blockEntity instanceof ChestBlockEntity chest) {
-                            chest.setLootTable(getRoostLootTable(), context.random().nextLong());
+                            chest.setLootTable(ResourceKey.create(Registries.LOOT_TABLE, getRoostLootTable()), context.random().nextLong());
                         }
                     }
                 }
@@ -154,7 +155,7 @@ public abstract class WorldGenDragonRoosts extends Feature<NoneFeatureConfigurat
         });
     }
 
-    private void hollowOut(@NotNull final FeaturePlaceContext<NoneFeatureConfiguration> context, int radius) {
+    private void hollowOut(@NotNull final FeaturePlaceContext context, int radius) {
         int height = 2;
         double circularArea = getCircularArea(radius, height);
         BlockPos up = context.origin().above(height - 1);
@@ -166,7 +167,7 @@ public abstract class WorldGenDragonRoosts extends Feature<NoneFeatureConfigurat
         });
     }
 
-    private void generateShell(@NotNull final FeaturePlaceContext<NoneFeatureConfiguration> context, int radius) {
+    private void generateShell(@NotNull final FeaturePlaceContext context, int radius) {
         int height = (radius / 5);
         double circularArea = getCircularArea(radius, height);
 
@@ -179,7 +180,7 @@ public abstract class WorldGenDragonRoosts extends Feature<NoneFeatureConfigurat
         });
     }
 
-    private void generateSurface(@NotNull final FeaturePlaceContext<NoneFeatureConfiguration> context, int radius) {
+    private void generateSurface(@NotNull final FeaturePlaceContext context, int radius) {
         int height = 2;
         double circularArea = getCircularArea(radius, height);
 
@@ -188,7 +189,7 @@ public abstract class WorldGenDragonRoosts extends Feature<NoneFeatureConfigurat
 
             if (position.distSqr(context.origin()) <= circularArea && heightDifference < 2 + context.random().nextInt(height) && !context.level().isEmptyBlock(position.below())) {
                 if (context.level().isEmptyBlock(position.above())) {
-                    context.level().setBlock(position, transform(Blocks.GRASS), Block.UPDATE_CLIENTS);
+                    context.level().setBlock(position, transform(Blocks.SHORT_GRASS), Block.UPDATE_CLIENTS);
                 } else {
                     // TODO :: Usually not much / anything of this survives the next generation steps
                     context.level().setBlock(position, transform(Blocks.DIRT), Block.UPDATE_CLIENTS);
@@ -229,14 +230,14 @@ public abstract class WorldGenDragonRoosts extends Feature<NoneFeatureConfigurat
         }
     }
 
-    private void spawnDragon(@NotNull final FeaturePlaceContext<NoneFeatureConfiguration> context, int ageOffset, boolean isMale) {
-        EntityDragonBase dragon = getDragonType().create(context.level().getLevel());
+    private void spawnDragon(@NotNull final FeaturePlaceContext context, int ageOffset, boolean isMale) {
+        EntityDragonBase dragon = getDragonType().create(context.level().getLevel(), new EntitySpawnRequest(EntitySpawnReason.CHUNK_GENERATION, true));
         dragon.setGender(isMale);
         dragon.growDragon(40 + ageOffset);
         dragon.setAgingDisabled(true);
         dragon.setHealth(dragon.getMaxHealth());
         dragon.setVariant(new Random().nextInt(4));
-        dragon.absMoveTo(context.origin().getX() + 0.5, context.level().getHeightmapPos(Heightmap.Types.WORLD_SURFACE_WG, context.origin()).getY() + 1.5, context.origin().getZ() + 0.5, context.random().nextFloat() * 360, 0);
+        dragon.absSnapTo(context.origin().getX() + 0.5, context.level().getHeightmapPos(Heightmap.Types.WORLD_SURFACE_WG, context.origin()).getY() + 1.5, context.origin().getZ() + 0.5, context.random().nextFloat() * 360, 0);
         dragon.homePos = new HomePosition(context.origin(), context.level().getLevel());
         dragon.hasHomePosition = true;
         dragon.setHunger(50);
@@ -249,5 +250,5 @@ public abstract class WorldGenDragonRoosts extends Feature<NoneFeatureConfigurat
 
     protected abstract BlockState transform(final BlockState block);
 
-    protected abstract void handleCustomGeneration(@NotNull final FeaturePlaceContext<NoneFeatureConfiguration> context, final BlockPos position, double distance);
+    protected abstract void handleCustomGeneration(@NotNull final FeaturePlaceContext context, final BlockPos position, double distance);
 }

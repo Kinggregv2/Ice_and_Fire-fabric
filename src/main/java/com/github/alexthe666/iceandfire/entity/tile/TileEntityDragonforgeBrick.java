@@ -4,8 +4,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.capabilities.ICapabilityProvider;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import org.jetbrains.annotations.NotNull;
 
 import org.jspecify.annotations.Nullable;
@@ -16,18 +16,19 @@ public class TileEntityDragonforgeBrick extends BlockEntity {
         super(IafTileEntityRegistry.DRAGONFORGE_BRICK.get(), pos, state);
     }
 
-    @Override
-    public <T> net.minecraftforge.common.util.@NotNull LazyOptional<T> getCapability(net.minecraftforge.common.capabilities.@NotNull Capability<T> capability, @Nullable Direction facing) {
-        if (getConnectedTileEntity() != null && capability == ForgeCapabilities.ITEM_HANDLER) {
-            return getConnectedTileEntity().getCapability(capability, facing);
+    // Port: was the Forge item handler capability (forwarded to the core); registered with the Fabric transfer
+    // API in IafTileEntityRegistry.
+    public @Nullable Storage<ItemVariant> getItemStorage(@Nullable Direction facing) {
+        if (getConnectedTileEntity() != null) {
+            return getConnectedTileEntity().getItemStorage(facing);
         }
-        return super.getCapability(capability, facing);
+        return null;
     }
 
-    private ICapabilityProvider getConnectedTileEntity() {
+    private TileEntityDragonforge getConnectedTileEntity() {
         for (Direction facing : Direction.values()) {
             if (level.getBlockEntity(worldPosition.relative(facing)) instanceof TileEntityDragonforge) {
-                return level.getBlockEntity(worldPosition.relative(facing));
+                return (TileEntityDragonforge) level.getBlockEntity(worldPosition.relative(facing));
             }
         }
         return null;

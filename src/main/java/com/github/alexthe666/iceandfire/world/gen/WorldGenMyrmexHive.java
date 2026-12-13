@@ -10,7 +10,8 @@ import com.github.alexthe666.iceandfire.entity.util.MyrmexHive;
 import com.github.alexthe666.iceandfire.world.IafWorldData;
 import com.github.alexthe666.iceandfire.world.IafWorldRegistry;
 import com.github.alexthe666.iceandfire.world.MyrmexWorldData;
-import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
@@ -23,15 +24,12 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.levelgen.feature.Feature;
-import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
-import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
-public class WorldGenMyrmexHive extends Feature<NoneFeatureConfiguration> implements TypedFeature {
+public class WorldGenMyrmexHive implements IafFeature, TypedFeature {
 
     private static final BlockState DESERT_RESIN = IafBlockRegistry.MYRMEX_DESERT_RESIN.get().defaultBlockState();
     private static final BlockState STICKY_DESERT_RESIN = IafBlockRegistry.MYRMEX_DESERT_RESIN_STICKY.get().defaultBlockState();
@@ -46,8 +44,7 @@ public class WorldGenMyrmexHive extends Feature<NoneFeatureConfiguration> implem
     private final boolean jungle;
     private BlockPos centerOfHive;
 
-    public WorldGenMyrmexHive(boolean small, boolean jungle, Codec<NoneFeatureConfiguration> configFactoryIn) {
-        super(configFactoryIn);
+    public WorldGenMyrmexHive(boolean small, boolean jungle) {
         this.small = small;
         this.jungle = jungle;
     }
@@ -64,7 +61,7 @@ public class WorldGenMyrmexHive extends Feature<NoneFeatureConfiguration> implem
     }
 
     @Override
-    public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
+    public boolean place(FeaturePlaceContext context) {
         WorldGenLevel worldIn = context.level();
         RandomSource rand = context.random();
         BlockPos pos = context.origin();
@@ -109,7 +106,7 @@ public class WorldGenMyrmexHive extends Feature<NoneFeatureConfiguration> implem
             queen.finalizeSpawn(world, world.getCurrentDifficultyAt(ground), EntitySpawnReason.CHUNK_GENERATION, null, null);
             queen.setHive(hive);
             queen.setJungleVariant(jungle);
-            queen.absMoveTo(ground.getX() + 0.5D, ground.getY() + 1D, ground.getZ() + 0.5D, 0, 0);
+            queen.absSnapTo(ground.getX() + 0.5D, ground.getY() + 1D, ground.getZ() + 0.5D, 0, 0);
             world.addFreshEntity(queen);
 
             for (int i = 0; i < 4 + rand.nextInt(3); i++) {
@@ -117,7 +114,7 @@ public class WorldGenMyrmexHive extends Feature<NoneFeatureConfiguration> implem
                     world.getLevel());
                 myrmex.finalizeSpawn(world, world.getCurrentDifficultyAt(ground), EntitySpawnReason.CHUNK_GENERATION, null, null);
                 myrmex.setHive(hive);
-                myrmex.absMoveTo(ground.getX() + 0.5D, ground.getY() + 1D, ground.getZ() + 0.5D, 0, 0);
+                myrmex.absSnapTo(ground.getX() + 0.5D, ground.getY() + 1D, ground.getZ() + 0.5D, 0, 0);
                 myrmex.setJungleVariant(jungle);
                 world.addFreshEntity(myrmex);
             }
@@ -126,7 +123,7 @@ public class WorldGenMyrmexHive extends Feature<NoneFeatureConfiguration> implem
                     world.getLevel());
                 myrmex.finalizeSpawn(world, world.getCurrentDifficultyAt(ground), EntitySpawnReason.CHUNK_GENERATION, null, null);
                 myrmex.setHive(hive);
-                myrmex.absMoveTo(ground.getX() + 0.5D, ground.getY() + 1D, ground.getZ() + 0.5D, 0, 0);
+                myrmex.absSnapTo(ground.getX() + 0.5D, ground.getY() + 1D, ground.getZ() + 0.5D, 0, 0);
                 myrmex.setJungleVariant(jungle);
                 world.addFreshEntity(myrmex);
             }
@@ -135,7 +132,7 @@ public class WorldGenMyrmexHive extends Feature<NoneFeatureConfiguration> implem
                     world.getLevel());
                 myrmex.finalizeSpawn(world, world.getCurrentDifficultyAt(ground), EntitySpawnReason.CHUNK_GENERATION, null, null);
                 myrmex.setHive(hive);
-                myrmex.absMoveTo(ground.getX() + 0.5D, ground.getY() + 1D, ground.getZ() + 0.5D, 0, 0);
+                myrmex.absSnapTo(ground.getX() + 0.5D, ground.getY() + 1D, ground.getZ() + 0.5D, 0, 0);
                 myrmex.setJungleVariant(jungle);
                 world.addFreshEntity(myrmex);
             }
@@ -530,5 +527,10 @@ public class WorldGenMyrmexHive extends Feature<NoneFeatureConfiguration> implem
     @Override
     public String getId() {
         return "myrmex_hive";
+    }
+
+    @Override
+    public MapCodec<? extends Feature> codec() {
+        return (jungle ? IafWorldRegistry.MYRMEX_HIVE_JUNGLE : IafWorldRegistry.MYRMEX_HIVE_DESERT).get();
     }
 }

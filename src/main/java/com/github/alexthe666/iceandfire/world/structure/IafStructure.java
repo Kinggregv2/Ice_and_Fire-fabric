@@ -10,7 +10,12 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.heightproviders.HeightProvider;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureType;
+import net.minecraft.world.level.levelgen.structure.pools.DimensionPadding;
+import net.minecraft.world.level.levelgen.structure.pools.JigsawPlacement;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
+import net.minecraft.world.level.levelgen.structure.pools.alias.PoolAliasLookup;
+import net.minecraft.world.level.levelgen.structure.structures.JigsawStructure;
+import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
 import org.apache.commons.lang3.tuple.Pair;
 
 import java.util.Map;
@@ -48,7 +53,8 @@ public class IafStructure extends Structure {
 
     protected boolean isBiomeValid(GenerationContext pContext, Map.Entry<String, SpawnBiomeData> validBiomes, BlockPos blockPos) {
         boolean validBiome = false;
-        Set<Holder<Biome>> biomes = pContext.chunkGenerator().getBiomeSource().getBiomesWithin(blockPos.getX(), blockPos.getY(), blockPos.getZ(), this.maxDistanceFromCenter, pContext.randomState().sampler());
+        // Port: BiomeSource#getBiomesWithin moved to BiomeResolver
+        Set<Holder<Biome>> biomes = pContext.chunkGenerator().getBiomeSource().createResolver(pContext.climateSampler()).getBiomesWithin(blockPos.getX(), blockPos.getY(), blockPos.getZ(), this.maxDistanceFromCenter);
         for (Holder<Biome> biome : biomes) {
             if (BiomeConfig.test(validBiomes, biome)) {
                 validBiome = true;
@@ -66,6 +72,22 @@ public class IafStructure extends Structure {
     @Override
     public StructureType<?> type() {
         return null;
+    }
+
+    /** Port: 1.20.1 JigsawPlacement#addPieces signature (max distance used for both axes, no pool aliases, no padding, waterlogging applied) */
+    protected Optional<GenerationStub> addPieces(GenerationContext pContext, BlockPos blockpos) {
+        return JigsawPlacement.addPieces(
+                pContext,
+                this.startPool,
+                this.startJigsawName,
+                this.size,
+                blockpos,
+                false,
+                this.projectStartToHeightmap,
+                new JigsawStructure.MaxDistance(this.maxDistanceFromCenter),
+                PoolAliasLookup.EMPTY,
+                DimensionPadding.ZERO,
+                LiquidSettings.APPLY_WATERLOGGING);
     }
 
 }

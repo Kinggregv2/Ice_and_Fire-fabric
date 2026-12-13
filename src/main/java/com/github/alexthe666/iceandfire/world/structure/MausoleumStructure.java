@@ -2,34 +2,25 @@ package com.github.alexthe666.iceandfire.world.structure;
 
 import com.github.alexthe666.iceandfire.IafConfig;
 import com.github.alexthe666.iceandfire.config.BiomeConfig;
-import com.github.alexthe666.iceandfire.datagen.IafBiomeTagGenerator;
-import com.github.alexthe666.iceandfire.datagen.IafStructurePieces;
 import com.github.alexthe666.iceandfire.world.IafStructureTypes;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderGetter;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.data.worldgen.BootstapContext;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.levelgen.heightproviders.ConstantHeight;
 import net.minecraft.world.level.levelgen.heightproviders.HeightProvider;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureType;
-import net.minecraft.world.level.levelgen.structure.TerrainAdjustment;
-import net.minecraft.world.level.levelgen.structure.pools.JigsawPlacement;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 
-import java.util.HashMap;
 import java.util.Optional;
 
 public class MausoleumStructure extends IafStructure {
 
-    public static final Codec<MausoleumStructure> CODEC = RecordCodecBuilder.<MausoleumStructure>mapCodec(instance ->
+    public static final MapCodec<MausoleumStructure> CODEC = RecordCodecBuilder.<MausoleumStructure>mapCodec(instance ->
             instance.group(MausoleumStructure.settingsCodec(instance),
                     StructureTemplatePool.CODEC.fieldOf("start_pool").forGetter(structure -> structure.startPool),
                     Identifier.CODEC.optionalFieldOf("start_jigsaw_name").forGetter(structure -> structure.startJigsawName),
@@ -37,7 +28,7 @@ public class MausoleumStructure extends IafStructure {
                     HeightProvider.CODEC.fieldOf("start_height").forGetter(structure -> structure.startHeight),
                     Heightmap.Types.CODEC.optionalFieldOf("project_start_to_heightmap").forGetter(structure -> structure.projectStartToHeightmap),
                     Codec.intRange(1, 128).fieldOf("max_distance_from_center").forGetter(structure -> structure.maxDistanceFromCenter)
-            ).apply(instance, MausoleumStructure::new)).codec();
+            ).apply(instance, MausoleumStructure::new));
 
     public MausoleumStructure(StructureSettings config, Holder<StructureTemplatePool> startPool, Optional<Identifier> startJigsawName, int size, HeightProvider startHeight, Optional<Heightmap.Types> projectStartToHeightmap, int maxDistanceFromCenter) {
         super(config, startPool, startJigsawName, size, startHeight, projectStartToHeightmap, maxDistanceFromCenter);
@@ -55,7 +46,9 @@ public class MausoleumStructure extends IafStructure {
             return Optional.empty();
 
         Optional<Structure.GenerationStub> structurePiecesGenerator =
-                JigsawPlacement.addPieces(
+                // Port: see IafStructure#addPieces
+                addPieces(pContext, blockpos);
+                /* JigsawPlacement.addPieces(
                         pContext, // Used for JigsawPlacement to get all the proper behaviors done.
                         this.startPool, // The starting pool to use to create the structure layout from
                         this.startJigsawName, // Can be used to only spawn from one Jigsaw block. But we don't need to worry about this.
@@ -66,7 +59,7 @@ public class MausoleumStructure extends IafStructure {
                         // Here, blockpos's y value is 60 which means the structure spawn 60 blocks above terrain height.
                         // Set this to false for structure to be place only at the passed in blockpos's Y value instead.
                         // Definitely keep this false when placing structures in the nether as otherwise, heightmap placing will put the structure on the Bedrock roof.
-                        this.maxDistanceFromCenter);
+                        this.maxDistanceFromCenter); */
 
         return structurePiecesGenerator;
     }
@@ -76,24 +69,5 @@ public class MausoleumStructure extends IafStructure {
         return IafStructureTypes.MAUSOLEUM.get();
     }
 
-    public static MausoleumStructure buildStructureConfig(BootstapContext<Structure> context) {
-        HolderGetter<StructureTemplatePool> templatePoolHolderGetter = context.lookup(Registries.TEMPLATE_POOL);
-        Holder<StructureTemplatePool> graveyardHolder = templatePoolHolderGetter.getOrThrow(IafStructurePieces.MAUSOLEUM_START);
-
-        return new MausoleumStructure(
-                new Structure.StructureSettings(
-                        context.lookup(Registries.BIOME).getOrThrow(IafBiomeTagGenerator.HAS_MAUSOLEUM),
-                        new HashMap<>(),
-                        GenerationStep.Decoration.SURFACE_STRUCTURES,
-                        TerrainAdjustment.BEARD_THIN
-                ),
-                graveyardHolder,
-                Optional.empty(),
-                1,
-                ConstantHeight.ZERO,
-                Optional.of(Heightmap.Types.WORLD_SURFACE_WG),
-                16
-        );
-    }
-
+    // Port: buildStructureConfig (datagen bootstrap) removed, the structure is defined in data/iceandfire/worldgen/structure/
 }

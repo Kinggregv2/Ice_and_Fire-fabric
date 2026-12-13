@@ -3,6 +3,7 @@ package com.github.alexthe666.iceandfire.pathfinding.raycoms;
     All of this code is used with permission from Raycoms, one of the developers of the minecolonies project.
  */
 
+import com.github.alexthe666.iceandfire.mixin.PathfindingChunkMapAccessor;
 import com.github.alexthe666.iceandfire.util.WorldUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -10,6 +11,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.server.level.ServerChunkCache;
+import net.minecraft.world.attribute.EnvironmentAttributeReader;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.level.ChunkPos;
@@ -69,17 +71,19 @@ public class ChunkCache implements LevelReader {
         for (int k = this.chunkX; k <= i; ++k) {
             for (int l = this.chunkZ; l <= j; ++l) {
                 if (WorldUtil.isEntityChunkLoaded(world, new ChunkPos(k, l)) && worldIn.getChunkSource() instanceof ServerChunkCache serverChunkCache) {
-                    final ChunkHolder holder = serverChunkCache.chunkMap.getVisibleChunkIfPresent(ChunkPos.asLong(k, l));
+                    // Port: ChunkMap#getVisibleChunkIfPresent is protected, called through an invoker mixin
+                    final ChunkHolder holder = ((PathfindingChunkMapAccessor) serverChunkCache.chunkMap).iceandfire$getVisibleChunkIfPresent(ChunkPos.pack(k, l));
                     if (holder != null) {
-                        this.chunkArray[k - this.chunkX][l - this.chunkZ] = holder.getFullChunkFuture().getNow(ChunkHolder.UNLOADED_LEVEL_CHUNK).left().orElse(null);
+                        this.chunkArray[k - this.chunkX][l - this.chunkZ] = holder.getFullChunkFuture().getNow(ChunkHolder.UNLOADED_LEVEL_CHUNK).orElse(null);
                     }
                 }
             }
         }
         this.dimType = type;
 
-        minBuildHeight = worldIn.getMinBuildHeight();
-        maxBuildHeight = worldIn.getMaxBuildHeight();
+        // Port: getMinBuildHeight/getMaxBuildHeight -> getMinY / getMaxY + 1 (max stays exclusive)
+        minBuildHeight = worldIn.getMinY();
+        maxBuildHeight = worldIn.getMaxY() + 1;
     }
 
     /**
@@ -107,14 +111,23 @@ public class ChunkCache implements LevelReader {
         return this.chunkArray[i][j].getBlockEntity(pos, createType);
     }
 
-    @Override
     public int getMinBuildHeight() {
         return minBuildHeight;
     }
 
-    @Override
     public int getMaxBuildHeight() {
         return maxBuildHeight;
+    }
+
+    // Port: LevelHeightAccessor now uses getMinY/getHeight
+    @Override
+    public int getMinY() {
+        return minBuildHeight;
+    }
+
+    @Override
+    public int getHeight() {
+        return maxBuildHeight - minBuildHeight;
     }
 
     @NotNull
@@ -255,7 +268,7 @@ public class ChunkCache implements LevelReader {
         return x >= 0 && x < chunkArray.length && z >= 0 && z < chunkArray[x].length && chunkArray[x][z] != null;
     }
 
-    @Override
+    // Port: no longer part of LevelReader
     public float getShade(final Direction direction, final boolean b) {
         return 0;
     }
@@ -263,5 +276,11 @@ public class ChunkCache implements LevelReader {
     @Override
     public LevelLightEngine getLightEngine() {
         return null;
+    }
+
+    // Port: new in LevelReader
+    @Override
+    public EnvironmentAttributeReader environmentAttributes() {
+        return this.world.environmentAttributes();
     }
 }

@@ -6,7 +6,13 @@ import com.github.alexthe666.iceandfire.entity.EntityIceDragon;
 import com.github.alexthe666.iceandfire.entity.IafEntityRegistry;
 import com.github.alexthe666.iceandfire.enums.EnumDragonEgg;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.EntityReference;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import java.util.Optional;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.players.OldUsersConverter;
@@ -41,9 +47,9 @@ public class TileEntityEggInIce extends BlockEntity {
                 dragon.setPos(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5);
                 dragon.setVariant(entityEggInIce.type.ordinal() - 4);
                 dragon.setGender(ThreadLocalRandom.current().nextBoolean());
-                dragon.setTame(true);
+                dragon.setTame(true, true); // Port: second argument applies the old reassessTameGoals side effects
                 dragon.setHunger(50);
-                dragon.setOwnerUUID(entityEggInIce.ownerUUID);
+                dragon.setOwnerReference(entityEggInIce.ownerUUID == null ? null : EntityReference.of(entityEggInIce.ownerUUID)); // Port: setOwnerUUID
                 level.addFreshEntity(dragon);
                 entityEggInIce.spawned = true;
                 level.destroyBlock(pos, false);
@@ -55,7 +61,7 @@ public class TileEntityEggInIce extends BlockEntity {
     }
 
     @Override
-    public void saveAdditional(@NotNull CompoundTag tag) {
+    public void saveAdditional(@NotNull ValueOutput tag) {
         if (type != null) {
             tag.putByte("Color", (byte) type.ordinal());
         } else {
@@ -65,19 +71,21 @@ public class TileEntityEggInIce extends BlockEntity {
         if (ownerUUID == null) {
             tag.putString("OwnerUUID", "");
         } else {
-            tag.putUUID("OwnerUUID", ownerUUID);
+            tag.store("OwnerUUID", UUIDUtil.CODEC, ownerUUID);
         }
     }
 
     @Override
-    public void load(@NotNull CompoundTag tag) {
-        super.load(tag);
+    public void loadAdditional(@NotNull ValueInput tag) {
+        super.loadAdditional(tag);
         type = EnumDragonEgg.values()[tag.getByteOr("Color", (byte) 0)];
         age = tag.getIntOr("Age", 0);
         UUID s = null;
 
-        if (tag.hasUUID("OwnerUUID")) {
-            s = tag.getUUID("OwnerUUID");
+        // Port: hasUUID/getUUID; a string (empty or legacy name) is not read as a UUID
+        Optional<String> ownerString = tag.getString("OwnerUUID");
+        if (ownerString.isEmpty() && tag.read("OwnerUUID", UUIDUtil.CODEC).isPresent()) {
+            s = tag.read("OwnerUUID", UUIDUtil.CODEC).get();
         } else {
             try {
                 String s1 = tag.getStringOr("OwnerUUID", "");
@@ -90,30 +98,22 @@ public class TileEntityEggInIce extends BlockEntity {
         }
     }
 
-    @Override
-    public void handleUpdateTag(CompoundTag parentNBTTagCompound) {
-        this.load(parentNBTTagCompound);
-    }
+    // Port: Forge handleUpdateTag(load(tag)) is what vanilla does now
 
     @Override
-    public @NotNull CompoundTag getUpdateTag() {
-        CompoundTag nbtTagCompound = new CompoundTag();
-        saveAdditional(nbtTagCompound);
-        return nbtTagCompound;
+    public @NotNull CompoundTag getUpdateTag(HolderLookup.@NotNull Provider registries) {
+        // Port: was a new tag filled by saveAdditional only
+        return this.saveCustomOnly(registries);
     }
 
     @Override
     @Nullable
     public ClientboundBlockEntityDataPacket getUpdatePacket() {
-        CompoundTag nbtTagCompound = new CompoundTag();
-        saveAdditional(nbtTagCompound);
+        // Port: the original also filled an unused tag here
         return ClientboundBlockEntityDataPacket.create(this);
     }
 
-    @Override
-    public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket pkt) {
-        load(pkt.getTag());   // read from the nbt in the packet
-    }
+    // Port: Forge onDataPacket(load(tag)) is what vanilla does now when the packet arrives
 
     public void spawnEgg() {
         if (type != null) {

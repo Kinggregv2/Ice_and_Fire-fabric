@@ -81,11 +81,11 @@ public class SpawnBiomeData {
 
         public boolean matches(@Nullable Holder<Biome> biomeHolder, Identifier registryName) {
             if (type.isDepreciated()) {
-                Citadel.LOGGER.warn("biome config: BIOME_DICT and BIOME_CATEGORY are no longer valid in 1.19+. Please use BIOME_TAG instead.");
+                IceAndFire.LOGGER.warn("biome config: BIOME_DICT and BIOME_CATEGORY are no longer valid in 1.19+. Please use BIOME_TAG instead.");
                 return false;
             } else {
                 if (type == BiomeEntryType.BIOME_TAG) {
-                    if (biomeHolder.getTagKeys().anyMatch((biomeTagKey -> biomeTagKey.location() != null && biomeTagKey.location().toString().equals(value)))) {
+                    if (biomeHolder.tags().anyMatch((biomeTagKey -> biomeTagKey.location() != null && biomeTagKey.location().toString().equals(value)))) {
                         return !negate;
                     }
                     return negate;

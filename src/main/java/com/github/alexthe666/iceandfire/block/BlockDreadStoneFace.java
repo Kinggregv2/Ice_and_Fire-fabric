@@ -1,5 +1,7 @@
 package com.github.alexthe666.iceandfire.block;
 
+import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.player.Player;
@@ -21,8 +23,7 @@ public class BlockDreadStoneFace extends HorizontalDirectionalBlock implements I
 
     public BlockDreadStoneFace() {
         super(
-            BlockBehaviour.Properties
-                .of()
+            RegistrationContext.blockProps()
                 .mapColor(MapColor.STONE)
                 .instrument(NoteBlockInstrument.BASEDRUM)
                 .sound(SoundType.STONE)
@@ -38,7 +39,7 @@ public class BlockDreadStoneFace extends HorizontalDirectionalBlock implements I
         if (state.getValue(PLAYER_PLACED)) {
             float f = 8f;
             //Code from super method
-            return player.getDigSpeed(state, pos) / f / (float) 30;
+            return player.getDestroySpeed(state) / f / (float) 30; // Port: Forge getDigSpeed(state, pos)
         }
         return super.getDestroyProgress(state, player, worldIn, pos);
     }

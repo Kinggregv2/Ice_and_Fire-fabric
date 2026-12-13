@@ -1,13 +1,20 @@
 package com.github.alexthe666.iceandfire.entity.tile;
 
 import com.github.alexthe666.iceandfire.item.IafItemRegistry;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.base.ExtractionOnlyStorage;
+import net.fabricmc.fabric.api.transfer.v1.storage.base.SingleSlotStorage;
+import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
+import net.fabricmc.fabric.api.transfer.v1.transaction.base.SnapshotParticipant;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.IItemHandlerModifiable;
 
-
-public class PixieJarInvWrapper implements IItemHandlerModifiable {
+/**
+ * Port: was a Forge {@code IItemHandlerModifiable} exposed below the jar. Now a Fabric transfer API storage with the
+ * same behaviour: one slot holding one pixie dust while the jar has produced, extraction only, nothing can be
+ * inserted. Extracting clears {@code hasProduced} (restored if the transaction is aborted, like a simulated
+ * extraction).
+ */
+public class PixieJarInvWrapper extends SnapshotParticipant<Boolean> implements SingleSlotStorage<ItemVariant>, ExtractionOnlyStorage<ItemVariant> {
 
     private final TileEntityJar tile;
 
@@ -15,10 +22,11 @@ public class PixieJarInvWrapper implements IItemHandlerModifiable {
         this.tile = tile;
     }
 
-    public static LazyOptional<IItemHandler> create(TileEntityJar trashCan) {
-        return LazyOptional.of(() -> new PixieJarInvWrapper(trashCan));
+    public static PixieJarInvWrapper create(TileEntityJar trashCan) {
+        return new PixieJarInvWrapper(trashCan);
     }
 
+    /* Original Forge IItemHandlerModifiable implementation:
     @Override
     public void setStackInSlot(int slot, ItemStack stack) {
         // this.tile.hasProduced = false;
@@ -57,5 +65,50 @@ public class PixieJarInvWrapper implements IItemHandlerModifiable {
     @Override
     public boolean isItemValid(int slot, ItemStack stack) {
         return false;
+    }
+    */
+
+    private ItemStack getStackInSlot() {
+        return this.tile.hasProduced ? new ItemStack(IafItemRegistry.PIXIE_DUST.get()) : ItemStack.EMPTY;
+    }
+
+    @Override
+    public long extract(ItemVariant resource, long maxAmount, TransactionContext transaction) {
+        if (this.tile.hasProduced && maxAmount > 0 && resource.matches(getStackInSlot())) {
+            updateSnapshots(transaction);
+            this.tile.hasProduced = false;
+            return 1;
+        }
+        return 0;
+    }
+
+    @Override
+    public boolean isResourceBlank() {
+        return !this.tile.hasProduced;
+    }
+
+    @Override
+    public ItemVariant getResource() {
+        return ItemVariant.of(getStackInSlot());
+    }
+
+    @Override
+    public long getAmount() {
+        return this.tile.hasProduced ? 1 : 0;
+    }
+
+    @Override
+    public long getCapacity() {
+        return 1;
+    }
+
+    @Override
+    protected Boolean createSnapshot() {
+        return this.tile.hasProduced;
+    }
+
+    @Override
+    protected void readSnapshot(Boolean snapshot) {
+        this.tile.hasProduced = snapshot;
     }
 }

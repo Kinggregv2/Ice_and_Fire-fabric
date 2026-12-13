@@ -57,9 +57,9 @@ public class MessageStartRidingMob {
                         if (tamable.isOwnedBy(player) && tamable.distanceTo(player) < 14) {
                             if (message.ride) {
                                 if (message.baby) {
-                                    tamable.startRiding(player, true);
+                                    tamable.startRiding(player, true, true);
                                 } else {
-                                    player.startRiding(tamable, true);
+                                    player.startRiding(tamable, true, true);
                                 }
                             } else {
                                 if (message.baby) {
