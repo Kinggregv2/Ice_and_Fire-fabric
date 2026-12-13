@@ -7,8 +7,6 @@ import com.github.alexthe666.iceandfire.IafConfig;
 import com.github.alexthe666.iceandfire.IceAndFire;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.thread.BlockableEventLoop;
-import net.minecraftforge.common.util.LogicalSidedProvider;
-import net.minecraftforge.fml.LogicalSide;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.concurrent.*;
@@ -52,9 +50,10 @@ public final class Pathfinding {
 
         @Override
         public Thread newThread(final @NotNull Runnable runnable) throws RuntimeException {
-            BlockableEventLoop<?> workqueue = LogicalSidedProvider.WORKQUEUE.get(LogicalSide.SERVER);
+            // Port: LogicalSidedProvider.WORKQUEUE.get(LogicalSide.SERVER) -> the running server
+            BlockableEventLoop<?> workqueue = IceAndFire.getServer();
             ClassLoader classLoader;
-            if (workqueue.isSameThread()) {
+            if (workqueue == null || workqueue.isSameThread()) {
                 classLoader = Thread.currentThread().getContextClassLoader();
             } else if (workqueue instanceof MinecraftServer server){
                classLoader = server.getRunningThread().getContextClassLoader();

@@ -10,6 +10,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.level.pathfinder.NodeEvaluator;
+import net.minecraft.world.level.pathfinder.PathfindingContext;
 import net.minecraft.world.level.pathfinder.Target;
 import org.jetbrains.annotations.NotNull;
 
@@ -22,18 +23,22 @@ public class NodeProcessorDeathWorm extends NodeEvaluator {
         return this.getNode(Mth.floor(this.mob.getBoundingBox().minX), Mth.floor(this.mob.getBoundingBox().minY + 0.5D), Mth.floor(this.mob.getBoundingBox().minZ));
     }
 
+    // Port: getGoal -> getTarget
     @Override
-    public @NotNull Target getGoal(double x, double y, double z) {
+    public @NotNull Target getTarget(double x, double y, double z) {
         return new Target(this.getNode(Mth.floor(x - 0.4), Mth.floor(y + 0.5D), Mth.floor(z - 0.4)));
     }
 
+    // Port: getBlockPathType(BlockGetter, x, y, z, Mob) -> getPathTypeOfMob(PathfindingContext, x, y, z, Mob)
     @Override
-    public @NotNull PathType getBlockPathType(@NotNull BlockGetter blockaccessIn, int x, int y, int z, @NotNull Mob entitylivingIn) {
-        return this.getBlockPathType(blockaccessIn, x, y, z);
+    public @NotNull PathType getPathTypeOfMob(@NotNull PathfindingContext context, int x, int y, int z, @NotNull Mob entitylivingIn) {
+        return this.getPathType(context, x, y, z);
     }
 
+    // Port: getBlockPathType(BlockGetter, x, y, z) -> getPathType(PathfindingContext, x, y, z)
     @Override
-    public @NotNull PathType getBlockPathType(BlockGetter worldIn, int x, int y, int z) {
+    public @NotNull PathType getPathType(@NotNull PathfindingContext context, int x, int y, int z) {
+        BlockGetter worldIn = context.level();
         BlockPos blockpos = new BlockPos(x, y, z);
         BlockState blockstate = worldIn.getBlockState(blockpos);
         if (!isPassable(worldIn, blockpos.below()) && (blockstate.isAir() || isPassable(worldIn, blockpos))) {
@@ -64,12 +69,14 @@ public class NodeProcessorDeathWorm extends NodeEvaluator {
     }
 
     private PathType isFree(int p_186327_1_, int p_186327_2_, int p_186327_3_) {
+        // Port: NodeEvaluator#level (PathNavigationRegion) -> currentContext.level()
+        BlockGetter level = this.currentContext.level();
         BlockPos.MutableBlockPos blockpos$mutable = new BlockPos.MutableBlockPos();
         for (int i = p_186327_1_; i < p_186327_1_ + this.entityWidth; ++i) {
             for (int j = p_186327_2_; j < p_186327_2_ + this.entityHeight; ++j) {
                 for (int k = p_186327_3_; k < p_186327_3_ + this.entityDepth; ++k) {
-                    BlockState blockstate = this.level.getBlockState(blockpos$mutable.set(i, j, k));
-                    if (!isPassable(this.level, blockpos$mutable.below()) && (blockstate.isAir() || isPassable(this.level, blockpos$mutable))) {
+                    BlockState blockstate = level.getBlockState(blockpos$mutable.set(i, j, k));
+                    if (!isPassable(level, blockpos$mutable.below()) && (blockstate.isAir() || isPassable(level, blockpos$mutable))) {
                         return PathType.BREACH;
                     }
 
@@ -77,7 +84,7 @@ public class NodeProcessorDeathWorm extends NodeEvaluator {
             }
         }
 
-        BlockState blockstate1 = this.level.getBlockState(blockpos$mutable);
+        BlockState blockstate1 = level.getBlockState(blockpos$mutable);
         return isPassable(blockstate1) ? PathType.WATER : PathType.BLOCKED;
     }
 
