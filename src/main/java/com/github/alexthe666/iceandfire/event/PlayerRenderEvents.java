@@ -8,12 +8,24 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.client.event.RenderPlayerEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import com.github.alexthe666.iceandfire.client.render.compat.SubmitBufferSource;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.world.entity.player.Player;
 
 import java.util.UUID;
 
+/**
+ * Port: RenderPlayerEvent.Pre is called from EntityRenderDispatcherMixin with the pose stack at the player.
+ */
 public class PlayerRenderEvents {
+    public static final PlayerRenderEvents INSTANCE = new PlayerRenderEvents();
+
+    public static void register() {
+        // Port: hooked by EntityRenderDispatcherMixin, nothing to register
+    }
+
     public Identifier redTex = Identifier.fromNamespaceAndPath("iceandfire", "textures/models/misc/cape_fire.png");
     public Identifier redElytraTex = Identifier.fromNamespaceAndPath("iceandfire", "textures/models/misc/elytra_fire.png");
     public Identifier blueTex = Identifier.fromNamespaceAndPath("iceandfire", "textures/models/misc/cape_ice.png");
@@ -31,8 +43,9 @@ public class PlayerRenderEvents {
     public UUID[] betatesters = new UUID[]{
     };
 
-    @SubscribeEvent
-    public void playerRender(RenderPlayerEvent.Pre event) {
+    public void playerRender(Player eventEntity, float partialTick, PoseStack basePoseStack, SubmitNodeCollector collector, CameraRenderState camera, int packedLight) {
+        SubmitBufferSource buffer = new SubmitBufferSource();
+        PoseStack eventPoseStack = new PoseStack();
         //TODO
         /*
         if (event.getEntityLiving() instanceof AbstractClientPlayerEntity) {
@@ -55,19 +68,20 @@ public class PlayerRenderEvents {
                 }
             }
         }*/
-        if (event.getEntity().getUUID().equals(ServerEvents.ALEX_UUID)) {
-            event.getPoseStack().pushPose();
-            float f2 = ((float) event.getEntity().tickCount - 1 + event.getPartialTick());
+        if (eventEntity.getUUID().equals(ServerEvents.ALEX_UUID)) {
+            eventPoseStack.pushPose();
+            float f2 = ((float) eventEntity.tickCount - 1 + partialTick);
             float f3 = Mth.sin(f2 / 10.0F) * 0.1F + 0.1F;
-            event.getPoseStack().translate((float) 0, event.getEntity().getBbHeight() * 1.25F, (float) 0);
+            eventPoseStack.translate((float) 0, eventEntity.getBbHeight() * 1.25F, (float) 0);
             float f4 = (f2 / 20.0F) * (180F / (float) Math.PI);
-            event.getPoseStack().rotate(Axis.YP.rotationDegrees(f4));
-            event.getPoseStack().pushPose();
-            Minecraft.getInstance().getItemRenderer().renderStatic(Minecraft.getInstance().player, new ItemStack(IafItemRegistry.WEEZER_BLUE_ALBUM.get()), ItemDisplayContext.GROUND, false, event.getPoseStack(), event.getMultiBufferSource(), event.getEntity().level(), event.getPackedLight(), OverlayTexture.NO_OVERLAY, 0);
-            event.getPoseStack().popPose();
-            event.getPoseStack().popPose();
+            eventPoseStack.rotate(Axis.YP.rotationDegrees(f4));
+            eventPoseStack.pushPose();
+            buffer.renderItem(Minecraft.getInstance().player, new ItemStack(IafItemRegistry.WEEZER_BLUE_ALBUM.get()), ItemDisplayContext.GROUND, packedLight, OverlayTexture.NO_OVERLAY, eventPoseStack, eventEntity.level(), 0);
+            eventPoseStack.popPose();
+            eventPoseStack.popPose();
 
         }
+        buffer.flush(collector, basePoseStack, camera);
     }
 
     private boolean hasRedCape(UUID uniqueID) {

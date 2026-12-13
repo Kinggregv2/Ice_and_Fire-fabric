@@ -72,8 +72,8 @@ public class RenderDragonBase extends MobRenderer<EntityDragonBase, AdvancedEnti
                 tex.add(EnumDragonTextures.Armor.EMPTY.FIRETEXTURE.toString());
 
             }
-            ArrayLayeredTexture layeredBase = new ArrayLayeredTexture(tex);
-            Minecraft.getInstance().getTextureManager().register(resourcelocation, layeredBase);
+            ArrayLayeredTexture layeredBase = new ArrayLayeredTexture(resourcelocation, tex);
+            Minecraft.getInstance().getTextureManager().registerAndLoad(resourcelocation, layeredBase); // Port: register no longer loads
             LAYERED_TEXTURE_CACHE.put(baseTexture, resourcelocation);
         }
         return resourcelocation;

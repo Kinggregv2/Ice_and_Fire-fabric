@@ -14,49 +14,55 @@ import com.github.alexthe666.iceandfire.entity.util.ICustomMoveController;
 import com.github.alexthe666.iceandfire.enums.EnumParticles;
 import com.github.alexthe666.iceandfire.message.MessageDragonControl;
 import com.github.alexthe666.iceandfire.pathfinding.raycoms.WorldEventContext;
+import com.github.alexthe666.iceandfire.client.render.compat.MultiBufferSource;
+import com.github.alexthe666.iceandfire.client.render.compat.SubmitBufferSource;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import net.minecraft.client.Camera;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
-import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
-import net.minecraftforge.client.event.RenderLivingEvent;
-import net.minecraftforge.client.event.ScreenEvent;
-import net.minecraftforge.client.event.ViewportEvent;
-import net.minecraftforge.event.entity.EntityMountEvent;
-import net.minecraftforge.event.entity.living.LivingEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
 import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.Nullable;
 
+import java.util.List;
 import java.util.Random;
 
-@Mod.EventBusSubscriber(modid = IceAndFire.MODID, value = Dist.CLIENT)
+/**
+ * Port: the Forge client event handlers. Fabric API events where they exist, otherwise client mixins
+ * (com.github.alexthe666.iceandfire.mixin.client) call the static entry points below.
+ */
 public class ClientEvents {
 
-    private static final Identifier SIREN_SHADER = Identifier.parse("iceandfire:shaders/post/siren.json");
+    // Port: post effects are identified by their post_effect id (assets/iceandfire/post_effect/siren.json)
+    private static final Identifier SIREN_SHADER = Identifier.fromNamespaceAndPath("iceandfire", "siren");
+    public static final ClientEvents INSTANCE = new ClientEvents();
+
+    public static void register() {
+        LevelRenderEvents.COLLECT_SUBMITS.register(WorldEventContext.INSTANCE::renderWorldLastEvent);
+    }
 
     private final Random rand = new Random();
 
-    private static boolean shouldCancelRender(LivingEntity living) {
+    public static boolean shouldCancelRender(LivingEntity living) {
         if (living.getVehicle() != null && living.getVehicle() instanceof EntityDragonBase) {
             return ClientProxy.currentDragonRiders.contains(living.getUUID()) || living == Minecraft.getInstance().player && Minecraft.getInstance().options.getCameraType().isFirstPerson();
         }
         return false;
     }
 
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void renderWorldLastEvent(@NotNull final RenderLevelStageEvent event)
-    {
-        WorldEventContext.INSTANCE.renderWorldLastEvent(event);
-    }
-
-    @SubscribeEvent
-    public void onCameraSetup(ViewportEvent.ComputeCameraAngles event) {
+    /**
+     * ViewportEvent.ComputeCameraAngles, called from CameraMixin after the camera was positioned.
+     */
+    public void onCameraSetup(CameraMove event) {
         Player player = Minecraft.getInstance().player;
         if (player.getVehicle() != null) {
             if (player.getVehicle() instanceof EntityDragonBase) {
@@ -65,23 +71,25 @@ public class ClientEvents {
                 if (Minecraft.getInstance().options.getCameraType() == CameraType.THIRD_PERSON_BACK ||
                         Minecraft.getInstance().options.getCameraType() == CameraType.THIRD_PERSON_FRONT) {
                     if (currentView == 1) {
-                        event.getCamera().move(-event.getCamera().getMaxZoom(scale * 1.2F), 0F, 0);
+                        event.iceandfire$move(-event.iceandfire$getMaxZoom(scale * 1.2F), 0F, 0);
                     } else if (currentView == 2) {
-                        event.getCamera().move(-event.getCamera().getMaxZoom(scale * 3F), 0F, 0);
+                        event.iceandfire$move(-event.iceandfire$getMaxZoom(scale * 3F), 0F, 0);
                     } else if (currentView == 3) {
-                        event.getCamera().move(-event.getCamera().getMaxZoom(scale * 5F), 0F, 0);
+                        event.iceandfire$move(-event.iceandfire$getMaxZoom(scale * 5F), 0F, 0);
                     }
                 }
             }
         }
     }
 
-    @SubscribeEvent
-    public void onLivingUpdate(LivingEvent.LivingTickEvent event) {
+    /**
+     * LivingEvent.LivingTickEvent, called from LivingEntityClientTickMixin (client level only).
+     */
+    public void onLivingUpdate(LivingEntity eventEntity) {
         Minecraft mc = Minecraft.getInstance();
-        if (event.getEntity() instanceof ICustomMoveController) {
-            Entity entity = event.getEntity();
-            ICustomMoveController moveController = ((Entity & ICustomMoveController) event.getEntity());
+        if (eventEntity instanceof ICustomMoveController) {
+            Entity entity = eventEntity;
+            ICustomMoveController moveController = ((Entity & ICustomMoveController) eventEntity);
             if (entity.getVehicle() != null && entity.getVehicle() == mc.player) {
                 byte previousState = moveController.getControlState();
                 moveController.dismount(mc.options.keyShift.isDown());
@@ -91,7 +99,7 @@ public class ClientEvents {
                 }
             }
         }
-        if (event.getEntity() instanceof Player player) {
+        if (eventEntity instanceof Player player) {
             if (player.level().isClientSide()) {
 
                 if (player.getVehicle() instanceof ICustomMoveController) {
@@ -120,20 +128,24 @@ public class ClientEvents {
             }
 
             if (player.level().isClientSide()) {
-                GameRenderer renderer = Minecraft.getInstance().gameRenderer;
+                // Port: the post effect is part of the local player's active post effects
+                List<Identifier> renderer = player instanceof LocalPlayer localPlayer ? localPlayer.getActivePostEffects() : null;
+                if (renderer == null) {
+                    return;
+                }
 
                 EntityDataProvider.getCapability(player).ifPresent(data -> {
-                    if (IafConfig.sirenShader && data.sirenData.charmedBy == null && renderer.currentEffect() != null) {
-                        if (SIREN_SHADER.toString().equals(renderer.currentEffect().getName()))
-                            renderer.shutdownEffect();
+                    if (IafConfig.sirenShader && data.sirenData.charmedBy == null && !renderer.isEmpty()) {
+                        if (renderer.contains(SIREN_SHADER))
+                            renderer.remove(SIREN_SHADER);
                     }
 
                     if (data.sirenData.charmedBy == null) {
                         return;
                     }
 
-                    if (IafConfig.sirenShader && !data.sirenData.isCharmed && renderer.currentEffect() != null && SIREN_SHADER.toString().equals(renderer.currentEffect().getName())) {
-                        renderer.shutdownEffect();
+                    if (IafConfig.sirenShader && !data.sirenData.isCharmed && !renderer.isEmpty() && renderer.contains(SIREN_SHADER)) {
+                        renderer.remove(SIREN_SHADER);
                     }
 
                 if (data.sirenData.isCharmed) {
@@ -141,8 +153,8 @@ public class ClientEvents {
                         IceAndFire.PROXY.spawnParticle(EnumParticles.Siren_Appearance, player.getX(), player.getY(), player.getZ(), data.sirenData.charmedBy.getHairColor(), 0, 0);
                     }
 
-                        if (IafConfig.sirenShader && renderer.currentEffect() == null) {
-                            renderer.loadEffect(SIREN_SHADER);
+                        if (IafConfig.sirenShader && renderer.isEmpty()) {
+                            renderer.add(SIREN_SHADER);
                         }
 
                     }
@@ -151,54 +163,61 @@ public class ClientEvents {
         }
     }
 
-    @SubscribeEvent
-    public void onPreRenderLiving(RenderLivingEvent.Pre event) {
-        if (shouldCancelRender(event.getEntity())) {
-            event.setCanceled(true);
-        }
+    /**
+     * RenderLivingEvent.Pre, called from EntityRenderDispatcherMixin. Returns true to cancel.
+     */
+    public boolean onPreRenderLiving(LivingEntity entity) {
+        return shouldCancelRender(entity);
     }
 
-    @SubscribeEvent
-    public void onPostRenderLiving(RenderLivingEvent.Post event) {
-        if (shouldCancelRender(event.getEntity())) {
-            event.setCanceled(true);
-        }
-
-        LivingEntity entity = event.getEntity();
+    /**
+     * RenderLivingEvent.Post, called from EntityRenderDispatcherMixin with the pose stack translated to the entity
+     * (rendering is deferred, so the geometry is recorded and submitted here).
+     */
+    public void onPostRenderLiving(LivingEntity entity, float partialTick, PoseStack basePoseStack, SubmitNodeCollector collector, CameraRenderState camera, int packedLight) {
+        SubmitBufferSource buffer = new SubmitBufferSource();
+        PoseStack poseStack = new PoseStack();
+        MultiBufferSource bufferSource = buffer;
 
         EntityDataProvider.getCapability(entity).ifPresent(data -> {
             for (LivingEntity target : data.miscData.getTargetedByScepter()) {
-                CockatriceBeamRender.render(entity, target, event.getPoseStack(), event.getMultiBufferSource(), event.getPartialTick());
+                CockatriceBeamRender.render(entity, target, poseStack, bufferSource, partialTick);
             }
 
             if (data.frozenData.isFrozen) {
-                RenderFrozenState.render(event.getEntity(), event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight(), data.frozenData.frozenTicks);
+                RenderFrozenState.render(entity, poseStack, bufferSource, packedLight, data.frozenData.frozenTicks);
             }
 
-            RenderChain.render(entity, event.getPartialTick(), event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight(), data.chainData.getChainedTo());
+            RenderChain.render(entity, partialTick, poseStack, bufferSource, packedLight, data.chainData.getChainedTo());
         });
+        buffer.flush(collector, basePoseStack, camera);
     }
 
-    @SubscribeEvent
-    public void onGuiOpened(ScreenEvent.Opening event) {
-        if (IafConfig.customMainMenu && event.getScreen() instanceof TitleScreen && !(event.getScreen() instanceof IceAndFireMainMenu)) {
-            event.setNewScreen(new IceAndFireMainMenu());
+    /**
+     * ScreenEvent.Opening, called from GuiSetScreenMixin. Returns the screen to open.
+     */
+    public @Nullable Screen onGuiOpened(@Nullable Screen screen) {
+        if (IafConfig.customMainMenu && screen instanceof TitleScreen && !(screen instanceof IceAndFireMainMenu)) {
+            return new IceAndFireMainMenu();
         }
+        return screen;
     }
 
     // TODO: add this to client side config
     public final boolean AUTO_ADAPT_3RD_PERSON = true;
 
-    @SubscribeEvent
-    public void onEntityMount(EntityMountEvent event) {
-        if (event.getEntityBeingMounted() instanceof EntityDragonBase dragon && event.getLevel().isClientSide() && event.getEntityMounting() == Minecraft.getInstance().player) {
+    /**
+     * EntityMountEvent, called from EntityClientMountMixin (client level only).
+     */
+    public void onEntityMount(Entity entityMounting, Entity entityBeingMounted, boolean isDismounting) {
+        if (entityBeingMounted instanceof EntityDragonBase dragon && entityMounting.level().isClientSide() && entityMounting == Minecraft.getInstance().player) {
             if (dragon.isTame() && dragon.isOwnedBy(Minecraft.getInstance().player)) {
                 if (AUTO_ADAPT_3RD_PERSON) {
                     // Auto adjust 3rd person camera's according to dragon's size
                     IceAndFire.PROXY.setDragon3rdPersonView(2);
                 }
                 if (IafConfig.dragonAuto3rdPerson) {
-                    if (event.isDismounting()) {
+                    if (isDismounting) {
                         Minecraft.getInstance().options.setCameraType(CameraType.values()[IceAndFire.PROXY.getPreviousViewType()]);
                     } else {
                         IceAndFire.PROXY.setPreviousViewType(Minecraft.getInstance().options.getCameraType().ordinal());
@@ -207,5 +226,14 @@ public class ClientEvents {
                 }
             }
         }
+    }
+
+    /**
+     * Port: the part of Forge's ViewportEvent.ComputeCameraAngles used here (camera + Camera#getMaxZoom/move).
+     */
+    public interface CameraMove {
+        float iceandfire$getMaxZoom(float distance);
+
+        void iceandfire$move(float forwards, float up, float right);
     }
 }

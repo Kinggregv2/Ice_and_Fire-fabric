@@ -48,9 +48,8 @@ public class ClientProxy extends CommonProxy {
 
     @Override
     public void init() {
-        IafKeybindRegistry.init();
-        PlayerRenderEvents.register();
-        ClientEvents.register();
+        // Port: key mappings and client event handlers are registered from IafClientSetup#clientInit (Fabric client
+        // entrypoint), which runs after the main entrypoint that calls this method
     }
 
     @Override
@@ -197,7 +196,7 @@ public class ClientProxy extends CommonProxy {
 
     @Override
     public boolean shouldSeeBestiaryContents() {
-        return InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), 340) || InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), 344);
+        return InputConstants.isKeyDown(340) || InputConstants.isKeyDown(344);
     }
 
     @Override

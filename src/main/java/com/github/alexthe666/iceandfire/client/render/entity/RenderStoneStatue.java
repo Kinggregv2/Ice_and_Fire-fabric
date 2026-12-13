@@ -113,7 +113,7 @@ public class RenderStoneStatue extends EntityRenderer<EntityStoneStatue> {
 
         matrixStackIn.pushPose();
         float yaw = entityIn.yRotO + (entityIn.getYRot() - entityIn.yRotO) * partialTicks;
-        boolean shouldSit = entityIn.isPassenger() && (entityIn.getVehicle() != null && true /* Port: Forge Entity#shouldRiderSit, default true */);
+        boolean shouldSit = com.github.alexthe666.iceandfire.client.render.compat.RiderSit.shouldSit(entityIn); // Port: Forge Entity#shouldRiderSit
         if (model instanceof EntityModel entityModel) {
             entityModel.young = entityIn.isBaby();
             entityModel.riding = shouldSit;

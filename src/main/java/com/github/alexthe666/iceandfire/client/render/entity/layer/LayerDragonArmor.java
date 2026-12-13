@@ -58,8 +58,8 @@ public class LayerDragonArmor extends RenderLayer<EntityDragonBase, AdvancedEnti
                         tex.add(EnumDragonTextures.Armor.getArmorForDragon(dragon, slot).LIGHTNINGTEXTURE.toString());
                     }
                 }
-                ArrayLayeredTexture layeredBase = new ArrayLayeredTexture(tex);
-                Minecraft.getInstance().getTextureManager().register(resourcelocation, layeredBase);
+                ArrayLayeredTexture layeredBase = new ArrayLayeredTexture(resourcelocation, tex);
+                Minecraft.getInstance().getTextureManager().registerAndLoad(resourcelocation, layeredBase); // Port: register no longer loads
                 LAYERED_ARMOR_CACHE.put(armorTexture, resourcelocation);
             }
             VertexConsumer ivertexbuilder = bufferIn.getBuffer(RenderTypes.entityCutout(resourcelocation));

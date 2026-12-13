@@ -52,7 +52,7 @@ public class RenderGhost extends MobRenderer<EntityGhost, ModelGhost> {
         matrixStackIn.pushPose();
         this.model.attackTime = this.getAttackAnim(entityIn, partialTicks);
 
-        boolean shouldSit = entityIn.isPassenger() && (entityIn.getVehicle() != null && true /* Port: Forge Entity#shouldRiderSit, default true */);
+        boolean shouldSit = com.github.alexthe666.iceandfire.client.render.compat.RiderSit.shouldSit(entityIn); // Port: Forge Entity#shouldRiderSit
         this.model.riding = shouldSit;
         this.model.young = entityIn.isBaby();
         float f = Mth.rotLerp(partialTicks, entityIn.yBodyRotO, entityIn.yBodyRot);

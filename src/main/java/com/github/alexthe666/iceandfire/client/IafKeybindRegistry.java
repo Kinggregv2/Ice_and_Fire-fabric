@@ -1,8 +1,7 @@
 package com.github.alexthe666.iceandfire.client;
 
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.Minecraft;
-import org.apache.commons.lang3.ArrayUtils;
 
 public class IafKeybindRegistry {
     public static KeyMapping dragon_fireAttack;
@@ -10,17 +9,11 @@ public class IafKeybindRegistry {
     public static KeyMapping dragon_down;
     public static KeyMapping dragon_change_view;
 
+    // Port: Fabric KeyMappingHelper instead of appending to Options#keyMappings; key categories are records now
     public static void init() {
-        // Minecraft instance is null during data gen
-        if (Minecraft.getInstance() == null)
-            return;
-        dragon_fireAttack = new KeyMapping("key.dragon_fireAttack", 82, "key.categories.gameplay");
-        dragon_strike = new KeyMapping("key.dragon_strike", 71, "key.categories.gameplay");
-        dragon_down = new KeyMapping("key.dragon_down", 88, "key.categories.gameplay");
-        dragon_change_view = new KeyMapping("key.dragon_change_view", 296, "key.categories.misc");
-        Minecraft.getInstance().options.keyMappings = ArrayUtils.add(Minecraft.getInstance().options.keyMappings, dragon_fireAttack);
-        Minecraft.getInstance().options.keyMappings = ArrayUtils.add(Minecraft.getInstance().options.keyMappings, dragon_strike);
-        Minecraft.getInstance().options.keyMappings = ArrayUtils.add(Minecraft.getInstance().options.keyMappings, dragon_down);
-        Minecraft.getInstance().options.keyMappings = ArrayUtils.add(Minecraft.getInstance().options.keyMappings, dragon_change_view);
+        dragon_fireAttack = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dragon_fireAttack", 82, KeyMapping.Category.GAMEPLAY));
+        dragon_strike = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dragon_strike", 71, KeyMapping.Category.GAMEPLAY));
+        dragon_down = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dragon_down", 88, KeyMapping.Category.GAMEPLAY));
+        dragon_change_view = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dragon_change_view", 296, KeyMapping.Category.MISC));
     }
 }

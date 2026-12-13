@@ -50,12 +50,14 @@ public abstract class LivingEntityRenderer<T extends LivingEntity, M extends Ent
     public void render(T entity, float entityYaw, float partialTicks, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         poseStack.pushPose();
         this.model.attackTime = this.getAttackAnim(entity, partialTicks);
-        this.model.riding = entity.isPassenger();
+        // Port: Forge's LivingEntityRenderer uses shouldRiderSit (see RiderSit)
+        boolean shouldSit = RiderSit.shouldSit(entity);
+        this.model.riding = shouldSit;
         this.model.young = entity.isBaby();
         float f = Mth.rotLerp(partialTicks, entity.yBodyRotO, entity.yBodyRot);
         float f1 = Mth.rotLerp(partialTicks, entity.yHeadRotO, entity.yHeadRot);
         float f2 = f1 - f;
-        if (entity.isPassenger() && entity.getVehicle() instanceof LivingEntity livingentity) {
+        if (shouldSit && entity.getVehicle() instanceof LivingEntity livingentity) {
             f = Mth.rotLerp(partialTicks, livingentity.yBodyRotO, livingentity.yBodyRot);
             f2 = f1 - f;
             float f3 = Mth.wrapDegrees(f2);
@@ -96,7 +98,7 @@ public abstract class LivingEntityRenderer<T extends LivingEntity, M extends Ent
         poseStack.translate(0.0F, -1.501F, 0.0F);
         float f8 = 0.0F;
         float f5 = 0.0F;
-        if (!entity.isPassenger() && entity.isAlive()) {
+        if (!shouldSit && entity.isAlive()) {
             f8 = entity.walkAnimation.speed(partialTicks);
             f5 = entity.walkAnimation.position(partialTicks);
             if (entity.isBaby()) {
