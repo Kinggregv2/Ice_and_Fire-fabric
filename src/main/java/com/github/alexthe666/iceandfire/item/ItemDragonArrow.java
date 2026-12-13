@@ -24,15 +24,13 @@ public class ItemDragonArrow extends ArrowItem {
         return new EntityDragonArrow(IafEntityRegistry.DRAGON_ARROW.get(), shooter, level);
     }
 
-    // TODO(port): Forge IForgeItem#isInfinite no longer exists. In 26.3 Infinity is the data driven
-    //  minecraft:infinity enchantment (ammo_use effect limited to minecraft:arrow), so the dragon arrow is not
-    //  infinite yet. Needs a mixin (e.g. around EnchantmentHelper#processAmmoUse) calling this method.
-    public boolean isInfinite(final ItemStack arrow, final ItemStack bow, final Player player) {
+    // Port: Forge's IForgeItem#isInfinite is gone; EnchantmentAmmoUseMixin calls this from EnchantmentHelper#processAmmoUse
+    public boolean isInfinite(final ItemStack arrow, final ItemStack bow, final Level level) {
         // Technically this would always return false - it's more a compat layer for Apotheosis' Endless Quiver enchantment
         boolean isInfinite = false; // Port: super.isInfinite(arrow, bow, player) was always false for subclasses
 
         if (!isInfinite) {
-            isInfinite = player.level().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).get(Enchantments.INFINITY)
+            isInfinite = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).get(Enchantments.INFINITY)
                 .map(infinity -> EnchantmentHelper.getItemEnchantmentLevel(infinity, bow) > 0).orElse(false) && getClass() == ItemDragonArrow.class;
         }
 

@@ -1,5 +1,8 @@
 package com.github.alexthe666.iceandfire.item;
 
+import com.github.alexthe666.iceandfire.mixin.LivingEntitySwingAccessor;
+import com.github.alexthe666.iceandfire.mixin.SwingStateAccessor;
+
 import net.minecraft.world.InteractionResult;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.world.item.component.TooltipDisplay;
@@ -40,16 +43,15 @@ public class ItemTrollWeapon extends TieredSwordItem {
         return player.getAttackStrengthScale(0) < 0.95 || player.getSwingAnimation(1.0F) != 0;
     }
 
-    // TODO(port): Forge IForgeItem#onEntitySwing (true cancels the swing) has no Fabric hook and LivingEntity#swingTime
-    //  was replaced by a private SwingState; needs a mixin into LivingEntity#swing calling this. Original:
-    //  if (player.getAttackStrengthScale(0) < 1 && player.attackAnim > 0) return true; else player.swingTime = -1;
+    // Port: called from LivingEntitySwingMixin at the start of LivingEntity#swing (Forge's IForgeItem#onEntitySwing hook)
     public boolean onEntitySwing(LivingEntity LivingEntity, ItemStack stack) {
         if (LivingEntity instanceof Player) {
             Player player = (Player) LivingEntity;
             if (player.getAttackStrengthScale(0) < 1 && player.getSwingAnimation(1.0F) > 0) {
                 return true;
             } else {
-                // player.swingTime = -1;
+                // Port: player.swingTime = -1 -> negative SwingState ticks, which lets the next swing restart immediately
+                ((SwingStateAccessor) ((LivingEntitySwingAccessor) player).iceandfire$getSwingState()).iceandfire$setTicks(-1);
             }
         }
         return false;
