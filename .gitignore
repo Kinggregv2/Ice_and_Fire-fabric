@@ -36,3 +36,4 @@ out/
 *.iml
 .idea/
 scripts/.classpath
+.claude/
