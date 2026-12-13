@@ -3,7 +3,6 @@ package com.github.alexthe666.iceandfire.misc;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.tags.DamageTypeTagsProvider;
 import net.minecraft.network.chat.Component;
@@ -14,10 +13,6 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.common.data.ExistingFileHelper;
-import net.minecraftforge.data.event.GatherDataEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
 import org.jetbrains.annotations.NotNull;
 
 import org.jspecify.annotations.Nullable;
@@ -25,7 +20,6 @@ import java.util.concurrent.CompletableFuture;
 
 import static com.github.alexthe666.iceandfire.IceAndFire.MODID;
 
-@Mod.EventBusSubscriber(modid = MODID, bus = Mod.EventBusSubscriber.Bus.MOD)
 public class IafDamageRegistry {
     public static final ResourceKey<DamageType> GORGON_DMG_TYPE = ResourceKey.create(Registries.DAMAGE_TYPE, Identifier.parse("iceandfire:gorgon"));
     public static final ResourceKey<DamageType> DRAGON_FIRE_TYPE = ResourceKey.create(Registries.DAMAGE_TYPE, Identifier.parse("iceandfire:dragon_fire"));
@@ -66,40 +60,43 @@ public class IafDamageRegistry {
     }
 
     public static CustomEntityDamageSource causeGorgonDamage(@Nullable Entity entity) {
-        Holder<DamageType> holder = entity.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolder(GORGON_DMG_TYPE).get();
+        Holder<DamageType> holder = entity.level().registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(GORGON_DMG_TYPE);
         return new CustomEntityDamageSource(holder, entity);
     }
 
     public static CustomEntityDamageSource causeDragonFireDamage(@Nullable Entity entity) {
-        Holder<DamageType> holder = entity.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolder(DRAGON_FIRE_TYPE).get();
+        Holder<DamageType> holder = entity.level().registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(DRAGON_FIRE_TYPE);
         return new CustomEntityDamageSource(holder, entity);
     }
 
     public static CustomIndirectEntityDamageSource causeIndirectDragonFireDamage(Entity source, @Nullable Entity indirectEntityIn) {
-        Holder<DamageType> holder = indirectEntityIn.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolder(DRAGON_FIRE_TYPE).get();
+        Holder<DamageType> holder = indirectEntityIn.level().registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(DRAGON_FIRE_TYPE);
         return new CustomIndirectEntityDamageSource(holder, source, indirectEntityIn);
     }
 
     public static CustomEntityDamageSource causeDragonIceDamage(@Nullable Entity entity) {
-        Holder<DamageType> holder = entity.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolder(DRAGON_ICE_TYPE).get();
+        Holder<DamageType> holder = entity.level().registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(DRAGON_ICE_TYPE);
         return new CustomEntityDamageSource(holder, entity);
     }
 
     public static CustomIndirectEntityDamageSource causeIndirectDragonIceDamage(Entity source, @Nullable Entity indirectEntityIn) {
-        Holder<DamageType> holder = indirectEntityIn.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolder(DRAGON_ICE_TYPE).get();
+        Holder<DamageType> holder = indirectEntityIn.level().registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(DRAGON_ICE_TYPE);
         return new CustomIndirectEntityDamageSource(holder, source, indirectEntityIn);
     }
 
     public static CustomEntityDamageSource causeDragonLightningDamage(@Nullable Entity entity) {
-        Holder<DamageType> holder = entity.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolder(DRAGON_LIGHTNING_TYPE).get();
+        Holder<DamageType> holder = entity.level().registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(DRAGON_LIGHTNING_TYPE);
         return new CustomEntityDamageSource(holder, entity);
     }
 
     public static CustomIndirectEntityDamageSource causeIndirectDragonLightningDamage(Entity source, @Nullable Entity indirectEntityIn) {
-        Holder<DamageType> holder = indirectEntityIn.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolder(DRAGON_LIGHTNING_TYPE).get();
+        Holder<DamageType> holder = indirectEntityIn.level().registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(DRAGON_LIGHTNING_TYPE);
         return new CustomIndirectEntityDamageSource(holder, source, indirectEntityIn);
     }
 
+    // Port: Forge's GatherDataEvent hook. In the original this was a non-static listener on a class registered through
+    // @Mod.EventBusSubscriber, so Forge never called it and the tags were never generated. Kept for reference.
+    /*
     @SubscribeEvent
     public void gatherData(GatherDataEvent event) {
         event.getGenerator().addProvider(
@@ -113,15 +110,17 @@ public class IafDamageRegistry {
                 )
         );
     }
+    */
 
     public static class IafDamageTypeTagsProvider extends DamageTypeTagsProvider {
 
-        public IafDamageTypeTagsProvider(PackOutput p_270719_, CompletableFuture<HolderLookup.Provider> p_270256_, String modId, @org.jetbrains.annotations.Nullable ExistingFileHelper existingFileHelper) {
-            super(p_270719_, p_270256_, modId, existingFileHelper);
+        // Port: modId / ExistingFileHelper parameters do not exist in vanilla data providers
+        public IafDamageTypeTagsProvider(PackOutput p_270719_, CompletableFuture<HolderLookup.Provider> p_270256_, String modId) {
+            super(p_270719_, p_270256_);
         }
 
         @Override
-        public void addTags(HolderLookup.Provider pProvider) {
+        protected void addTags(HolderLookup.Provider pProvider) {
             this.tag(DamageTypeTags.BYPASSES_ARMOR).add(GORGON_DMG_TYPE);
             this.tag(DamageTypeTags.BYPASSES_EFFECTS).add(GORGON_DMG_TYPE);
         }

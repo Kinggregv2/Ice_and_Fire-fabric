@@ -8,7 +8,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.fml.DistExecutor;
 import com.github.alexthe666.iceandfire.compat.forge.NetworkEvent.LogicalSide;
 import com.github.alexthe666.iceandfire.compat.forge.NetworkEvent;
 
@@ -54,11 +53,10 @@ public class MessageUpdateLectern {
         }
 
         public static void handle(MessageUpdateLectern message, Supplier<NetworkEvent.Context> ctx) {
+            // Port: the original ran handlePacket through DistExecutor once for DEDICATED_SERVER and once for CLIENT;
+            // exactly one of the two matches the physical side, so it always ran exactly once.
             ctx.get().enqueueWork(() ->
-                    DistExecutor.unsafeRunWhenOn(Dist.DEDICATED_SERVER, () -> () -> MessageUpdateLectern.Handler.handlePacket(message, ctx))
-            );
-            ctx.get().enqueueWork(() ->
-                    DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> MessageUpdateLectern.Handler.handlePacket(message, ctx))
+                    MessageUpdateLectern.Handler.handlePacket(message, ctx)
             );
             ctx.get().setPacketHandled(true);
         }
