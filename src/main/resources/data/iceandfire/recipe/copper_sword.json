@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "H": "#c:rods/wooden",
+    "M": "#c:ingots/copper"
+  },
+  "pattern": [
+    "M",
+    "M",
+    "H"
+  ],
+  "result": {
+    "id": "iceandfire:copper_sword"
+  },
+  "show_notification": true
+}

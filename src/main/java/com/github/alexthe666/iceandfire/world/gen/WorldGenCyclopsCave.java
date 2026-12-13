@@ -1,5 +1,11 @@
 package com.github.alexthe666.iceandfire.world.gen;
 
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntitySpawnRequest;
+import com.github.alexthe666.iceandfire.world.IafWorldRegistry;
 import com.github.alexthe666.iceandfire.IafConfig;
 import com.github.alexthe666.iceandfire.block.BlockGoldPile;
 import com.github.alexthe666.iceandfire.block.IafBlockRegistry;
@@ -7,7 +13,8 @@ import com.github.alexthe666.iceandfire.entity.EntityCyclops;
 import com.github.alexthe666.iceandfire.entity.IafEntityRegistry;
 import com.github.alexthe666.iceandfire.util.WorldUtil;
 import com.github.alexthe666.iceandfire.world.IafWorldData;
-import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
@@ -21,23 +28,19 @@ import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.feature.Feature;
-import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
-import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 
 import java.util.Random;
 import java.util.stream.Collectors;
 
-public class WorldGenCyclopsCave extends Feature<NoneFeatureConfiguration> implements TypedFeature {
+public class WorldGenCyclopsCave implements IafFeature, TypedFeature {
     public static final Identifier CYCLOPS_CHEST = Identifier.fromNamespaceAndPath("iceandfire", "chest/cyclops_cave");
     private static final Direction[] HORIZONTALS = new Direction[]{Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
 
-    public WorldGenCyclopsCave(final Codec<NoneFeatureConfiguration> configuration) {
-        super(configuration);
+    public WorldGenCyclopsCave() {
     }
 
     @Override
-    public boolean place(final FeaturePlaceContext<NoneFeatureConfiguration> context) {
+    public boolean place(final FeaturePlaceContext context) {
         if (!WorldUtil.canGenerate(IafConfig.spawnCyclopsCaveChance, context.level(), context.random(), context.origin(), getId(), true)) {
             return false;
         }
@@ -93,7 +96,7 @@ public class WorldGenCyclopsCave extends Feature<NoneFeatureConfiguration> imple
                         BlockEntity blockEntity = context.level().getBlockEntity(position.above(2));
 
                         if (blockEntity instanceof ChestBlockEntity chestBlockEntity) {
-                            chestBlockEntity.setLootTable(CYCLOPS_CHEST, context.random().nextLong());
+                            chestBlockEntity.setLootTable(ResourceKey.create(Registries.LOOT_TABLE, CYCLOPS_CHEST), context.random().nextLong());
                         }
                     }
                 }
@@ -110,15 +113,15 @@ public class WorldGenCyclopsCave extends Feature<NoneFeatureConfiguration> imple
             }
         }
 
-        EntityCyclops cyclops = IafEntityRegistry.CYCLOPS.get().create(context.level().getLevel());
-        cyclops.absMoveTo(context.origin().getX() + 0.5, context.origin().getY() + 1.5, context.origin().getZ() + 0.5, context.random().nextFloat() * 360, 0);
+        EntityCyclops cyclops = IafEntityRegistry.CYCLOPS.get().create(context.level().getLevel(), new EntitySpawnRequest(EntitySpawnReason.CHUNK_GENERATION, true));
+        cyclops.absSnapTo(context.origin().getX() + 0.5, context.origin().getY() + 1.5, context.origin().getZ() + 0.5, context.random().nextFloat() * 360, 0);
         // TODO :: Finalize spawn?
         context.level().addFreshEntity(cyclops);
 
         return true;
     }
 
-    private static void generateShell(final FeaturePlaceContext<NoneFeatureConfiguration> context, int size) {
+    private static void generateShell(final FeaturePlaceContext context, int size) {
         int x = size + context.random().nextInt(2);
         int y = 12 + context.random().nextInt(2);
         int z = size + context.random().nextInt(2);
@@ -161,7 +164,7 @@ public class WorldGenCyclopsCave extends Feature<NoneFeatureConfiguration> imple
                     if (level.isEmptyBlock(relativePosition.relative(direction.getClockWise())) && sheepAmount > 0) {
                         BlockPos sheepPos = relativePosition.relative(direction.getClockWise());
 
-                        Sheep sheep = new Sheep(EntityType.SHEEP, level.getLevel());
+                        Sheep sheep = new Sheep(EntityTypes.SHEEP, level.getLevel());
                         sheep.setPos(sheepPos.getX() + 0.5F, sheepPos.getY() + 0.5F, sheepPos.getZ() + 0.5F);
                         sheep.setColor(random.nextInt(4) == 0 ? DyeColor.YELLOW : DyeColor.WHITE);
                         level.addFreshEntity(sheep);
@@ -265,5 +268,10 @@ public class WorldGenCyclopsCave extends Feature<NoneFeatureConfiguration> imple
     @Override
     public String getId() {
         return "cyclops_cave";
+    }
+
+    @Override
+    public MapCodec<? extends Feature> codec() {
+        return IafWorldRegistry.CYCLOPS_CAVE.get();
     }
 }

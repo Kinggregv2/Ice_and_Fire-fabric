@@ -5,8 +5,6 @@ import com.github.alexthe666.iceandfire.entity.util.IDragonProjectile;
 import com.github.alexthe666.iceandfire.enums.EnumParticles;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -17,11 +15,16 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.network.NetworkHooks;
-import net.minecraftforge.network.PlayMessages;
+import net.minecraft.server.level.ServerLevel;
 import org.jetbrains.annotations.NotNull;
 
 public class EntitySeaSerpentBubbles extends Fireball implements IDragonProjectile {
+
+    // Port: AbstractHurtingProjectile lost xPower/yPower/zPower (replaced by accelerationPower); this projectile
+    // keeps its own acceleration fields and the 1.20.1 constructor logic
+    public double xPower;
+    public double yPower;
+    public double zPower;
 
     public EntitySeaSerpentBubbles(EntityType<? extends Fireball> t, Level worldIn) {
         super(t, worldIn);
@@ -29,17 +32,21 @@ public class EntitySeaSerpentBubbles extends Fireball implements IDragonProjecti
 
     public EntitySeaSerpentBubbles(EntityType<? extends Fireball> t, Level worldIn, double posX,
                                    double posY, double posZ, double accelX, double accelY, double accelZ) {
-        super(t, posX, posY, posZ, accelX, accelY, accelZ, worldIn);
+        // Port: was super(t, posX, posY, posZ, accelX, accelY, accelZ, worldIn)
+        super(t, worldIn);
+        initHurtingProjectile(posX, posY, posZ, accelX, accelY, accelZ);
     }
 
-    public EntitySeaSerpentBubbles(PlayMessages.SpawnEntity spawnEntity, Level world) {
-        this(IafEntityRegistry.SEA_SERPENT_BUBBLES.get(), world);
-    }
+    // Port: the Forge client factory constructor (PlayMessages.SpawnEntity) was removed; the EntityType factory is used
 
 
     public EntitySeaSerpentBubbles(EntityType<? extends Fireball> t, Level worldIn,
                                    EntitySeaSerpent shooter, double accelX, double accelY, double accelZ) {
-        super(t, shooter, accelX, accelY, accelZ, worldIn);
+        // Port: was super(t, shooter, accelX, accelY, accelZ, worldIn)
+        super(t, worldIn);
+        initHurtingProjectile(shooter.getX(), shooter.getY(), shooter.getZ(), accelX, accelY, accelZ);
+        this.setOwner(shooter);
+        this.setRot(shooter.getYRot(), shooter.getXRot());
         double d0 = Math.sqrt(accelX * accelX + accelY * accelY + accelZ * accelZ);
         this.xPower = accelX / d0 * 0.1D;
         this.yPower = accelY / d0 * 0.1D;
@@ -51,10 +58,19 @@ public class EntitySeaSerpentBubbles extends Fireball implements IDragonProjecti
         return false;
     }
 
-    @Override
-    public @NotNull Packet<ClientGamePacketListener> getAddEntityPacket() {
-        return NetworkHooks.getEntitySpawningPacket(this);
+    // Port: 1.20.1 AbstractHurtingProjectile(type, x, y, z, accelX, accelY, accelZ, level) constructor body
+    private void initHurtingProjectile(double x, double y, double z, double accelX, double accelY, double accelZ) {
+        this.snapTo(x, y, z, this.getYRot(), this.getXRot());
+        this.reapplyPosition();
+        double d0 = Math.sqrt(accelX * accelX + accelY * accelY + accelZ * accelZ);
+        if (d0 != 0.0D) {
+            this.xPower = accelX / d0 * 0.1D;
+            this.yPower = accelY / d0 * 0.1D;
+            this.zPower = accelZ / d0 * 0.1D;
+        }
     }
+
+    // Port: NetworkHooks.getEntitySpawningPacket removed, the vanilla add entity packet is used
 
     @Override
     protected boolean shouldBurn() {
@@ -76,7 +92,8 @@ public class EntitySeaSerpentBubbles extends Fireball implements IDragonProjecti
         if (this.level().isClientSide() || (shootingEntity == null || !shootingEntity.isAlive()) && this.level().hasChunkAt(this.blockPosition())) {
             this.baseTick();
             HitResult raytraceresult = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
-            if (raytraceresult.getType() != HitResult.Type.MISS && !net.minecraftforge.event.ForgeEventFactory.onProjectileImpact(this, raytraceresult)) {
+            // Port: Forge's ProjectileImpactEvent has no Fabric equivalent
+            if (raytraceresult.getType() != HitResult.Type.MISS) {
                 this.onHit(raytraceresult);
             }
 
@@ -136,7 +153,7 @@ public class EntitySeaSerpentBubbles extends Fireball implements IDragonProjecti
     }
 
     @Override
-    public boolean hurt(@NotNull DamageSource source, float amount) {
+    public boolean hurtServer(@NotNull ServerLevel level, @NotNull DamageSource source, float amount) {
         return false;
     }
 
@@ -147,7 +164,8 @@ public class EntitySeaSerpentBubbles extends Fireball implements IDragonProjecti
 
     @Override
     protected void onHit(@NotNull HitResult movingObject) {
-        boolean flag = this.level().getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING);
+        // Port: game rules are only readable from a ServerLevel now (the flag is unused, as in 1.20.1)
+        boolean flag = this.level() instanceof ServerLevel serverLevel && serverLevel.getGameRules().get(GameRules.MOB_GRIEFING);
         if (!this.level().isClientSide()) {
             if (movingObject.getType() == HitResult.Type.ENTITY) {
                 Entity entity = ((EntityHitResult) movingObject).getEntity();
@@ -161,7 +179,7 @@ public class EntitySeaSerpentBubbles extends Fireball implements IDragonProjecti
                     if (dragon.isAlliedTo(entity) || dragon.is(entity)) {
                         return;
                     }
-                    entity.hurt(level().damageSources().mobAttack(dragon), 6.0F);
+                    entity.hurtServer((ServerLevel) this.level(), level().damageSources().mobAttack(dragon), 6.0F);
 
                 }
             }

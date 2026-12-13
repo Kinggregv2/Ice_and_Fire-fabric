@@ -1,9 +1,11 @@
 package com.github.alexthe666.iceandfire.world.gen;
 
+import com.github.alexthe666.iceandfire.world.IafWorldRegistry;
 import com.github.alexthe666.iceandfire.block.IafBlockRegistry;
 import com.github.alexthe666.iceandfire.entity.EntityDragonBase;
 import com.github.alexthe666.iceandfire.entity.IafEntityRegistry;
-import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
@@ -11,16 +13,14 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
-import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
-import net.minecraftforge.common.Tags;
+import net.fabricmc.fabric.api.tag.convention.v2.ConventionalBlockTags;
 import org.jetbrains.annotations.NotNull;
 
 public class WorldGenIceDragonRoosts extends WorldGenDragonRoosts {
     private static final Identifier DRAGON_CHEST = Identifier.fromNamespaceAndPath("iceandfire", "chest/ice_dragon_roost");
 
-    public WorldGenIceDragonRoosts(final Codec<NoneFeatureConfiguration> configuration) {
-        super(configuration, IafBlockRegistry.SILVER_PILE.get());
+    public WorldGenIceDragonRoosts() {
+        super(IafBlockRegistry.SILVER_PILE.get());
     }
 
     @Override
@@ -41,17 +41,17 @@ public class WorldGenIceDragonRoosts extends WorldGenDragonRoosts {
             block = IafBlockRegistry.FROZEN_GRASS.get();
         } else if (state.is(Blocks.DIRT_PATH)) {
             block = IafBlockRegistry.FROZEN_DIRT_PATH.get();
-        } else if (state.is(Tags.Blocks.GRAVEL)) {
+        } else if (state.is(ConventionalBlockTags.GRAVELS)) {
             block = IafBlockRegistry.FROZEN_GRAVEL.get();
         } else if (state.is(BlockTags.DIRT)) {
             block = IafBlockRegistry.FROZEN_DIRT.get();
-        } else if (state.is(Tags.Blocks.STONE)) {
+        } else if (state.is(ConventionalBlockTags.STONES)) {
             block = IafBlockRegistry.FROZEN_STONE.get();
-        } else if (state.is(Tags.Blocks.COBBLESTONE)) {
+        } else if (state.is(ConventionalBlockTags.COBBLESTONES)) {
             block = IafBlockRegistry.FROZEN_COBBLESTONE.get();
         } else if (state.is(BlockTags.LOGS) || state.is(BlockTags.PLANKS)) {
             block = IafBlockRegistry.FROZEN_SPLINTERS.get();
-        } else if (state.is(Blocks.GRASS) || state.is(BlockTags.LEAVES) || state.is(BlockTags.FLOWERS) || state.is(BlockTags.CROPS)) {
+        } else if (state.is(Blocks.SHORT_GRASS) || state.is(BlockTags.LEAVES) || state.is(BlockTags.FLOWERS) || state.is(BlockTags.CROPS)) {
             block = Blocks.AIR;
         }
 
@@ -63,9 +63,14 @@ public class WorldGenIceDragonRoosts extends WorldGenDragonRoosts {
     }
 
     @Override
-    protected void handleCustomGeneration(@NotNull final FeaturePlaceContext<NoneFeatureConfiguration> context, final BlockPos position, double distance) {
+    protected void handleCustomGeneration(@NotNull final FeaturePlaceContext context, final BlockPos position, double distance) {
         if (context.random().nextInt(1000) == 0) {
             generateRoostPile(context.level(), context.random(), getSurfacePosition(context.level(), position), IafBlockRegistry.DRAGON_ICE.get());
         }
+    }
+
+    @Override
+    public MapCodec<? extends Feature> codec() {
+        return IafWorldRegistry.ICE_DRAGON_ROOST.get();
     }
 }

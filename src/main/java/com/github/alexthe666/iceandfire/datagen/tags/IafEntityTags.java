@@ -1,34 +1,19 @@
 package com.github.alexthe666.iceandfire.datagen.tags;
 
 import com.github.alexthe666.iceandfire.IceAndFire;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.data.PackOutput;
-import net.minecraft.data.tags.EntityTypeTagsProvider;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
-import net.minecraftforge.common.Tags;
-import net.minecraftforge.common.data.ExistingFileHelper;
-import org.jetbrains.annotations.Nullable;
 
-import java.util.concurrent.CompletableFuture;
-
-public class IafEntityTags extends EntityTypeTagsProvider {
+// Port: the Forge data generator was removed (the generated JSON lives in src/main/resources/data); only the keys are kept.
+public final class IafEntityTags {
     public static TagKey<EntityType<?>> IMMUNE_TO_GORGON_STONE = createKey("immune_to_gorgon_stone");
-
-    public IafEntityTags(PackOutput output, CompletableFuture<HolderLookup.Provider> provider, @Nullable final ExistingFileHelper existingFileHelper) {
-        super(output, provider, IceAndFire.MODID, existingFileHelper);
-    }
-
-    @Override
-    protected void addTags(HolderLookup.Provider provider) {
-        tag(IMMUNE_TO_GORGON_STONE)
-                .addTag(Tags.EntityTypes.BOSSES)
-                .add(EntityType.WARDEN);
-    }
 
     private static TagKey<EntityType<?>> createKey(final String name) {
         return TagKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(IceAndFire.MODID, name));
+    }
+
+    private IafEntityTags() {
     }
 }
