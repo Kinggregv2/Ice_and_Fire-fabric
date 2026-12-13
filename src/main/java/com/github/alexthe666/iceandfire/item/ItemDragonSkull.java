@@ -1,5 +1,7 @@
 package com.github.alexthe666.iceandfire.item;
 
+import java.util.function.Consumer;
+import net.minecraft.world.item.component.TooltipDisplay;
 import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
 import com.github.alexthe666.iceandfire.entity.EntityDragonSkull;
 import com.github.alexthe666.iceandfire.entity.IafEntityRegistry;
@@ -16,9 +18,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
-import org.jetbrains.annotations.NotNull;
 
 import org.jspecify.annotations.Nullable;
+
 import java.util.List;
 
 public class ItemDragonSkull extends Item {
@@ -44,12 +46,12 @@ public class ItemDragonSkull extends Item {
     }
 
     @Override
-    public void onCraftedBy(ItemStack itemStack, @NotNull Level world, @NotNull Player player) {
+    public void onCraftedBy(ItemStack itemStack, Level world, Player player) {
         itemStack.setTag(new CompoundTag());
     }
 
     @Override
-    public void inventoryTick(ItemStack stack, @NotNull Level worldIn, @NotNull Entity entityIn, int itemSlot, boolean isSelected) {
+    public void inventoryTick(ItemStack stack, Level worldIn, Entity entityIn, int itemSlot, boolean isSelected) {
         if (stack.getTag() == null) {
             stack.setTag(new CompoundTag());
             stack.getTag().putInt("Stage", 4);
@@ -58,16 +60,16 @@ public class ItemDragonSkull extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level worldIn, List<Component> tooltip, @NotNull TooltipFlag flagIn) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flagIn) {
         String iceorfire = "dragon." + getType(dragonType);
-        tooltip.add(Component.translatable(iceorfire).withStyle(ChatFormatting.GRAY));
+        tooltip.accept(Component.translatable(iceorfire).withStyle(ChatFormatting.GRAY));
         if (stack.getTag() != null) {
-            tooltip.add(Component.translatable("dragon.stage").withStyle(ChatFormatting.GRAY).append(Component.literal(" " + stack.getTag().getIntOr("Stage", 0))));
+            tooltip.accept(Component.translatable("dragon.stage").withStyle(ChatFormatting.GRAY).append(Component.literal(" " + stack.getTag().getIntOr("Stage", 0))));
         }
     }
 
     @Override
-    public @NotNull InteractionResult useOn(UseOnContext context) {
+    public InteractionResult useOn(UseOnContext context) {
         ItemStack stack = context.getPlayer().getItemInHand(context.getHand());
         /*
          * EntityDragonEgg egg = new EntityDragonEgg(worldIn);
@@ -80,7 +82,7 @@ public class ItemDragonSkull extends Item {
             skull.setStage(stack.getTag().getIntOr("Stage", 0));
             skull.setDragonAge(stack.getTag().getIntOr("DragonAge", 0));
             BlockPos offset = context.getClickedPos().relative(context.getClickedFace(), 1);
-            skull.moveTo(offset.getX() + 0.5, offset.getY(), offset.getZ() + 0.5, 0, 0);
+            skull.snapTo(offset.getX() + 0.5, offset.getY(), offset.getZ() + 0.5, 0, 0);
             float yaw = context.getPlayer().getYRot();
             if (context.getClickedFace() != Direction.UP) {
                 yaw = context.getPlayer().getDirection().toYRot();

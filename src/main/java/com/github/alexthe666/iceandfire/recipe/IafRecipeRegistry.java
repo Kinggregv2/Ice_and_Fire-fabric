@@ -24,7 +24,6 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import com.github.alexthe666.iceandfire.compat.forge.DeferredRegister;
 import com.github.alexthe666.iceandfire.compat.forge.RegistryObject;
-import org.jetbrains.annotations.NotNull;
 
 @Mod.EventBusSubscriber(bus = Mod.EventBusSubscriber.Bus.MOD)
 public class IafRecipeRegistry {
@@ -39,7 +38,7 @@ public class IafRecipeRegistry {
                  * Return the projectile entity spawned by this dispense behavior.
                  */
                 @Override
-                protected @NotNull Projectile getProjectile(@NotNull Level worldIn, @NotNull Position position, @NotNull ItemStack stackIn) {
+                protected Projectile getProjectile(Level worldIn, Position position, ItemStack stackIn) {
                     EntityStymphalianArrow entityarrow = new EntityStymphalianArrow(
                         IafEntityRegistry.STYMPHALIAN_ARROW.get(), worldIn, position.x(), position.y(),
                         position.z());
@@ -52,7 +51,7 @@ public class IafRecipeRegistry {
                  * Return the projectile entity spawned by this dispense behavior.
                  */
                 @Override
-                protected @NotNull Projectile getProjectile(@NotNull Level worldIn, @NotNull Position position, @NotNull ItemStack stackIn) {
+                protected Projectile getProjectile(Level worldIn, Position position, ItemStack stackIn) {
                     EntityAmphithereArrow entityarrow = new EntityAmphithereArrow(IafEntityRegistry.AMPHITHERE_ARROW.get(),
                         worldIn, position.x(), position.y(), position.z());
                     entityarrow.pickup = AbstractArrow.Pickup.ALLOWED;
@@ -64,7 +63,7 @@ public class IafRecipeRegistry {
                  * Return the projectile entity spawned by this dispense behavior.
                  */
                 @Override
-                protected @NotNull Projectile getProjectile(@NotNull Level worldIn, @NotNull Position position, @NotNull ItemStack stackIn) {
+                protected Projectile getProjectile(Level worldIn, Position position, ItemStack stackIn) {
                     EntitySeaSerpentArrow entityarrow = new EntitySeaSerpentArrow(IafEntityRegistry.SEA_SERPENT_ARROW.get(),
                         worldIn, position.x(), position.y(), position.z());
                     entityarrow.pickup = AbstractArrow.Pickup.ALLOWED;
@@ -76,7 +75,7 @@ public class IafRecipeRegistry {
                  * Return the projectile entity spawned by this dispense behavior.
                  */
                 @Override
-                protected @NotNull Projectile getProjectile(@NotNull Level worldIn, @NotNull Position position, @NotNull ItemStack stackIn) {
+                protected Projectile getProjectile(Level worldIn, Position position, ItemStack stackIn) {
                     EntityDragonArrow entityarrow = new EntityDragonArrow(IafEntityRegistry.DRAGON_ARROW.get(),
                         position.x(), position.y(), position.z(), worldIn);
                     entityarrow.pickup = AbstractArrow.Pickup.ALLOWED;
@@ -88,7 +87,7 @@ public class IafRecipeRegistry {
                  * Return the projectile entity spawned by this dispense behavior.
                  */
                 @Override
-                protected @NotNull Projectile getProjectile(@NotNull Level worldIn, @NotNull Position position, @NotNull ItemStack stackIn) {
+                protected Projectile getProjectile(Level worldIn, Position position, ItemStack stackIn) {
                     EntityHydraArrow entityarrow = new EntityHydraArrow(IafEntityRegistry.HYDRA_ARROW.get(), worldIn,
                         position.x(), position.y(), position.z());
                     entityarrow.pickup = AbstractArrow.Pickup.ALLOWED;
@@ -100,7 +99,7 @@ public class IafRecipeRegistry {
                  * Return the projectile entity spawned by this dispense behavior.
                  */
                 @Override
-                protected @NotNull Projectile getProjectile(@NotNull Level worldIn, @NotNull Position position, @NotNull ItemStack stackIn) {
+                protected Projectile getProjectile(Level worldIn, Position position, ItemStack stackIn) {
                     return new EntityHippogryphEgg(IafEntityRegistry.HIPPOGRYPH_EGG.get(), worldIn, position.x(),
                         position.y(), position.z(), stackIn);
                 }
@@ -110,7 +109,7 @@ public class IafRecipeRegistry {
                  * Return the projectile entity spawned by this dispense behavior.
                  */
                 @Override
-                protected @NotNull Projectile getProjectile(@NotNull Level worldIn, @NotNull Position position, @NotNull ItemStack stackIn) {
+                protected Projectile getProjectile(Level worldIn, Position position, ItemStack stackIn) {
                     return new EntityCockatriceEgg(IafEntityRegistry.COCKATRICE_EGG.get(), position.x(), position.y(),
                         position.z(), worldIn);
                 }
@@ -120,7 +119,7 @@ public class IafRecipeRegistry {
                  * Return the projectile entity spawned by this dispense behavior.
                  */
                 @Override
-                protected @NotNull Projectile getProjectile(@NotNull Level worldIn, @NotNull Position position, @NotNull ItemStack stackIn) {
+                protected Projectile getProjectile(Level worldIn, Position position, ItemStack stackIn) {
                     return new EntityDeathWormEgg(IafEntityRegistry.DEATH_WORM_EGG.get(), position.x(), position.y(),
                         position.z(), worldIn, false);
                 }
@@ -130,7 +129,7 @@ public class IafRecipeRegistry {
                  * Return the projectile entity spawned by this dispense behavior.
                  */
                 @Override
-                protected @NotNull Projectile getProjectile(@NotNull Level worldIn, @NotNull Position position, @NotNull ItemStack stackIn) {
+                protected Projectile getProjectile(Level worldIn, Position position, ItemStack stackIn) {
                     return new EntityDeathWormEgg(IafEntityRegistry.DEATH_WORM_EGG.get(), position.x(), position.y(),
                         position.z(), worldIn, true);
                 }

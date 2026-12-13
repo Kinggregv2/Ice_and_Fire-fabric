@@ -1,5 +1,7 @@
 package com.github.alexthe666.iceandfire.item;
 
+import java.util.function.Consumer;
+import net.minecraft.world.item.component.TooltipDisplay;
 import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
 import com.github.alexthe666.iceandfire.entity.EntityStoneStatue;
 import com.github.alexthe666.iceandfire.entity.IafEntityRegistry;
@@ -17,9 +19,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
-import org.jetbrains.annotations.NotNull;
 
 import org.jspecify.annotations.Nullable;
+
 import java.util.List;
 
 public class ItemStoneStatue extends Item {
@@ -29,26 +31,26 @@ public class ItemStoneStatue extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level worldIn, @NotNull List<Component> tooltip, @NotNull TooltipFlag flagIn) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flagIn) {
         if (stack.getTag() != null) {
             boolean isPlayer = stack.getTag().getBooleanOr("IAFStoneStatuePlayerEntity", false);
             String id = stack.getTag().getStringOr("IAFStoneStatueEntityID", "");
             if (EntityType.byString(id).orElse(null) != null) {
                 EntityType type = EntityType.byString(id).orElse(null);
                 MutableComponent untranslated = isPlayer ? Component.translatable("entity.minecraft.player") : Component.translatable(type.getDescriptionId());
-                tooltip.add(untranslated.withStyle(ChatFormatting.GRAY));
+                tooltip.accept(untranslated.withStyle(ChatFormatting.GRAY));
             }
         }
     }
 
     @Override
-    public void onCraftedBy(ItemStack itemStack, @NotNull Level world, @NotNull Player player) {
+    public void onCraftedBy(ItemStack itemStack, Level world, Player player) {
         itemStack.setTag(new CompoundTag());
         itemStack.getTag().putBoolean("IAFStoneStatuePlayerEntity", true);
     }
 
     @Override
-    public @NotNull InteractionResult useOn(UseOnContext context) {
+    public InteractionResult useOn(UseOnContext context) {
         if (context.getClickedFace() != Direction.UP) {
             return InteractionResult.FAIL;
         } else {

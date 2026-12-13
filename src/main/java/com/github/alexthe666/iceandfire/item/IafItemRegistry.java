@@ -9,42 +9,42 @@ import com.github.alexthe666.iceandfire.datagen.tags.BannerPatternTagGenerator;
 import com.github.alexthe666.iceandfire.datagen.tags.IafItemTags;
 import com.github.alexthe666.iceandfire.entity.IafEntityRegistry;
 import com.github.alexthe666.iceandfire.enums.*;
+import com.github.alexthe666.iceandfire.compat.forge.DeferredRegister;
+import com.github.alexthe666.iceandfire.compat.forge.RegistryObject;
+import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.item.ArmorItem;
-import net.minecraft.world.item.BannerPatternItem;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.item.component.TypedEntityData;
+import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraftforge.common.ForgeSpawnEggItem;
-import net.minecraftforge.common.Tags;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.registries.*;
 
 import java.util.function.Supplier;
 
 import static com.github.alexthe666.iceandfire.item.DragonSteelTier.*;
 
-@Mod.EventBusSubscriber(modid = IceAndFire.MODID, bus = Mod.EventBusSubscriber.Bus.MOD)
 public class IafItemRegistry {
-    public static CustomArmorMaterial SILVER_ARMOR_MATERIAL = new IafArmorMaterial("silver", 15, new int[]{1, 4, 5, 2}, 20, SoundEvents.ARMOR_EQUIP_CHAIN, 0);
-    public static CustomArmorMaterial COPPER_ARMOR_MATERIAL = new IafArmorMaterial("copper", 10, new int[]{1, 3, 4, 2}, 15, SoundEvents.ARMOR_EQUIP_GOLD, 0);
-    public static CustomArmorMaterial BLINDFOLD_ARMOR_MATERIAL = new IafArmorMaterial("blindfold", 5, new int[]{1, 1, 1, 1}, 10, SoundEvents.ARMOR_EQUIP_LEATHER, 0);
-    public static CustomArmorMaterial SHEEP_ARMOR_MATERIAL = new IafArmorMaterial("sheep", 5, new int[]{1, 3, 2, 1}, 15, SoundEvents.ARMOR_EQUIP_LEATHER, 0);
-    public static CustomArmorMaterial MYRMEX_DESERT_ARMOR_MATERIAL = new IafArmorMaterial("myrmexdesert", 20, new int[]{3, 5, 8, 4}, 15, SoundEvents.ARMOR_EQUIP_LEATHER, 0);
-    public static CustomArmorMaterial MYRMEX_JUNGLE_ARMOR_MATERIAL = new IafArmorMaterial("myrmexjungle", 20, new int[]{3, 5, 8, 4}, 15, SoundEvents.ARMOR_EQUIP_LEATHER, 0);
-    public static CustomArmorMaterial EARPLUGS_ARMOR_MATERIAL = new IafArmorMaterial("earplugs", 5, new int[]{1, 1, 1, 1}, 10, SoundEvents.ARMOR_EQUIP_LEATHER, 0);
-    public static CustomArmorMaterial DEATHWORM_0_ARMOR_MATERIAL = new IafArmorMaterial("yellow seathworm", 15, new int[]{2, 5, 7, 3}, 5, SoundEvents.ARMOR_EQUIP_LEATHER, 1.5F);
-    public static CustomArmorMaterial DEATHWORM_1_ARMOR_MATERIAL = new IafArmorMaterial("white seathworm", 15, new int[]{2, 5, 7, 3}, 5, SoundEvents.ARMOR_EQUIP_LEATHER, 1.5F);
-    public static CustomArmorMaterial DEATHWORM_2_ARMOR_MATERIAL = new IafArmorMaterial("red deathworm", 15, new int[]{2, 5, 7, 3}, 5, SoundEvents.ARMOR_EQUIP_LEATHER, 1.5F);
-    public static CustomArmorMaterial TROLL_MOUNTAIN_ARMOR_MATERIAL = new IafArmorMaterial("mountain troll", 20, new int[]{2, 5, 7, 3}, 10, SoundEvents.ARMOR_EQUIP_LEATHER, 1F);
-    public static CustomArmorMaterial TROLL_FOREST_ARMOR_MATERIAL = new IafArmorMaterial("forest troll", 20, new int[]{2, 5, 7, 3}, 10, SoundEvents.ARMOR_EQUIP_LEATHER, 1F);
-    public static CustomArmorMaterial TROLL_FROST_ARMOR_MATERIAL = new IafArmorMaterial("frost troll", 20, new int[]{2, 5, 7, 3}, 10, SoundEvents.ARMOR_EQUIP_LEATHER, 1F);
-    public static CustomArmorMaterial DRAGONSTEEL_FIRE_ARMOR_MATERIAL = new DragonsteelArmorMaterial("dragonsteel_fire", (int) (0.02D * IafConfig.dragonsteelBaseDurabilityEquipment), new int[]{IafConfig.dragonsteelBaseArmor - 6, IafConfig.dragonsteelBaseArmor - 3, IafConfig.dragonsteelBaseArmor, IafConfig.dragonsteelBaseArmor - 5}, 30, SoundEvents.ARMOR_EQUIP_DIAMOND, IafConfig.dragonsteelBaseArmorToughness);
-    public static CustomArmorMaterial DRAGONSTEEL_ICE_ARMOR_MATERIAL = new DragonsteelArmorMaterial("dragonsteel_ice", (int) (0.02D * IafConfig.dragonsteelBaseDurabilityEquipment), new int[]{IafConfig.dragonsteelBaseArmor - 6, IafConfig.dragonsteelBaseArmor - 3, IafConfig.dragonsteelBaseArmor, IafConfig.dragonsteelBaseArmor - 5}, 30, SoundEvents.ARMOR_EQUIP_DIAMOND, IafConfig.dragonsteelBaseArmorToughness);
-    public static CustomArmorMaterial DRAGONSTEEL_LIGHTNING_ARMOR_MATERIAL = new DragonsteelArmorMaterial("dragonsteel_lightning", (int) (0.02D * IafConfig.dragonsteelBaseDurabilityEquipment), new int[]{IafConfig.dragonsteelBaseArmor - 6, IafConfig.dragonsteelBaseArmor - 3, IafConfig.dragonsteelBaseArmor, IafConfig.dragonsteelBaseArmor - 5}, 30, SoundEvents.ARMOR_EQUIP_DIAMOND, IafConfig.dragonsteelBaseArmorToughness);
+    public static CustomArmorMaterial SILVER_ARMOR_MATERIAL = new IafArmorMaterial("silver", 15, new int[]{1, 4, 5, 2}, 20, SoundEvents.ARMOR_EQUIP_CHAIN, 0).setAssetId("armor_silver_metal");
+    public static CustomArmorMaterial COPPER_ARMOR_MATERIAL = new IafArmorMaterial("copper", 10, new int[]{1, 3, 4, 2}, 15, SoundEvents.ARMOR_EQUIP_GOLD, 0).setAssetId("armor_copper_metal");
+    public static CustomArmorMaterial BLINDFOLD_ARMOR_MATERIAL = new IafArmorMaterial("blindfold", 5, new int[]{1, 1, 1, 1}, 10, SoundEvents.ARMOR_EQUIP_LEATHER, 0).setAssetId("blindfold");
+    public static CustomArmorMaterial SHEEP_ARMOR_MATERIAL = new IafArmorMaterial("sheep", 5, new int[]{1, 3, 2, 1}, 15, SoundEvents.ARMOR_EQUIP_LEATHER, 0).setAssetId("sheep_disguise");
+    public static CustomArmorMaterial MYRMEX_DESERT_ARMOR_MATERIAL = new IafArmorMaterial("myrmexdesert", 20, new int[]{3, 5, 8, 4}, 15, SoundEvents.ARMOR_EQUIP_LEATHER, 0).setAssetId("myrmex_desert");
+    public static CustomArmorMaterial MYRMEX_JUNGLE_ARMOR_MATERIAL = new IafArmorMaterial("myrmexjungle", 20, new int[]{3, 5, 8, 4}, 15, SoundEvents.ARMOR_EQUIP_LEATHER, 0).setAssetId("myrmex_jungle");
+    public static CustomArmorMaterial EARPLUGS_ARMOR_MATERIAL = new IafArmorMaterial("earplugs", 5, new int[]{1, 1, 1, 1}, 10, SoundEvents.ARMOR_EQUIP_LEATHER, 0).setAssetId("earplugs");
+    public static CustomArmorMaterial DEATHWORM_0_ARMOR_MATERIAL = new IafArmorMaterial("yellow seathworm", 15, new int[]{2, 5, 7, 3}, 5, SoundEvents.ARMOR_EQUIP_LEATHER, 1.5F).setAssetId("armor_deathworm_yellow");
+    public static CustomArmorMaterial DEATHWORM_1_ARMOR_MATERIAL = new IafArmorMaterial("white seathworm", 15, new int[]{2, 5, 7, 3}, 5, SoundEvents.ARMOR_EQUIP_LEATHER, 1.5F).setAssetId("armor_deathworm_white");
+    public static CustomArmorMaterial DEATHWORM_2_ARMOR_MATERIAL = new IafArmorMaterial("red deathworm", 15, new int[]{2, 5, 7, 3}, 5, SoundEvents.ARMOR_EQUIP_LEATHER, 1.5F).setAssetId("armor_deathworm_red");
+    public static CustomArmorMaterial TROLL_MOUNTAIN_ARMOR_MATERIAL = new IafArmorMaterial("mountain troll", 20, new int[]{2, 5, 7, 3}, 10, SoundEvents.ARMOR_EQUIP_LEATHER, 1F).setAssetId("armor_troll_mountain");
+    public static CustomArmorMaterial TROLL_FOREST_ARMOR_MATERIAL = new IafArmorMaterial("forest troll", 20, new int[]{2, 5, 7, 3}, 10, SoundEvents.ARMOR_EQUIP_LEATHER, 1F).setAssetId("armor_troll_forest");
+    public static CustomArmorMaterial TROLL_FROST_ARMOR_MATERIAL = new IafArmorMaterial("frost troll", 20, new int[]{2, 5, 7, 3}, 10, SoundEvents.ARMOR_EQUIP_LEATHER, 1F).setAssetId("armor_troll_frost");
+    public static CustomArmorMaterial DRAGONSTEEL_FIRE_ARMOR_MATERIAL = new DragonsteelArmorMaterial("dragonsteel_fire", (int) (0.02D * IafConfig.dragonsteelBaseDurabilityEquipment), new int[]{IafConfig.dragonsteelBaseArmor - 6, IafConfig.dragonsteelBaseArmor - 3, IafConfig.dragonsteelBaseArmor, IafConfig.dragonsteelBaseArmor - 5}, 30, SoundEvents.ARMOR_EQUIP_DIAMOND, IafConfig.dragonsteelBaseArmorToughness).setAssetId("armor_dragonsteel_fire");
+    public static CustomArmorMaterial DRAGONSTEEL_ICE_ARMOR_MATERIAL = new DragonsteelArmorMaterial("dragonsteel_ice", (int) (0.02D * IafConfig.dragonsteelBaseDurabilityEquipment), new int[]{IafConfig.dragonsteelBaseArmor - 6, IafConfig.dragonsteelBaseArmor - 3, IafConfig.dragonsteelBaseArmor, IafConfig.dragonsteelBaseArmor - 5}, 30, SoundEvents.ARMOR_EQUIP_DIAMOND, IafConfig.dragonsteelBaseArmorToughness).setAssetId("armor_dragonsteel_ice");
+    public static CustomArmorMaterial DRAGONSTEEL_LIGHTNING_ARMOR_MATERIAL = new DragonsteelArmorMaterial("dragonsteel_lightning", (int) (0.02D * IafConfig.dragonsteelBaseDurabilityEquipment), new int[]{IafConfig.dragonsteelBaseArmor - 6, IafConfig.dragonsteelBaseArmor - 3, IafConfig.dragonsteelBaseArmor, IafConfig.dragonsteelBaseArmor - 5}, 30, SoundEvents.ARMOR_EQUIP_DIAMOND, IafConfig.dragonsteelBaseArmorToughness).setAssetId("armor_dragonsteel_lightning");
     public static CustomToolMaterial SILVER_TOOL_MATERIAL = new CustomToolMaterial("silver", 2, 460, 1.0F, 11.0F, 18);
     public static CustomToolMaterial COPPER_TOOL_MATERIAL = new CustomToolMaterial("copper", 2, 300, 0.0F, 0.7F, 10);
     public static CustomToolMaterial DRAGONBONE_TOOL_MATERIAL = new CustomToolMaterial("Dragonbone", 3, 1660, 4.0F, 10.0F, 22);
@@ -71,20 +71,20 @@ public class IafItemRegistry {
     public static final RegistryObject<Item> SILVER_NUGGET = registerItem("silver_nugget", ItemGeneric::new);
     public static final RegistryObject<Item> RAW_SILVER = registerItem("raw_silver", ItemGeneric::new);
     public static final RegistryObject<Item> COPPER_NUGGET = registerItem("copper_nugget", ItemGeneric::new);
-    public static final RegistryObject<Item> SILVER_HELMET = registerItem("armor_silver_metal_helmet", () -> new ItemSilverArmor(SILVER_ARMOR_MATERIAL, ArmorItem.Type.HELMET));
-    public static final RegistryObject<Item> SILVER_CHESTPLATE = registerItem("armor_silver_metal_chestplate", () -> new ItemSilverArmor(SILVER_ARMOR_MATERIAL, ArmorItem.Type.CHESTPLATE));
-    public static final RegistryObject<Item> SILVER_LEGGINGS = registerItem("armor_silver_metal_leggings", () -> new ItemSilverArmor(SILVER_ARMOR_MATERIAL, ArmorItem.Type.LEGGINGS));
-    public static final RegistryObject<Item> SILVER_BOOTS = registerItem("armor_silver_metal_boots", () -> new ItemSilverArmor(SILVER_ARMOR_MATERIAL, ArmorItem.Type.BOOTS));
+    public static final RegistryObject<Item> SILVER_HELMET = registerItem("armor_silver_metal_helmet", () -> new ItemSilverArmor(SILVER_ARMOR_MATERIAL, ArmorType.HELMET));
+    public static final RegistryObject<Item> SILVER_CHESTPLATE = registerItem("armor_silver_metal_chestplate", () -> new ItemSilverArmor(SILVER_ARMOR_MATERIAL, ArmorType.CHESTPLATE));
+    public static final RegistryObject<Item> SILVER_LEGGINGS = registerItem("armor_silver_metal_leggings", () -> new ItemSilverArmor(SILVER_ARMOR_MATERIAL, ArmorType.LEGGINGS));
+    public static final RegistryObject<Item> SILVER_BOOTS = registerItem("armor_silver_metal_boots", () -> new ItemSilverArmor(SILVER_ARMOR_MATERIAL, ArmorType.BOOTS));
     public static final RegistryObject<Item> SILVER_SWORD = registerItem("silver_sword", () -> new ItemModSword(SILVER_TOOL_MATERIAL));
     public static final RegistryObject<Item> SILVER_SHOVEL = registerItem("silver_shovel", () -> new ItemModShovel(SILVER_TOOL_MATERIAL));
     public static final RegistryObject<Item> SILVER_PICKAXE = registerItem("silver_pickaxe", () -> new ItemModPickaxe(SILVER_TOOL_MATERIAL));
     public static final RegistryObject<Item> SILVER_AXE = registerItem("silver_axe", () -> new ItemModAxe(SILVER_TOOL_MATERIAL));
     public static final RegistryObject<Item> SILVER_HOE = registerItem("silver_hoe", () -> new ItemModHoe(SILVER_TOOL_MATERIAL));
 
-    public static final RegistryObject<Item> COPPER_HELMET = registerItem("armor_copper_metal_helmet", () -> new ItemCopperArmor(COPPER_ARMOR_MATERIAL, ArmorItem.Type.HELMET));
-    public static final RegistryObject<Item> COPPER_CHESTPLATE = registerItem("armor_copper_metal_chestplate", () -> new ItemCopperArmor(COPPER_ARMOR_MATERIAL, ArmorItem.Type.CHESTPLATE));
-    public static final RegistryObject<Item> COPPER_LEGGINGS = registerItem("armor_copper_metal_leggings", () -> new ItemCopperArmor(COPPER_ARMOR_MATERIAL, ArmorItem.Type.LEGGINGS));
-    public static final RegistryObject<Item> COPPER_BOOTS = registerItem("armor_copper_metal_boots", () -> new ItemCopperArmor(COPPER_ARMOR_MATERIAL, ArmorItem.Type.BOOTS));
+    public static final RegistryObject<Item> COPPER_HELMET = registerItem("armor_copper_metal_helmet", () -> new ItemCopperArmor(COPPER_ARMOR_MATERIAL, ArmorType.HELMET));
+    public static final RegistryObject<Item> COPPER_CHESTPLATE = registerItem("armor_copper_metal_chestplate", () -> new ItemCopperArmor(COPPER_ARMOR_MATERIAL, ArmorType.CHESTPLATE));
+    public static final RegistryObject<Item> COPPER_LEGGINGS = registerItem("armor_copper_metal_leggings", () -> new ItemCopperArmor(COPPER_ARMOR_MATERIAL, ArmorType.LEGGINGS));
+    public static final RegistryObject<Item> COPPER_BOOTS = registerItem("armor_copper_metal_boots", () -> new ItemCopperArmor(COPPER_ARMOR_MATERIAL, ArmorType.BOOTS));
     public static final RegistryObject<Item> COPPER_SWORD = registerItem("copper_sword", () -> new ItemModSword(COPPER_TOOL_MATERIAL));
     public static final RegistryObject<Item> COPPER_SHOVEL = registerItem("copper_shovel", () -> new ItemModShovel(COPPER_TOOL_MATERIAL));
     public static final RegistryObject<Item> COPPER_PICKAXE = registerItem("copper_pickaxe", () -> new ItemModPickaxe(COPPER_TOOL_MATERIAL));
@@ -199,31 +199,31 @@ public class IafItemRegistry {
     public static final RegistryObject<Item> PIXIE_WAND = registerItem("pixie_wand", () -> new ItemPixieWand());
     public static final RegistryObject<Item> AMBROSIA = registerItem("ambrosia", () -> new ItemAmbrosia());
     public static final RegistryObject<Item> CYCLOPS_EYE = registerItem("cyclops_eye", () -> new ItemCyclopsEye());
-    public static final RegistryObject<Item> SHEEP_HELMET = registerItem("sheep_helmet", () -> new ItemModArmor(SHEEP_ARMOR_MATERIAL, ArmorItem.Type.HELMET));
-    public static final RegistryObject<Item> SHEEP_CHESTPLATE = registerItem("sheep_chestplate", () -> new ItemModArmor(SHEEP_ARMOR_MATERIAL, ArmorItem.Type.CHESTPLATE));
-    public static final RegistryObject<Item> SHEEP_LEGGINGS = registerItem("sheep_leggings", () -> new ItemModArmor(SHEEP_ARMOR_MATERIAL, ArmorItem.Type.LEGGINGS));
-    public static final RegistryObject<Item> SHEEP_BOOTS = registerItem("sheep_boots", () -> new ItemModArmor(SHEEP_ARMOR_MATERIAL, ArmorItem.Type.BOOTS));
+    public static final RegistryObject<Item> SHEEP_HELMET = registerItem("sheep_helmet", () -> new ItemModArmor(SHEEP_ARMOR_MATERIAL, ArmorType.HELMET));
+    public static final RegistryObject<Item> SHEEP_CHESTPLATE = registerItem("sheep_chestplate", () -> new ItemModArmor(SHEEP_ARMOR_MATERIAL, ArmorType.CHESTPLATE));
+    public static final RegistryObject<Item> SHEEP_LEGGINGS = registerItem("sheep_leggings", () -> new ItemModArmor(SHEEP_ARMOR_MATERIAL, ArmorType.LEGGINGS));
+    public static final RegistryObject<Item> SHEEP_BOOTS = registerItem("sheep_boots", () -> new ItemModArmor(SHEEP_ARMOR_MATERIAL, ArmorType.BOOTS));
     public static final RegistryObject<Item> SHINY_SCALES = registerItem("shiny_scales", ItemGeneric::new);
     public static final RegistryObject<Item> SIREN_TEAR = registerItem("siren_tear", () -> new ItemGeneric(1));
     public static final RegistryObject<Item> SIREN_FLUTE = registerItem("siren_flute", () -> new ItemSirenFlute());
     public static final RegistryObject<Item> HIPPOCAMPUS_FIN = registerItem("hippocampus_fin", () -> new ItemGeneric(1));
     public static final RegistryObject<Item> HIPPOCAMPUS_SLAPPER = registerItem("hippocampus_slapper", () -> new ItemHippocampusSlapper());
-    public static final RegistryObject<Item> EARPLUGS = registerItem("earplugs", () -> new ItemModArmor(EARPLUGS_ARMOR_MATERIAL, ArmorItem.Type.HELMET));
+    public static final RegistryObject<Item> EARPLUGS = registerItem("earplugs", () -> new ItemModArmor(EARPLUGS_ARMOR_MATERIAL, ArmorType.HELMET));
     public static final RegistryObject<Item> DEATH_WORM_CHITIN_YELLOW = registerItem("deathworm_chitin_yellow", ItemGeneric::new);
     public static final RegistryObject<Item> DEATH_WORM_CHITIN_WHITE = registerItem("deathworm_chitin_white", ItemGeneric::new);
     public static final RegistryObject<Item> DEATH_WORM_CHITIN_RED = registerItem("deathworm_chitin_red", ItemGeneric::new);
-    public static final RegistryObject<Item> DEATHWORM_YELLOW_HELMET = registerItem("deathworm_yellow_helmet", () -> new ItemDeathwormArmor(DEATHWORM_0_ARMOR_MATERIAL, ArmorItem.Type.HELMET));
-    public static final RegistryObject<Item> DEATHWORM_YELLOW_CHESTPLATE = registerItem("deathworm_yellow_chestplate", () -> new ItemDeathwormArmor(DEATHWORM_0_ARMOR_MATERIAL, ArmorItem.Type.CHESTPLATE));
-    public static final RegistryObject<Item> DEATHWORM_YELLOW_LEGGINGS = registerItem("deathworm_yellow_leggings", () -> new ItemDeathwormArmor(DEATHWORM_0_ARMOR_MATERIAL, ArmorItem.Type.LEGGINGS));
-    public static final RegistryObject<Item> DEATHWORM_YELLOW_BOOTS = registerItem("deathworm_yellow_boots", () -> new ItemDeathwormArmor(DEATHWORM_0_ARMOR_MATERIAL, ArmorItem.Type.BOOTS));
-    public static final RegistryObject<Item> DEATHWORM_WHITE_HELMET = registerItem("deathworm_white_helmet", () -> new ItemDeathwormArmor(DEATHWORM_1_ARMOR_MATERIAL, ArmorItem.Type.HELMET));
-    public static final RegistryObject<Item> DEATHWORM_WHITE_CHESTPLATE = registerItem("deathworm_white_chestplate", () -> new ItemDeathwormArmor(DEATHWORM_1_ARMOR_MATERIAL, ArmorItem.Type.CHESTPLATE));
-    public static final RegistryObject<Item> DEATHWORM_WHITE_LEGGINGS = registerItem("deathworm_white_leggings", () -> new ItemDeathwormArmor(DEATHWORM_1_ARMOR_MATERIAL, ArmorItem.Type.LEGGINGS));
-    public static final RegistryObject<Item> DEATHWORM_WHITE_BOOTS = registerItem("deathworm_white_boots", () -> new ItemDeathwormArmor(DEATHWORM_1_ARMOR_MATERIAL, ArmorItem.Type.BOOTS));
-    public static final RegistryObject<Item> DEATHWORM_RED_HELMET = registerItem("deathworm_red_helmet", () -> new ItemDeathwormArmor(DEATHWORM_2_ARMOR_MATERIAL, ArmorItem.Type.HELMET));
-    public static final RegistryObject<Item> DEATHWORM_RED_CHESTPLATE = registerItem("deathworm_red_chestplate", () -> new ItemDeathwormArmor(DEATHWORM_2_ARMOR_MATERIAL, ArmorItem.Type.CHESTPLATE));
-    public static final RegistryObject<Item> DEATHWORM_RED_LEGGINGS = registerItem("deathworm_red_leggings", () -> new ItemDeathwormArmor(DEATHWORM_2_ARMOR_MATERIAL, ArmorItem.Type.LEGGINGS));
-    public static final RegistryObject<Item> DEATHWORM_RED_BOOTS = registerItem("deathworm_red_boots", () -> new ItemDeathwormArmor(DEATHWORM_2_ARMOR_MATERIAL, ArmorItem.Type.BOOTS));
+    public static final RegistryObject<Item> DEATHWORM_YELLOW_HELMET = registerItem("deathworm_yellow_helmet", () -> new ItemDeathwormArmor(DEATHWORM_0_ARMOR_MATERIAL, ArmorType.HELMET));
+    public static final RegistryObject<Item> DEATHWORM_YELLOW_CHESTPLATE = registerItem("deathworm_yellow_chestplate", () -> new ItemDeathwormArmor(DEATHWORM_0_ARMOR_MATERIAL, ArmorType.CHESTPLATE));
+    public static final RegistryObject<Item> DEATHWORM_YELLOW_LEGGINGS = registerItem("deathworm_yellow_leggings", () -> new ItemDeathwormArmor(DEATHWORM_0_ARMOR_MATERIAL, ArmorType.LEGGINGS));
+    public static final RegistryObject<Item> DEATHWORM_YELLOW_BOOTS = registerItem("deathworm_yellow_boots", () -> new ItemDeathwormArmor(DEATHWORM_0_ARMOR_MATERIAL, ArmorType.BOOTS));
+    public static final RegistryObject<Item> DEATHWORM_WHITE_HELMET = registerItem("deathworm_white_helmet", () -> new ItemDeathwormArmor(DEATHWORM_1_ARMOR_MATERIAL, ArmorType.HELMET));
+    public static final RegistryObject<Item> DEATHWORM_WHITE_CHESTPLATE = registerItem("deathworm_white_chestplate", () -> new ItemDeathwormArmor(DEATHWORM_1_ARMOR_MATERIAL, ArmorType.CHESTPLATE));
+    public static final RegistryObject<Item> DEATHWORM_WHITE_LEGGINGS = registerItem("deathworm_white_leggings", () -> new ItemDeathwormArmor(DEATHWORM_1_ARMOR_MATERIAL, ArmorType.LEGGINGS));
+    public static final RegistryObject<Item> DEATHWORM_WHITE_BOOTS = registerItem("deathworm_white_boots", () -> new ItemDeathwormArmor(DEATHWORM_1_ARMOR_MATERIAL, ArmorType.BOOTS));
+    public static final RegistryObject<Item> DEATHWORM_RED_HELMET = registerItem("deathworm_red_helmet", () -> new ItemDeathwormArmor(DEATHWORM_2_ARMOR_MATERIAL, ArmorType.HELMET));
+    public static final RegistryObject<Item> DEATHWORM_RED_CHESTPLATE = registerItem("deathworm_red_chestplate", () -> new ItemDeathwormArmor(DEATHWORM_2_ARMOR_MATERIAL, ArmorType.CHESTPLATE));
+    public static final RegistryObject<Item> DEATHWORM_RED_LEGGINGS = registerItem("deathworm_red_leggings", () -> new ItemDeathwormArmor(DEATHWORM_2_ARMOR_MATERIAL, ArmorType.LEGGINGS));
+    public static final RegistryObject<Item> DEATHWORM_RED_BOOTS = registerItem("deathworm_red_boots", () -> new ItemDeathwormArmor(DEATHWORM_2_ARMOR_MATERIAL, ArmorType.BOOTS));
     public static final RegistryObject<Item> DEATHWORM_EGG = registerItem("deathworm_egg", () -> new ItemDeathwormEgg(false));
     public static final RegistryObject<Item> DEATHWORM_EGG_GIGANTIC = registerItem("deathworm_egg_giant", () -> new ItemDeathwormEgg(true));
     public static final RegistryObject<Item> DEATHWORM_TOUNGE = registerItem("deathworm_tounge", () -> new ItemGeneric(1));
@@ -259,14 +259,14 @@ public class IafItemRegistry {
     public static final RegistryObject<Item> MYRMEX_JUNGLE_HOE = registerItem("myrmex_jungle_hoe", () -> new ItemModHoe(MYRMEX_CHITIN_TOOL_MATERIAL));
     public static final RegistryObject<Item> MYRMEX_DESERT_STAFF = registerItem("myrmex_desert_staff", () -> new ItemMyrmexStaff(false));
     public static final RegistryObject<Item> MYRMEX_JUNGLE_STAFF = registerItem("myrmex_jungle_staff", () -> new ItemMyrmexStaff(true));
-    public static final RegistryObject<Item> MYRMEX_DESERT_HELMET = registerItem("myrmex_desert_helmet", () -> new ItemModArmor(MYRMEX_DESERT_ARMOR_MATERIAL, ArmorItem.Type.HELMET));
-    public static final RegistryObject<Item> MYRMEX_DESERT_CHESTPLATE = registerItem("myrmex_desert_chestplate", () -> new ItemModArmor(MYRMEX_DESERT_ARMOR_MATERIAL, ArmorItem.Type.CHESTPLATE));
-    public static final RegistryObject<Item> MYRMEX_DESERT_LEGGINGS = registerItem("myrmex_desert_leggings", () -> new ItemModArmor(MYRMEX_DESERT_ARMOR_MATERIAL, ArmorItem.Type.LEGGINGS));
-    public static final RegistryObject<Item> MYRMEX_DESERT_BOOTS = registerItem("myrmex_desert_boots", () -> new ItemModArmor(MYRMEX_DESERT_ARMOR_MATERIAL, ArmorItem.Type.BOOTS));
-    public static final RegistryObject<Item> MYRMEX_JUNGLE_HELMET = registerItem("myrmex_jungle_helmet", () -> new ItemModArmor(MYRMEX_JUNGLE_ARMOR_MATERIAL, ArmorItem.Type.HELMET));
-    public static final RegistryObject<Item> MYRMEX_JUNGLE_CHESTPLATE = registerItem("myrmex_jungle_chestplate", () -> new ItemModArmor(MYRMEX_JUNGLE_ARMOR_MATERIAL, ArmorItem.Type.CHESTPLATE));
-    public static final RegistryObject<Item> MYRMEX_JUNGLE_LEGGINGS = registerItem("myrmex_jungle_leggings", () -> new ItemModArmor(MYRMEX_JUNGLE_ARMOR_MATERIAL, ArmorItem.Type.LEGGINGS));
-    public static final RegistryObject<Item> MYRMEX_JUNGLE_BOOTS = registerItem("myrmex_jungle_boots", () -> new ItemModArmor(MYRMEX_JUNGLE_ARMOR_MATERIAL, ArmorItem.Type.BOOTS));
+    public static final RegistryObject<Item> MYRMEX_DESERT_HELMET = registerItem("myrmex_desert_helmet", () -> new ItemModArmor(MYRMEX_DESERT_ARMOR_MATERIAL, ArmorType.HELMET));
+    public static final RegistryObject<Item> MYRMEX_DESERT_CHESTPLATE = registerItem("myrmex_desert_chestplate", () -> new ItemModArmor(MYRMEX_DESERT_ARMOR_MATERIAL, ArmorType.CHESTPLATE));
+    public static final RegistryObject<Item> MYRMEX_DESERT_LEGGINGS = registerItem("myrmex_desert_leggings", () -> new ItemModArmor(MYRMEX_DESERT_ARMOR_MATERIAL, ArmorType.LEGGINGS));
+    public static final RegistryObject<Item> MYRMEX_DESERT_BOOTS = registerItem("myrmex_desert_boots", () -> new ItemModArmor(MYRMEX_DESERT_ARMOR_MATERIAL, ArmorType.BOOTS));
+    public static final RegistryObject<Item> MYRMEX_JUNGLE_HELMET = registerItem("myrmex_jungle_helmet", () -> new ItemModArmor(MYRMEX_JUNGLE_ARMOR_MATERIAL, ArmorType.HELMET));
+    public static final RegistryObject<Item> MYRMEX_JUNGLE_CHESTPLATE = registerItem("myrmex_jungle_chestplate", () -> new ItemModArmor(MYRMEX_JUNGLE_ARMOR_MATERIAL, ArmorType.CHESTPLATE));
+    public static final RegistryObject<Item> MYRMEX_JUNGLE_LEGGINGS = registerItem("myrmex_jungle_leggings", () -> new ItemModArmor(MYRMEX_JUNGLE_ARMOR_MATERIAL, ArmorType.LEGGINGS));
+    public static final RegistryObject<Item> MYRMEX_JUNGLE_BOOTS = registerItem("myrmex_jungle_boots", () -> new ItemModArmor(MYRMEX_JUNGLE_ARMOR_MATERIAL, ArmorType.BOOTS));
     public static final RegistryObject<Item> MYRMEX_DESERT_SWARM = registerItem("myrmex_desert_swarm", () -> new ItemMyrmexSwarm(false));
     public static final RegistryObject<Item> MYRMEX_JUNGLE_SWARM = registerItem("myrmex_jungle_swarm", () -> new ItemMyrmexSwarm(true));
     public static final RegistryObject<Item> AMPHITHERE_FEATHER = registerItem("amphithere_feather", ItemGeneric::new);
@@ -284,20 +284,20 @@ public class IafItemRegistry {
     public static final RegistryObject<Item> DRAGONSTEEL_FIRE_AXE = registerItem("dragonsteel_fire_axe", () -> new ItemModAxe(DRAGONSTEEL_TIER_FIRE));
     public static final RegistryObject<Item> DRAGONSTEEL_FIRE_SHOVEL = registerItem("dragonsteel_fire_shovel", () -> new ItemModShovel(DRAGONSTEEL_TIER_FIRE));
     public static final RegistryObject<Item> DRAGONSTEEL_FIRE_HOE = registerItem("dragonsteel_fire_hoe", () -> new ItemModHoe(DRAGONSTEEL_TIER_FIRE));
-    public static final RegistryObject<Item> DRAGONSTEEL_FIRE_HELMET = registerItem("dragonsteel_fire_helmet", () -> new ItemDragonsteelArmor(DRAGONSTEEL_FIRE_ARMOR_MATERIAL, 0, ArmorItem.Type.HELMET));
-    public static final RegistryObject<Item> DRAGONSTEEL_FIRE_CHESTPLATE = registerItem("dragonsteel_fire_chestplate", () -> new ItemDragonsteelArmor(DRAGONSTEEL_FIRE_ARMOR_MATERIAL, 1, ArmorItem.Type.CHESTPLATE));
-    public static final RegistryObject<Item> DRAGONSTEEL_FIRE_LEGGINGS = registerItem("dragonsteel_fire_leggings", () -> new ItemDragonsteelArmor(DRAGONSTEEL_FIRE_ARMOR_MATERIAL, 2, ArmorItem.Type.LEGGINGS));
-    public static final RegistryObject<Item> DRAGONSTEEL_FIRE_BOOTS = registerItem("dragonsteel_fire_boots", () -> new ItemDragonsteelArmor(DRAGONSTEEL_FIRE_ARMOR_MATERIAL, 3, ArmorItem.Type.BOOTS));
+    public static final RegistryObject<Item> DRAGONSTEEL_FIRE_HELMET = registerItem("dragonsteel_fire_helmet", () -> new ItemDragonsteelArmor(DRAGONSTEEL_FIRE_ARMOR_MATERIAL, 0, ArmorType.HELMET));
+    public static final RegistryObject<Item> DRAGONSTEEL_FIRE_CHESTPLATE = registerItem("dragonsteel_fire_chestplate", () -> new ItemDragonsteelArmor(DRAGONSTEEL_FIRE_ARMOR_MATERIAL, 1, ArmorType.CHESTPLATE));
+    public static final RegistryObject<Item> DRAGONSTEEL_FIRE_LEGGINGS = registerItem("dragonsteel_fire_leggings", () -> new ItemDragonsteelArmor(DRAGONSTEEL_FIRE_ARMOR_MATERIAL, 2, ArmorType.LEGGINGS));
+    public static final RegistryObject<Item> DRAGONSTEEL_FIRE_BOOTS = registerItem("dragonsteel_fire_boots", () -> new ItemDragonsteelArmor(DRAGONSTEEL_FIRE_ARMOR_MATERIAL, 3, ArmorType.BOOTS));
     public static final RegistryObject<Item> DRAGONSTEEL_ICE_INGOT = registerItem("dragonsteel_ice_ingot", ItemGeneric::new);
     public static final RegistryObject<Item> DRAGONSTEEL_ICE_SWORD = registerItem("dragonsteel_ice_sword", () -> new ItemModSword(DRAGONSTEEL_TIER_ICE));
     public static final RegistryObject<Item> DRAGONSTEEL_ICE_PICKAXE = registerItem("dragonsteel_ice_pickaxe", () -> new ItemModPickaxe(DRAGONSTEEL_TIER_ICE));
     public static final RegistryObject<Item> DRAGONSTEEL_ICE_AXE = registerItem("dragonsteel_ice_axe", () -> new ItemModAxe(DRAGONSTEEL_TIER_ICE));
     public static final RegistryObject<Item> DRAGONSTEEL_ICE_SHOVEL = registerItem("dragonsteel_ice_shovel", () -> new ItemModShovel(DRAGONSTEEL_TIER_ICE));
     public static final RegistryObject<Item> DRAGONSTEEL_ICE_HOE = registerItem("dragonsteel_ice_hoe", () -> new ItemModHoe(DRAGONSTEEL_TIER_ICE));
-    public static final RegistryObject<Item> DRAGONSTEEL_ICE_HELMET = registerItem("dragonsteel_ice_helmet", () -> new ItemDragonsteelArmor(DRAGONSTEEL_ICE_ARMOR_MATERIAL, 0, ArmorItem.Type.HELMET));
-    public static final RegistryObject<Item> DRAGONSTEEL_ICE_CHESTPLATE = registerItem("dragonsteel_ice_chestplate", () -> new ItemDragonsteelArmor(DRAGONSTEEL_ICE_ARMOR_MATERIAL, 1, ArmorItem.Type.CHESTPLATE));
-    public static final RegistryObject<Item> DRAGONSTEEL_ICE_LEGGINGS = registerItem("dragonsteel_ice_leggings", () -> new ItemDragonsteelArmor(DRAGONSTEEL_ICE_ARMOR_MATERIAL, 2, ArmorItem.Type.LEGGINGS));
-    public static final RegistryObject<Item> DRAGONSTEEL_ICE_BOOTS = registerItem("dragonsteel_ice_boots", () -> new ItemDragonsteelArmor(DRAGONSTEEL_ICE_ARMOR_MATERIAL, 3, ArmorItem.Type.BOOTS));
+    public static final RegistryObject<Item> DRAGONSTEEL_ICE_HELMET = registerItem("dragonsteel_ice_helmet", () -> new ItemDragonsteelArmor(DRAGONSTEEL_ICE_ARMOR_MATERIAL, 0, ArmorType.HELMET));
+    public static final RegistryObject<Item> DRAGONSTEEL_ICE_CHESTPLATE = registerItem("dragonsteel_ice_chestplate", () -> new ItemDragonsteelArmor(DRAGONSTEEL_ICE_ARMOR_MATERIAL, 1, ArmorType.CHESTPLATE));
+    public static final RegistryObject<Item> DRAGONSTEEL_ICE_LEGGINGS = registerItem("dragonsteel_ice_leggings", () -> new ItemDragonsteelArmor(DRAGONSTEEL_ICE_ARMOR_MATERIAL, 2, ArmorType.LEGGINGS));
+    public static final RegistryObject<Item> DRAGONSTEEL_ICE_BOOTS = registerItem("dragonsteel_ice_boots", () -> new ItemDragonsteelArmor(DRAGONSTEEL_ICE_ARMOR_MATERIAL, 3, ArmorType.BOOTS));
 
     public static final RegistryObject<Item> DRAGONSTEEL_LIGHTNING_INGOT = registerItem("dragonsteel_lightning_ingot", ItemGeneric::new);
     public static final RegistryObject<Item> DRAGONSTEEL_LIGHTNING_SWORD = registerItem("dragonsteel_lightning_sword", () -> new ItemModSword(DRAGONSTEEL_TIER_LIGHTNING));
@@ -305,10 +305,10 @@ public class IafItemRegistry {
     public static final RegistryObject<Item> DRAGONSTEEL_LIGHTNING_AXE = registerItem("dragonsteel_lightning_axe", () -> new ItemModAxe(DRAGONSTEEL_TIER_LIGHTNING));
     public static final RegistryObject<Item> DRAGONSTEEL_LIGHTNING_SHOVEL = registerItem("dragonsteel_lightning_shovel", () -> new ItemModShovel(DRAGONSTEEL_TIER_LIGHTNING));
     public static final RegistryObject<Item> DRAGONSTEEL_LIGHTNING_HOE = registerItem("dragonsteel_lightning_hoe", () -> new ItemModHoe(DRAGONSTEEL_TIER_LIGHTNING));
-    public static final RegistryObject<Item> DRAGONSTEEL_LIGHTNING_HELMET = registerItem("dragonsteel_lightning_helmet", () -> new ItemDragonsteelArmor(DRAGONSTEEL_LIGHTNING_ARMOR_MATERIAL, 0, ArmorItem.Type.HELMET));
-    public static final RegistryObject<Item> DRAGONSTEEL_LIGHTNING_CHESTPLATE = registerItem("dragonsteel_lightning_chestplate", () -> new ItemDragonsteelArmor(DRAGONSTEEL_LIGHTNING_ARMOR_MATERIAL, 1, ArmorItem.Type.CHESTPLATE));
-    public static final RegistryObject<Item> DRAGONSTEEL_LIGHTNING_LEGGINGS = registerItem("dragonsteel_lightning_leggings", () -> new ItemDragonsteelArmor(DRAGONSTEEL_LIGHTNING_ARMOR_MATERIAL, 2, ArmorItem.Type.LEGGINGS));
-    public static final RegistryObject<Item> DRAGONSTEEL_LIGHTNING_BOOTS = registerItem("dragonsteel_lightning_boots", () -> new ItemDragonsteelArmor(DRAGONSTEEL_LIGHTNING_ARMOR_MATERIAL, 3, ArmorItem.Type.BOOTS));
+    public static final RegistryObject<Item> DRAGONSTEEL_LIGHTNING_HELMET = registerItem("dragonsteel_lightning_helmet", () -> new ItemDragonsteelArmor(DRAGONSTEEL_LIGHTNING_ARMOR_MATERIAL, 0, ArmorType.HELMET));
+    public static final RegistryObject<Item> DRAGONSTEEL_LIGHTNING_CHESTPLATE = registerItem("dragonsteel_lightning_chestplate", () -> new ItemDragonsteelArmor(DRAGONSTEEL_LIGHTNING_ARMOR_MATERIAL, 1, ArmorType.CHESTPLATE));
+    public static final RegistryObject<Item> DRAGONSTEEL_LIGHTNING_LEGGINGS = registerItem("dragonsteel_lightning_leggings", () -> new ItemDragonsteelArmor(DRAGONSTEEL_LIGHTNING_ARMOR_MATERIAL, 2, ArmorType.LEGGINGS));
+    public static final RegistryObject<Item> DRAGONSTEEL_LIGHTNING_BOOTS = registerItem("dragonsteel_lightning_boots", () -> new ItemDragonsteelArmor(DRAGONSTEEL_LIGHTNING_ARMOR_MATERIAL, 3, ArmorType.BOOTS));
 
 
     public static final RegistryObject<Item> WEEZER_BLUE_ALBUM = registerItem("weezer_blue_album", () -> new ItemGeneric(1, true));
@@ -328,31 +328,32 @@ public class IafItemRegistry {
     public static final RegistryObject<Item> GHOST_INGOT = registerItem("ghost_ingot", () -> new ItemGeneric(1));
     public static final RegistryObject<Item> GHOST_SWORD = registerItem("ghost_sword", () -> new ItemGhostSword());
 
-    public static final RegistryObject<BannerPatternItem> PATTERN_FIRE = registerItem("banner_pattern_fire", () -> new BannerPatternItem(BannerPatternTagGenerator.FIRE_BANNER_PATTERN, unstackable()));
-    public static final RegistryObject<BannerPatternItem> PATTERN_ICE = registerItem("banner_pattern_ice", () -> new BannerPatternItem(BannerPatternTagGenerator.ICE_BANNER_PATTERN, unstackable()));
-    public static final RegistryObject<BannerPatternItem> PATTERN_LIGHTNING = registerItem("banner_pattern_lightning", () -> new BannerPatternItem(BannerPatternTagGenerator.LIGHTNING_BANNER_PATTERN, unstackable()));
-    public static final RegistryObject<BannerPatternItem> PATTERN_FIRE_HEAD = registerItem("banner_pattern_fire_head", () -> new BannerPatternItem(BannerPatternTagGenerator.FIRE_HEAD_BANNER_PATTERN, unstackable()));
-    public static final RegistryObject<BannerPatternItem> PATTERN_ICE_HEAD = registerItem("banner_pattern_ice_head", () -> new BannerPatternItem(BannerPatternTagGenerator.ICE_HEAD_BANNER_PATTERN , unstackable()));
-    public static final RegistryObject<BannerPatternItem> PATTERN_LIGHTNING_HEAD = registerItem("banner_pattern_lightning_head", () -> new BannerPatternItem(BannerPatternTagGenerator.LIGHTNING_HEAD_BANNER_PATTERN, unstackable()));
-    public static final RegistryObject<BannerPatternItem> PATTERN_AMPHITHERE = registerItem("banner_pattern_amphithere", () -> new BannerPatternItem(BannerPatternTagGenerator.AMPHITHERE_BANNER_PATTERN, unstackable()));
-    public static final RegistryObject<BannerPatternItem> PATTERN_BIRD = registerItem("banner_pattern_bird", () -> new BannerPatternItem(BannerPatternTagGenerator.BIRD_BANNER_PATTERN, unstackable()));
-    public static final RegistryObject<BannerPatternItem> PATTERN_EYE = registerItem("banner_pattern_eye", () -> new BannerPatternItem(BannerPatternTagGenerator.EYE_BANNER_PATTERN, unstackable()));
-    public static final RegistryObject<BannerPatternItem> PATTERN_FAE = registerItem("banner_pattern_fae", () -> new BannerPatternItem(BannerPatternTagGenerator.FAE_BANNER_PATTERN, unstackable()));
-    public static final RegistryObject<BannerPatternItem> PATTERN_FEATHER = registerItem("banner_pattern_feather", () -> new BannerPatternItem(BannerPatternTagGenerator.FEATHER_BANNER_PATTERN, unstackable()));
-    public static final RegistryObject<BannerPatternItem> PATTERN_GORGON = registerItem("banner_pattern_gorgon", () -> new BannerPatternItem(BannerPatternTagGenerator.GORGON_BANNER_PATTERN, unstackable()));
-    public static final RegistryObject<BannerPatternItem> PATTERN_HIPPOCAMPUS = registerItem("banner_pattern_hippocampus", () -> new BannerPatternItem(BannerPatternTagGenerator.HIPPOCAMPUS_BANNER_PATTERN, unstackable()));
-    public static final RegistryObject<BannerPatternItem> PATTERN_HIPPOGRYPH_HEAD = registerItem("banner_pattern_hippogryph_head", () -> new BannerPatternItem(BannerPatternTagGenerator.HIPPOGRYPH_HEAD_BANNER_PATTERN, unstackable()));
-    public static final RegistryObject<BannerPatternItem> PATTERN_MERMAID = registerItem("banner_pattern_mermaid", () -> new BannerPatternItem(BannerPatternTagGenerator.MERMAID_BANNER_PATTERN, unstackable()));
-    public static final RegistryObject<BannerPatternItem> PATTERN_SEA_SERPENT = registerItem("banner_pattern_sea_serpent", () -> new BannerPatternItem(BannerPatternTagGenerator.SEA_SERPENT_BANNER_PATTERN, unstackable()));
-    public static final RegistryObject<BannerPatternItem> PATTERN_TROLL = registerItem("banner_pattern_troll", () -> new BannerPatternItem(BannerPatternTagGenerator.TROLL_BANNER_PATTERN, unstackable()));
-    public static final RegistryObject<BannerPatternItem> PATTERN_WEEZER = registerItem("banner_pattern_weezer", () -> new BannerPatternItem(BannerPatternTagGenerator.WEEZER_BANNER_PATTERN, unstackable()));
-    public static final RegistryObject<BannerPatternItem> PATTERN_DREAD = registerItem("banner_pattern_dread", () -> new BannerPatternItem(BannerPatternTagGenerator.DREAD_BANNER_PATTERN, unstackable()));
+    public static final RegistryObject<ItemBannerPattern> PATTERN_FIRE = registerItem("banner_pattern_fire", () -> new ItemBannerPattern(BannerPatternTagGenerator.FIRE_BANNER_PATTERN, unstackable()));
+    public static final RegistryObject<ItemBannerPattern> PATTERN_ICE = registerItem("banner_pattern_ice", () -> new ItemBannerPattern(BannerPatternTagGenerator.ICE_BANNER_PATTERN, unstackable()));
+    public static final RegistryObject<ItemBannerPattern> PATTERN_LIGHTNING = registerItem("banner_pattern_lightning", () -> new ItemBannerPattern(BannerPatternTagGenerator.LIGHTNING_BANNER_PATTERN, unstackable()));
+    public static final RegistryObject<ItemBannerPattern> PATTERN_FIRE_HEAD = registerItem("banner_pattern_fire_head", () -> new ItemBannerPattern(BannerPatternTagGenerator.FIRE_HEAD_BANNER_PATTERN, unstackable()));
+    public static final RegistryObject<ItemBannerPattern> PATTERN_ICE_HEAD = registerItem("banner_pattern_ice_head", () -> new ItemBannerPattern(BannerPatternTagGenerator.ICE_HEAD_BANNER_PATTERN , unstackable()));
+    public static final RegistryObject<ItemBannerPattern> PATTERN_LIGHTNING_HEAD = registerItem("banner_pattern_lightning_head", () -> new ItemBannerPattern(BannerPatternTagGenerator.LIGHTNING_HEAD_BANNER_PATTERN, unstackable()));
+    public static final RegistryObject<ItemBannerPattern> PATTERN_AMPHITHERE = registerItem("banner_pattern_amphithere", () -> new ItemBannerPattern(BannerPatternTagGenerator.AMPHITHERE_BANNER_PATTERN, unstackable()));
+    public static final RegistryObject<ItemBannerPattern> PATTERN_BIRD = registerItem("banner_pattern_bird", () -> new ItemBannerPattern(BannerPatternTagGenerator.BIRD_BANNER_PATTERN, unstackable()));
+    public static final RegistryObject<ItemBannerPattern> PATTERN_EYE = registerItem("banner_pattern_eye", () -> new ItemBannerPattern(BannerPatternTagGenerator.EYE_BANNER_PATTERN, unstackable()));
+    public static final RegistryObject<ItemBannerPattern> PATTERN_FAE = registerItem("banner_pattern_fae", () -> new ItemBannerPattern(BannerPatternTagGenerator.FAE_BANNER_PATTERN, unstackable()));
+    public static final RegistryObject<ItemBannerPattern> PATTERN_FEATHER = registerItem("banner_pattern_feather", () -> new ItemBannerPattern(BannerPatternTagGenerator.FEATHER_BANNER_PATTERN, unstackable()));
+    public static final RegistryObject<ItemBannerPattern> PATTERN_GORGON = registerItem("banner_pattern_gorgon", () -> new ItemBannerPattern(BannerPatternTagGenerator.GORGON_BANNER_PATTERN, unstackable()));
+    public static final RegistryObject<ItemBannerPattern> PATTERN_HIPPOCAMPUS = registerItem("banner_pattern_hippocampus", () -> new ItemBannerPattern(BannerPatternTagGenerator.HIPPOCAMPUS_BANNER_PATTERN, unstackable()));
+    public static final RegistryObject<ItemBannerPattern> PATTERN_HIPPOGRYPH_HEAD = registerItem("banner_pattern_hippogryph_head", () -> new ItemBannerPattern(BannerPatternTagGenerator.HIPPOGRYPH_HEAD_BANNER_PATTERN, unstackable()));
+    public static final RegistryObject<ItemBannerPattern> PATTERN_MERMAID = registerItem("banner_pattern_mermaid", () -> new ItemBannerPattern(BannerPatternTagGenerator.MERMAID_BANNER_PATTERN, unstackable()));
+    public static final RegistryObject<ItemBannerPattern> PATTERN_SEA_SERPENT = registerItem("banner_pattern_sea_serpent", () -> new ItemBannerPattern(BannerPatternTagGenerator.SEA_SERPENT_BANNER_PATTERN, unstackable()));
+    public static final RegistryObject<ItemBannerPattern> PATTERN_TROLL = registerItem("banner_pattern_troll", () -> new ItemBannerPattern(BannerPatternTagGenerator.TROLL_BANNER_PATTERN, unstackable()));
+    public static final RegistryObject<ItemBannerPattern> PATTERN_WEEZER = registerItem("banner_pattern_weezer", () -> new ItemBannerPattern(BannerPatternTagGenerator.WEEZER_BANNER_PATTERN, unstackable()));
+    public static final RegistryObject<ItemBannerPattern> PATTERN_DREAD = registerItem("banner_pattern_dread", () -> new ItemBannerPattern(BannerPatternTagGenerator.DREAD_BANNER_PATTERN, unstackable()));
 
     static {
         EnumDragonArmor.initArmors();
         EnumSeaSerpent.initArmors();
         EnumSkullType.initItems();
         EnumTroll.initArmors();
+        registerItems();
     }
 
     public static Item.Properties defaultBuilder() {
@@ -363,39 +364,48 @@ public class IafItemRegistry {
         return defaultBuilder().stacksTo(1);
     }
 
-    @SubscribeEvent(priority = EventPriority.HIGH)
-    public static void registerItems(NewRegistryEvent event) {
+    // Port: was a NewRegistryEvent listener; called from the static initializer so the eggs are added before ITEMS.register()
+    public static void registerItems() {
         //spawn Eggs
         //@formatter:off
-        registerItem("spawn_egg_fire_dragon", () -> new ForgeSpawnEggItem(IafEntityRegistry.FIRE_DRAGON, 0X340000, 0XA52929, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
-        registerItem("spawn_egg_ice_dragon", () -> new ForgeSpawnEggItem(IafEntityRegistry.ICE_DRAGON, 0XB5DDFB, 0X7EBAF0, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
-        registerItem("spawn_egg_lightning_dragon", () -> new ForgeSpawnEggItem(IafEntityRegistry.LIGHTNING_DRAGON, 0X422367, 0X725691, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
-        registerItem("spawn_egg_hippogryph", () -> new ForgeSpawnEggItem(IafEntityRegistry.HIPPOGRYPH, 0XD8D8D8, 0XD1B55D, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
-        registerItem("spawn_egg_gorgon", () -> new ForgeSpawnEggItem(IafEntityRegistry.GORGON, 0XD0D99F, 0X684530, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
-        registerItem("spawn_egg_pixie", () -> new ForgeSpawnEggItem(IafEntityRegistry.PIXIE, 0XFF7F89, 0XE2CCE2, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
-        registerItem("spawn_egg_cyclops", () -> new ForgeSpawnEggItem(IafEntityRegistry.CYCLOPS, 0XB0826E, 0X3A1F0F, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
-        registerItem("spawn_egg_siren", () -> new ForgeSpawnEggItem(IafEntityRegistry.SIREN, 0X8EE6CA, 0XF2DFC8, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
-        registerItem("spawn_egg_hippocampus", () -> new ForgeSpawnEggItem(IafEntityRegistry.HIPPOCAMPUS, 0X4491C7, 0X4FC56B, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
-        registerItem("spawn_egg_death_worm", () -> new ForgeSpawnEggItem(IafEntityRegistry.DEATH_WORM, 0XD1CDA3, 0X423A3A, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
-        registerItem("spawn_egg_cockatrice", () -> new ForgeSpawnEggItem(IafEntityRegistry.COCKATRICE, 0X8F5005, 0X4F5A23, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
-        registerItem("spawn_egg_stymphalian_bird", () -> new ForgeSpawnEggItem(IafEntityRegistry.STYMPHALIAN_BIRD, 0X744F37, 0X9E6C4B, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
-        registerItem("spawn_egg_troll", () -> new ForgeSpawnEggItem(IafEntityRegistry.TROLL, 0X3D413D, 0X58433A, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
-        registerItem("spawn_egg_myrmex_worker", () -> new ForgeSpawnEggItem(IafEntityRegistry.MYRMEX_WORKER, 0XA16026, 0X594520, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
-        registerItem("spawn_egg_myrmex_soldier", () -> new ForgeSpawnEggItem(IafEntityRegistry.MYRMEX_SOLDIER, 0XA16026, 0X7D622D, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
-        registerItem("spawn_egg_myrmex_sentinel", () -> new ForgeSpawnEggItem(IafEntityRegistry.MYRMEX_SENTINEL, 0XA16026, 0XA27F3A, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
-        registerItem("spawn_egg_myrmex_royal", () -> new ForgeSpawnEggItem(IafEntityRegistry.MYRMEX_ROYAL, 0XA16026, 0XC79B48, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
-        registerItem("spawn_egg_myrmex_queen", () -> new ForgeSpawnEggItem(IafEntityRegistry.MYRMEX_QUEEN, 0XA16026, 0XECB855, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
-        registerItem("spawn_egg_amphithere", () -> new ForgeSpawnEggItem(IafEntityRegistry.AMPHITHERE, 0X597535, 0X00AA98, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
-        registerItem("spawn_egg_sea_serpent", () -> new ForgeSpawnEggItem(IafEntityRegistry.SEA_SERPENT, 0X008299, 0XC5E6E7, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
-        registerItem("spawn_egg_dread_thrall", () -> new ForgeSpawnEggItem(IafEntityRegistry.DREAD_THRALL, 0XE0E6E6, 0X00FFFF, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
-        registerItem("spawn_egg_dread_ghoul", () -> new ForgeSpawnEggItem(IafEntityRegistry.DREAD_GHOUL, 0XE0E6E6, 0X7B838A, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
-        registerItem("spawn_egg_dread_beast", () -> new ForgeSpawnEggItem(IafEntityRegistry.DREAD_BEAST, 0XE0E6E6, 0X38373C, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
-        registerItem("spawn_egg_dread_scuttler", () -> new ForgeSpawnEggItem(IafEntityRegistry.DREAD_SCUTTLER, 0XE0E6E6, 0X4D5667, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
-        registerItem("spawn_egg_lich", () -> new ForgeSpawnEggItem(IafEntityRegistry.DREAD_LICH, 0XE0E6E6, 0X274860, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
-        registerItem("spawn_egg_dread_knight", () -> new ForgeSpawnEggItem(IafEntityRegistry.DREAD_KNIGHT, 0XE0E6E6, 0X4A6C6E, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
-        registerItem("spawn_egg_dread_horse", () -> new ForgeSpawnEggItem(IafEntityRegistry.DREAD_HORSE, 0XE0E6E6, 0XACACAC, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
-        registerItem("spawn_egg_hydra", () -> new ForgeSpawnEggItem(IafEntityRegistry.HYDRA, 0X8B8B78, 0X2E372B, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
-        registerItem("spawn_egg_ghost", () -> new ForgeSpawnEggItem(IafEntityRegistry.GHOST, 0XB9EDB8, 0X73B276, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
+        registerItem("spawn_egg_fire_dragon", () -> spawnEgg(IafEntityRegistry.FIRE_DRAGON, 0X340000, 0XA52929, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
+        registerItem("spawn_egg_ice_dragon", () -> spawnEgg(IafEntityRegistry.ICE_DRAGON, 0XB5DDFB, 0X7EBAF0, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
+        registerItem("spawn_egg_lightning_dragon", () -> spawnEgg(IafEntityRegistry.LIGHTNING_DRAGON, 0X422367, 0X725691, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
+        registerItem("spawn_egg_hippogryph", () -> spawnEgg(IafEntityRegistry.HIPPOGRYPH, 0XD8D8D8, 0XD1B55D, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
+        registerItem("spawn_egg_gorgon", () -> spawnEgg(IafEntityRegistry.GORGON, 0XD0D99F, 0X684530, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
+        registerItem("spawn_egg_pixie", () -> spawnEgg(IafEntityRegistry.PIXIE, 0XFF7F89, 0XE2CCE2, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
+        registerItem("spawn_egg_cyclops", () -> spawnEgg(IafEntityRegistry.CYCLOPS, 0XB0826E, 0X3A1F0F, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
+        registerItem("spawn_egg_siren", () -> spawnEgg(IafEntityRegistry.SIREN, 0X8EE6CA, 0XF2DFC8, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
+        registerItem("spawn_egg_hippocampus", () -> spawnEgg(IafEntityRegistry.HIPPOCAMPUS, 0X4491C7, 0X4FC56B, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
+        registerItem("spawn_egg_death_worm", () -> spawnEgg(IafEntityRegistry.DEATH_WORM, 0XD1CDA3, 0X423A3A, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
+        registerItem("spawn_egg_cockatrice", () -> spawnEgg(IafEntityRegistry.COCKATRICE, 0X8F5005, 0X4F5A23, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
+        registerItem("spawn_egg_stymphalian_bird", () -> spawnEgg(IafEntityRegistry.STYMPHALIAN_BIRD, 0X744F37, 0X9E6C4B, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
+        registerItem("spawn_egg_troll", () -> spawnEgg(IafEntityRegistry.TROLL, 0X3D413D, 0X58433A, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
+        registerItem("spawn_egg_myrmex_worker", () -> spawnEgg(IafEntityRegistry.MYRMEX_WORKER, 0XA16026, 0X594520, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
+        registerItem("spawn_egg_myrmex_soldier", () -> spawnEgg(IafEntityRegistry.MYRMEX_SOLDIER, 0XA16026, 0X7D622D, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
+        registerItem("spawn_egg_myrmex_sentinel", () -> spawnEgg(IafEntityRegistry.MYRMEX_SENTINEL, 0XA16026, 0XA27F3A, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
+        registerItem("spawn_egg_myrmex_royal", () -> spawnEgg(IafEntityRegistry.MYRMEX_ROYAL, 0XA16026, 0XC79B48, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
+        registerItem("spawn_egg_myrmex_queen", () -> spawnEgg(IafEntityRegistry.MYRMEX_QUEEN, 0XA16026, 0XECB855, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
+        registerItem("spawn_egg_amphithere", () -> spawnEgg(IafEntityRegistry.AMPHITHERE, 0X597535, 0X00AA98, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
+        registerItem("spawn_egg_sea_serpent", () -> spawnEgg(IafEntityRegistry.SEA_SERPENT, 0X008299, 0XC5E6E7, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
+        registerItem("spawn_egg_dread_thrall", () -> spawnEgg(IafEntityRegistry.DREAD_THRALL, 0XE0E6E6, 0X00FFFF, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
+        registerItem("spawn_egg_dread_ghoul", () -> spawnEgg(IafEntityRegistry.DREAD_GHOUL, 0XE0E6E6, 0X7B838A, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
+        registerItem("spawn_egg_dread_beast", () -> spawnEgg(IafEntityRegistry.DREAD_BEAST, 0XE0E6E6, 0X38373C, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
+        registerItem("spawn_egg_dread_scuttler", () -> spawnEgg(IafEntityRegistry.DREAD_SCUTTLER, 0XE0E6E6, 0X4D5667, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
+        registerItem("spawn_egg_lich", () -> spawnEgg(IafEntityRegistry.DREAD_LICH, 0XE0E6E6, 0X274860, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
+        registerItem("spawn_egg_dread_knight", () -> spawnEgg(IafEntityRegistry.DREAD_KNIGHT, 0XE0E6E6, 0X4A6C6E, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
+        registerItem("spawn_egg_dread_horse", () -> spawnEgg(IafEntityRegistry.DREAD_HORSE, 0XE0E6E6, 0XACACAC, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
+        registerItem("spawn_egg_hydra", () -> spawnEgg(IafEntityRegistry.HYDRA, 0X8B8B78, 0X2E372B, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
+        registerItem("spawn_egg_ghost", () -> spawnEgg(IafEntityRegistry.GHOST, 0XB9EDB8, 0X73B276, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/));
+    }
+
+    /**
+     * Port: ForgeSpawnEggItem(type, backgroundColor, highlightColor, props). The entity type is registered after the
+     * items, so the {@code minecraft:entity_data} component is resolved lazily. The two colours are applied as
+     * constant tints by the item model definition (assets/iceandfire/items/spawn_egg_*.json).
+     */
+    private static SpawnEggItem spawnEgg(Supplier<? extends EntityType<? extends Mob>> type, int backgroundColor, int highlightColor, Item.Properties props) {
+        return new SpawnEggItem(props.delayedComponent(DataComponents.ENTITY_DATA, context -> TypedEntityData.of(type.get(), new CompoundTag())));
     }
 
     public static <I extends Item> RegistryObject<I> registerItem(String name, Supplier<I> item) {
@@ -410,50 +420,52 @@ public class IafItemRegistry {
     }
 
 
+    private static boolean repairMaterialsSet = false;
+
     /**
      Set repair materials etc.
-     Due to the priority it should run after {@link DeferredRegister#addEntries( RegisterEvent)}
-     (and therefor not cause issues when accessing the suppliers)
+     Port: was a RegisterEvent listener running after the items were registered. Now it runs (once) when the item
+     components are built, i.e. after every registry entry exists (see CustomToolMaterial#applyRepairable).
     */
-    @SubscribeEvent( priority = EventPriority.LOW)
-    public static void setRepairMaterials(final RegisterEvent event) {
-        if (event.getRegistryKey() != Registries.ITEM) {
+    public static synchronized void setRepairMaterials() {
+        if (repairMaterialsSet) {
             return;
         }
+        repairMaterialsSet = true;
 
-        IafItemRegistry.BLINDFOLD_ARMOR_MATERIAL.setRepairMaterial(Ingredient.of(Tags.Items.STRING));
-        IafItemRegistry.SILVER_ARMOR_MATERIAL.setRepairMaterial(Ingredient.of(IafItemTags.INGOTS_SILVER));
-        IafItemRegistry.SILVER_TOOL_MATERIAL.setRepairMaterial(Ingredient.of(IafItemTags.INGOTS_SILVER));
-        IafItemRegistry.DRAGONBONE_TOOL_MATERIAL.setRepairMaterial(Ingredient.of(IafItemRegistry.DRAGON_BONE.get()));
-        IafItemRegistry.FIRE_DRAGONBONE_TOOL_MATERIAL.setRepairMaterial(Ingredient.of(IafItemRegistry.DRAGON_BONE.get()));
-        IafItemRegistry.ICE_DRAGONBONE_TOOL_MATERIAL.setRepairMaterial(Ingredient.of(IafItemRegistry.DRAGON_BONE.get()));
-        IafItemRegistry.LIGHTNING_DRAGONBONE_TOOL_MATERIAL.setRepairMaterial(Ingredient.of(IafItemRegistry.DRAGON_BONE.get()));
+        IafItemRegistry.BLINDFOLD_ARMOR_MATERIAL.setRepairMaterial(ConventionalItemTags.STRINGS);
+        IafItemRegistry.SILVER_ARMOR_MATERIAL.setRepairMaterial(IafItemTags.INGOTS_SILVER);
+        IafItemRegistry.SILVER_TOOL_MATERIAL.setRepairMaterial(IafItemTags.INGOTS_SILVER);
+        IafItemRegistry.DRAGONBONE_TOOL_MATERIAL.setRepairMaterial(IafItemRegistry.DRAGON_BONE.get());
+        IafItemRegistry.FIRE_DRAGONBONE_TOOL_MATERIAL.setRepairMaterial(IafItemRegistry.DRAGON_BONE.get());
+        IafItemRegistry.ICE_DRAGONBONE_TOOL_MATERIAL.setRepairMaterial(IafItemRegistry.DRAGON_BONE.get());
+        IafItemRegistry.LIGHTNING_DRAGONBONE_TOOL_MATERIAL.setRepairMaterial(IafItemRegistry.DRAGON_BONE.get());
         for (EnumDragonArmor armor : EnumDragonArmor.values()) {
-            armor.armorMaterial.setRepairMaterial(Ingredient.of(EnumDragonArmor.getScaleItem(armor)));
+            armor.armorMaterial.setRepairMaterial(EnumDragonArmor.getScaleItem(armor));
         }
-        IafItemRegistry.DRAGONSTEEL_FIRE_ARMOR_MATERIAL.setRepairMaterial(Ingredient.of(IafItemRegistry.DRAGONSTEEL_FIRE_INGOT.get()));
-        IafItemRegistry.DRAGONSTEEL_ICE_ARMOR_MATERIAL.setRepairMaterial(Ingredient.of(IafItemRegistry.DRAGONSTEEL_ICE_INGOT.get()));
-        IafItemRegistry.DRAGONSTEEL_LIGHTNING_ARMOR_MATERIAL.setRepairMaterial(Ingredient.of(IafItemRegistry.DRAGONSTEEL_LIGHTNING_INGOT.get()));
-        IafItemRegistry.SHEEP_ARMOR_MATERIAL.setRepairMaterial(Ingredient.of(Blocks.WHITE_WOOL));
-        IafItemRegistry.EARPLUGS_ARMOR_MATERIAL.setRepairMaterial(Ingredient.of(Blocks.OAK_BUTTON));
-        IafItemRegistry.DEATHWORM_0_ARMOR_MATERIAL.setRepairMaterial(Ingredient.of(IafItemRegistry.DEATH_WORM_CHITIN_YELLOW.get()));
-        IafItemRegistry.DEATHWORM_1_ARMOR_MATERIAL.setRepairMaterial(Ingredient.of(IafItemRegistry.DEATH_WORM_CHITIN_RED.get()));
-        IafItemRegistry.DEATHWORM_2_ARMOR_MATERIAL.setRepairMaterial(Ingredient.of(IafItemRegistry.DEATH_WORM_CHITIN_WHITE.get()));
-        IafItemRegistry.TROLL_WEAPON_TOOL_MATERIAL.setRepairMaterial(Ingredient.of(Tags.Items.STONE));
-        IafItemRegistry.TROLL_MOUNTAIN_ARMOR_MATERIAL.setRepairMaterial(Ingredient.of(EnumTroll.MOUNTAIN.leather.get()));
-        IafItemRegistry.TROLL_FOREST_ARMOR_MATERIAL.setRepairMaterial(Ingredient.of(EnumTroll.FOREST.leather.get()));
-        IafItemRegistry.TROLL_FROST_ARMOR_MATERIAL.setRepairMaterial(Ingredient.of(EnumTroll.FROST.leather.get()));
-        IafItemRegistry.HIPPOGRYPH_SWORD_TOOL_MATERIAL.setRepairMaterial(Ingredient.of(IafItemRegistry.HIPPOGRYPH_TALON.get()));
-        IafItemRegistry.HIPPOCAMPUS_SWORD_TOOL_MATERIAL.setRepairMaterial(Ingredient.of(IafItemRegistry.SHINY_SCALES.get()));
-        IafItemRegistry.AMPHITHERE_SWORD_TOOL_MATERIAL.setRepairMaterial(Ingredient.of(IafItemRegistry.AMPHITHERE_FEATHER.get()));
-        IafItemRegistry.STYMHALIAN_SWORD_TOOL_MATERIAL.setRepairMaterial(Ingredient.of(IafItemRegistry.STYMPHALIAN_BIRD_FEATHER.get()));
-        IafItemRegistry.MYRMEX_CHITIN_TOOL_MATERIAL.setRepairMaterial(Ingredient.of(IafItemRegistry.MYRMEX_DESERT_CHITIN.get()));
-        IafItemRegistry.MYRMEX_DESERT_ARMOR_MATERIAL.setRepairMaterial(Ingredient.of(IafItemRegistry.MYRMEX_DESERT_CHITIN.get()));
-        IafItemRegistry.MYRMEX_JUNGLE_ARMOR_MATERIAL.setRepairMaterial(Ingredient.of(IafItemRegistry.MYRMEX_JUNGLE_CHITIN.get()));
-        IafItemRegistry.DREAD_SWORD_TOOL_MATERIAL.setRepairMaterial(Ingredient.of(IafItemRegistry.DREAD_SHARD.get()));
-        IafItemRegistry.DREAD_KNIGHT_TOOL_MATERIAL.setRepairMaterial(Ingredient.of(IafItemRegistry.DREAD_SHARD.get()));
+        IafItemRegistry.DRAGONSTEEL_FIRE_ARMOR_MATERIAL.setRepairMaterial(IafItemRegistry.DRAGONSTEEL_FIRE_INGOT.get());
+        IafItemRegistry.DRAGONSTEEL_ICE_ARMOR_MATERIAL.setRepairMaterial(IafItemRegistry.DRAGONSTEEL_ICE_INGOT.get());
+        IafItemRegistry.DRAGONSTEEL_LIGHTNING_ARMOR_MATERIAL.setRepairMaterial(IafItemRegistry.DRAGONSTEEL_LIGHTNING_INGOT.get());
+        IafItemRegistry.SHEEP_ARMOR_MATERIAL.setRepairMaterial(Blocks.WOOL.white());
+        IafItemRegistry.EARPLUGS_ARMOR_MATERIAL.setRepairMaterial(Blocks.OAK_BUTTON);
+        IafItemRegistry.DEATHWORM_0_ARMOR_MATERIAL.setRepairMaterial(IafItemRegistry.DEATH_WORM_CHITIN_YELLOW.get());
+        IafItemRegistry.DEATHWORM_1_ARMOR_MATERIAL.setRepairMaterial(IafItemRegistry.DEATH_WORM_CHITIN_RED.get());
+        IafItemRegistry.DEATHWORM_2_ARMOR_MATERIAL.setRepairMaterial(IafItemRegistry.DEATH_WORM_CHITIN_WHITE.get());
+        IafItemRegistry.TROLL_WEAPON_TOOL_MATERIAL.setRepairMaterial(ConventionalItemTags.STONES);
+        IafItemRegistry.TROLL_MOUNTAIN_ARMOR_MATERIAL.setRepairMaterial(EnumTroll.MOUNTAIN.leather.get());
+        IafItemRegistry.TROLL_FOREST_ARMOR_MATERIAL.setRepairMaterial(EnumTroll.FOREST.leather.get());
+        IafItemRegistry.TROLL_FROST_ARMOR_MATERIAL.setRepairMaterial(EnumTroll.FROST.leather.get());
+        IafItemRegistry.HIPPOGRYPH_SWORD_TOOL_MATERIAL.setRepairMaterial(IafItemRegistry.HIPPOGRYPH_TALON.get());
+        IafItemRegistry.HIPPOCAMPUS_SWORD_TOOL_MATERIAL.setRepairMaterial(IafItemRegistry.SHINY_SCALES.get());
+        IafItemRegistry.AMPHITHERE_SWORD_TOOL_MATERIAL.setRepairMaterial(IafItemRegistry.AMPHITHERE_FEATHER.get());
+        IafItemRegistry.STYMHALIAN_SWORD_TOOL_MATERIAL.setRepairMaterial(IafItemRegistry.STYMPHALIAN_BIRD_FEATHER.get());
+        IafItemRegistry.MYRMEX_CHITIN_TOOL_MATERIAL.setRepairMaterial(IafItemRegistry.MYRMEX_DESERT_CHITIN.get());
+        IafItemRegistry.MYRMEX_DESERT_ARMOR_MATERIAL.setRepairMaterial(IafItemRegistry.MYRMEX_DESERT_CHITIN.get());
+        IafItemRegistry.MYRMEX_JUNGLE_ARMOR_MATERIAL.setRepairMaterial(IafItemRegistry.MYRMEX_JUNGLE_CHITIN.get());
+        IafItemRegistry.DREAD_SWORD_TOOL_MATERIAL.setRepairMaterial(IafItemRegistry.DREAD_SHARD.get());
+        IafItemRegistry.DREAD_KNIGHT_TOOL_MATERIAL.setRepairMaterial(IafItemRegistry.DREAD_SHARD.get());
         for (EnumSeaSerpent serpent : EnumSeaSerpent.values()) {
-            serpent.armorMaterial.setRepairMaterial(Ingredient.of(serpent.scale.get()));
+            serpent.armorMaterial.setRepairMaterial(serpent.scale.get());
         }
     }
 }

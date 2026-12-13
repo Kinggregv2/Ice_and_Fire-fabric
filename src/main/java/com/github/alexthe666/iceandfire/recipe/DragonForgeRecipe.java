@@ -11,7 +11,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.*;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.registries.NewRegistryEvent;
-import org.jetbrains.annotations.NotNull;
 
 
 public class DragonForgeRecipe implements Recipe<TileEntityDragonforge> {
@@ -53,7 +52,7 @@ public class DragonForgeRecipe implements Recipe<TileEntityDragonforge> {
     }
 
     @Override
-    public boolean matches(TileEntityDragonforge inv, @NotNull Level worldIn) {
+    public boolean matches(TileEntityDragonforge inv, Level worldIn) {
         return this.input.test(inv.getItem(0)) && this.blood.test(inv.getItem(1)) && this.dragonType.equals(inv.getTypeID());
     }
 
@@ -66,16 +65,16 @@ public class DragonForgeRecipe implements Recipe<TileEntityDragonforge> {
     }
 
     @Override
-    public @NotNull ItemStack getResultItem(RegistryAccess registryAccess) {
+    public ItemStack getResultItem(RegistryAccess registryAccess) {
         return result;
     }
 
-    public @NotNull ItemStack getResultItem() {
+    public ItemStack getResultItem() {
         return result;
     }
 
     @Override
-    public @NotNull ItemStack assemble(@NotNull TileEntityDragonforge dragonforge, RegistryAccess registryAccess) {
+    public ItemStack assemble(TileEntityDragonforge dragonforge, RegistryAccess registryAccess) {
         return result;
     }
 
@@ -85,28 +84,28 @@ public class DragonForgeRecipe implements Recipe<TileEntityDragonforge> {
     }
 
     @Override
-    public @NotNull Identifier getId() {
+    public Identifier getId() {
         return this.recipeId;
     }
 
     @Override
-    public @NotNull ItemStack getToastSymbol() {
+    public ItemStack getToastSymbol() {
         return new ItemStack(IafBlockRegistry.DRAGONFORGE_FIRE_CORE.get());
     }
 
     @Override
-    public @NotNull RecipeSerializer<?> getSerializer() {
+    public RecipeSerializer<?> getSerializer() {
         return IafRecipeSerializers.DRAGONFORGE_SERIALIZER.get();
     }
 
     @Override
-    public @NotNull RecipeType<?> getType() {
+    public RecipeType<?> getType() {
         return IafRecipeRegistry.DRAGON_FORGE_TYPE.get();
     }
 
     public static class Serializer extends NewRegistryEvent implements RecipeSerializer<DragonForgeRecipe> {
         @Override
-        public @NotNull DragonForgeRecipe fromJson(@NotNull Identifier recipeId, @NotNull JsonObject json) {
+        public DragonForgeRecipe fromJson(Identifier recipeId, JsonObject json) {
             String dragonType = JsonUtils.getString(json, "dragon_type");
             Ingredient input = Ingredient.fromJson(JsonUtils.getJsonObject(json, "input"));
             Ingredient blood = Ingredient.fromJson(JsonUtils.getJsonObject(json, "blood"));
@@ -116,7 +115,7 @@ public class DragonForgeRecipe implements Recipe<TileEntityDragonforge> {
         }
 
         @Override
-        public DragonForgeRecipe fromNetwork(@NotNull Identifier recipeId, FriendlyByteBuf buffer) {
+        public DragonForgeRecipe fromNetwork(Identifier recipeId, FriendlyByteBuf buffer) {
             int cookTime = buffer.readInt();
             String dragonType = buffer.readUtf();
             Ingredient input = Ingredient.fromNetwork(buffer);

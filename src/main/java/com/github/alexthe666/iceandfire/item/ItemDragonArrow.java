@@ -1,5 +1,8 @@
 package com.github.alexthe666.iceandfire.item;
 
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.core.registries.Registries;
+import org.jspecify.annotations.Nullable;
 import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
 import com.github.alexthe666.iceandfire.entity.EntityDragonArrow;
 import com.github.alexthe666.iceandfire.entity.IafEntityRegistry;
@@ -10,7 +13,6 @@ import net.minecraft.world.item.ArrowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
-import org.jetbrains.annotations.NotNull;
 
 public class ItemDragonArrow extends ArrowItem {
     public ItemDragonArrow() {
@@ -18,17 +20,20 @@ public class ItemDragonArrow extends ArrowItem {
     }
 
     @Override
-    public @NotNull AbstractArrow createArrow(@NotNull final Level level, @NotNull final ItemStack arrow, @NotNull final LivingEntity shooter) {
+    public AbstractArrow createArrow(final Level level, final ItemStack arrow, final LivingEntity shooter, final @Nullable ItemStack firedFromWeapon) {
         return new EntityDragonArrow(IafEntityRegistry.DRAGON_ARROW.get(), shooter, level);
     }
 
-    @Override
-    public boolean isInfinite(@NotNull final ItemStack arrow, @NotNull final ItemStack bow, @NotNull final Player player) {
+    // TODO(port): Forge IForgeItem#isInfinite no longer exists. In 26.3 Infinity is the data driven
+    //  minecraft:infinity enchantment (ammo_use effect limited to minecraft:arrow), so the dragon arrow is not
+    //  infinite yet. Needs a mixin (e.g. around EnchantmentHelper#processAmmoUse) calling this method.
+    public boolean isInfinite(final ItemStack arrow, final ItemStack bow, final Player player) {
         // Technically this would always return false - it's more a compat layer for Apotheosis' Endless Quiver enchantment
-        boolean isInfinite = super.isInfinite(arrow, bow, player);
+        boolean isInfinite = false; // Port: super.isInfinite(arrow, bow, player) was always false for subclasses
 
         if (!isInfinite) {
-            isInfinite = bow.getEnchantmentLevel(Enchantments.INFINITY_ARROWS) > 0 && getClass() == ItemDragonArrow.class;
+            isInfinite = player.level().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).get(Enchantments.INFINITY)
+                .map(infinity -> EnchantmentHelper.getItemEnchantmentLevel(infinity, bow) > 0).orElse(false) && getClass() == ItemDragonArrow.class;
         }
 
         return isInfinite;

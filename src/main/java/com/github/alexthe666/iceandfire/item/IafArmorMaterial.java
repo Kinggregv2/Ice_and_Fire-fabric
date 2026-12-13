@@ -2,20 +2,21 @@ package com.github.alexthe666.iceandfire.item;
 
 import com.github.alexthe666.iceandfire.citadel.server.item.CustomArmorMaterial;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.world.item.ArmorItem;
+import net.minecraft.core.Holder;
+import net.minecraft.world.item.equipment.ArmorType;
 
 public class IafArmorMaterial extends CustomArmorMaterial {
 
     protected static final int[] MAX_DAMAGE_ARRAY = new int[]{13, 15, 16, 11};
     private final int maxDamageFactor;
 
-    public IafArmorMaterial(String name, int durability, int[] damageReduction, int encantability, SoundEvent sound, float toughness) {
+    public IafArmorMaterial(String name, int durability, int[] damageReduction, int encantability, Holder<SoundEvent> sound, float toughness) {
         super(name, durability, damageReduction, encantability, sound, toughness, 0);
         this.maxDamageFactor = durability;
     }
 
     @Override
-    public int getDurabilityForType(ArmorItem.Type slotIn) {
+    public int getDurabilityForType(ArmorType slotIn) {
         return MAX_DAMAGE_ARRAY[slotIn.getSlot().getIndex()] * this.maxDamageFactor;
     }
 

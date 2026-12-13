@@ -1,35 +1,38 @@
 package com.github.alexthe666.iceandfire.item;
 
+import com.github.alexthe666.iceandfire.citadel.server.item.CustomArmorMaterial;
 import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.item.*;
-import net.minecraft.world.level.Level;
-import org.jetbrains.annotations.NotNull;
-
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.item.equipment.ArmorType;
 import org.jspecify.annotations.Nullable;
+
 import java.util.Calendar;
 import java.util.Date;
-import java.util.List;
+import java.util.function.Consumer;
 
-public class ItemModArmor extends ArmorItem {
+public class ItemModArmor extends IafArmorItem {
 
-    public ItemModArmor(ArmorMaterial material, ArmorItem.Type slot) {
+    public ItemModArmor(CustomArmorMaterial material, ArmorType slot) {
         super(material, slot, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/);
     }
 
+    // Port: getDescriptionId(ItemStack) is final now, the name is changed through getName(ItemStack)
     @Override
-    public @NotNull String getDescriptionId(@NotNull ItemStack stack) {
+    public Component getName(ItemStack stack) {
         if (this == IafItemRegistry.EARPLUGS.get()) {
             Calendar calendar = Calendar.getInstance();
             calendar.setTime(new Date());
             if (calendar.get(Calendar.MONTH) + 1 == 4 && calendar.get(Calendar.DATE) == 1) {
-                return "item.iceandfire.air_pods";
+                return Component.translatable("item.iceandfire.air_pods");
             }
         }
-        return super.getDescriptionId(stack);
+        return super.getName(stack);
     }
 
     @Override
@@ -51,14 +54,14 @@ public class ItemModArmor extends ArmorItem {
     }
 
     @Override
-    public void appendHoverText(@NotNull ItemStack stack, @Nullable Level worldIn, @NotNull List<Component> tooltip, @NotNull TooltipFlag flagIn) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flagIn) {
         if (this == IafItemRegistry.EARPLUGS.get()) {
             Calendar calendar = Calendar.getInstance();
             calendar.setTime(new Date());
             if (calendar.get(Calendar.MONTH) + 1 == 4 && calendar.get(Calendar.DATE) == 1) {
-                tooltip.add(Component.translatable("item.iceandfire.air_pods.desc").withStyle(ChatFormatting.GREEN));
+                tooltip.accept(Component.translatable("item.iceandfire.air_pods.desc").withStyle(ChatFormatting.GREEN));
             }
         }
-        super.appendHoverText(stack, worldIn, tooltip, flagIn);
+        super.appendHoverText(stack, context, display, tooltip, flagIn);
     }
 }
