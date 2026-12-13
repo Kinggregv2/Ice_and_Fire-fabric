@@ -1,8 +1,12 @@
 package com.github.alexthe666.iceandfire.block;
 
+import net.minecraft.world.item.ItemStack;
+import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
+
 import com.github.alexthe666.iceandfire.IceAndFire;
 import com.github.alexthe666.iceandfire.entity.tile.TileEntityLectern;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.Direction;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
@@ -18,7 +22,7 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.BlockHitResult;
@@ -31,13 +35,12 @@ import org.jspecify.annotations.Nullable;
 import static com.github.alexthe666.iceandfire.entity.tile.IafTileEntityRegistry.IAF_LECTERN;
 
 public class BlockLectern extends BaseEntityBlock {
-    public static final DirectionProperty FACING = DirectionProperty.create("facing", Direction.Plane.HORIZONTAL);
+    public static final EnumProperty<Direction> FACING = EnumProperty.create("facing", Direction.class, Direction.Plane.HORIZONTAL); // Port: DirectionProperty was removed
     protected static final VoxelShape AABB = Block.box(4, 0, 4, 12, 19, 12);
 
     public BlockLectern() {
         super(
-            Properties
-                .of()
+            RegistrationContext.blockProps()
                 .mapColor(MapColor.WOOD)
                 .instrument(NoteBlockInstrument.BASS)
                 .ignitedByLava()
@@ -71,6 +74,9 @@ public class BlockLectern extends BaseEntityBlock {
     }
 
 
+    // Port: onRemove was split. TileEntityLectern#preRemoveSideEffects drops the contents (vanilla default for
+    // containers), the comparator update happens here.
+    /*
     @Override
     public void onRemove(@NotNull BlockState state, Level worldIn, @NotNull BlockPos pos, @NotNull BlockState newState, boolean isMoving) {
         BlockEntity tileentity = worldIn.getBlockEntity(pos);
@@ -80,6 +86,11 @@ public class BlockLectern extends BaseEntityBlock {
             worldIn.updateNeighbourForOutputSignal(pos, this);
         }
         super.onRemove(state, worldIn, pos, newState, isMoving);
+    }
+    */
+    @Override
+    protected void affectNeighborsAfterRemoval(@NotNull BlockState state, @NotNull ServerLevel worldIn, @NotNull BlockPos pos, boolean isMoving) {
+        worldIn.updateNeighbourForOutputSignal(pos, this);
     }
 
     @Nullable
@@ -105,7 +116,8 @@ public class BlockLectern extends BaseEntityBlock {
     }
 
     @Override
-    public @NotNull InteractionResult use(@NotNull BlockState state, @NotNull Level worldIn, @NotNull BlockPos pos, Player player, @NotNull InteractionHand handIn, @NotNull BlockHitResult hit) {
+    // Port: use(...) -> useItemOn(...) (called for both hands like the old use)
+    public @NotNull InteractionResult useItemOn(@NotNull ItemStack heldItemStack, @NotNull BlockState state, @NotNull Level worldIn, @NotNull BlockPos pos, Player player, @NotNull InteractionHand handIn, @NotNull BlockHitResult hit) {
         if (!player.isShiftKeyDown()) {
             if (worldIn.isClientSide()) {
                 IceAndFire.PROXY.setRefrencedTE(worldIn.getBlockEntity(pos));

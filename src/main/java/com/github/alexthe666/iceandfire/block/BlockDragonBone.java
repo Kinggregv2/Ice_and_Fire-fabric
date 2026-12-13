@@ -1,5 +1,7 @@
 package com.github.alexthe666.iceandfire.block;
 
+import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
+
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -13,8 +15,8 @@ public class BlockDragonBone extends RotatedPillarBlock implements IDragonProof 
 
     public BlockDragonBone() {
         super(
-            BlockBehaviour.Properties
-                .of()
+            RegistrationContext.blockProps()
+                .pushReaction(PushReaction.IMMOVEABLE) // Port: was getPistonPushReaction() -> BLOCK
                 .mapColor(MapColor.STONE)
                 .instrument(NoteBlockInstrument.BASEDRUM)
                 .sound(SoundType.WOOD)
@@ -24,8 +26,4 @@ public class BlockDragonBone extends RotatedPillarBlock implements IDragonProof 
 
     }
 
-    @Override
-    public @NotNull PushReaction getPistonPushReaction(@NotNull BlockState state) {
-        return PushReaction.BLOCK;
-    }
 }

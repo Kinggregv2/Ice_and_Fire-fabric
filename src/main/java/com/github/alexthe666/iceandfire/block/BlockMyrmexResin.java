@@ -1,8 +1,11 @@
 package com.github.alexthe666.iceandfire.block;
 
+import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
+
 import com.github.alexthe666.iceandfire.entity.EntityMyrmexBase;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -18,8 +21,7 @@ public class BlockMyrmexResin extends Block {
 
     public BlockMyrmexResin(boolean sticky) {
         super(
-            Properties
-                .of()
+            RegistrationContext.blockProps()
                 .mapColor(MapColor.CLAY)
                 .strength(2.5F)
                 .sound(sticky ? SoundType.SLIME_BLOCK : SoundType.GRAVEL)
@@ -41,7 +43,7 @@ public class BlockMyrmexResin extends Block {
     }
 
     @Override
-    public void entityInside(@NotNull BlockState state, @NotNull Level worldIn, @NotNull BlockPos pos, @NotNull Entity entity) {
+    public void entityInside(@NotNull BlockState state, @NotNull Level worldIn, @NotNull BlockPos pos, @NotNull Entity entity, @NotNull InsideBlockEffectApplier effectApplier, boolean isPrecise) { // Port: new parameters
         if (sticky) {
             if (!(entity instanceof EntityMyrmexBase)) {
                 entity.setDeltaMovement(entity.getDeltaMovement().multiply(0.4D, 0.4D, 0.4D));
