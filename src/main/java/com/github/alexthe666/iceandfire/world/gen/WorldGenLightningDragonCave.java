@@ -1,21 +1,21 @@
 package com.github.alexthe666.iceandfire.world.gen;
 
+import com.github.alexthe666.iceandfire.world.IafWorldRegistry;
 import com.github.alexthe666.iceandfire.IceAndFire;
 import com.github.alexthe666.iceandfire.block.IafBlockRegistry;
 import com.github.alexthe666.iceandfire.datagen.tags.IafBlockTags;
 import com.github.alexthe666.iceandfire.entity.EntityDragonBase;
 import com.github.alexthe666.iceandfire.entity.IafEntityRegistry;
-import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 
 public class WorldGenLightningDragonCave extends WorldGenDragonCave {
     public static Identifier LIGHTNING_DRAGON_CHEST = Identifier.fromNamespaceAndPath(IceAndFire.MODID, "chest/lightning_dragon_female_cave");
     public static Identifier LIGHTNING_DRAGON_CHEST_MALE = Identifier.fromNamespaceAndPath(IceAndFire.MODID, "chest/lightning_dragon_male_cave");
 
-    public WorldGenLightningDragonCave(final Codec<NoneFeatureConfiguration> configuration) {
-        super(configuration);
+    public WorldGenLightningDragonCave() {
         DRAGON_CHEST = LIGHTNING_DRAGON_CHEST;
         DRAGON_MALE_CHEST = LIGHTNING_DRAGON_CHEST_MALE;
         CEILING_DECO = new WorldGenCaveStalactites(IafBlockRegistry.CRACKLED_STONE.get(), 6);
@@ -28,5 +28,10 @@ public class WorldGenLightningDragonCave extends WorldGenDragonCave {
     @Override
     public EntityType<? extends EntityDragonBase> getDragonType() {
         return IafEntityRegistry.LIGHTNING_DRAGON.get();
+    }
+
+    @Override
+    public MapCodec<? extends Feature> codec() {
+        return IafWorldRegistry.LIGHTNING_DRAGON_CAVE.get();
     }
 }

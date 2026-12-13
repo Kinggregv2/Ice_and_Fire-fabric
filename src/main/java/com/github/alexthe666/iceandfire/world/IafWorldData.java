@@ -6,11 +6,13 @@ import com.github.alexthe666.iceandfire.world.gen.TypedFeature;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtUtils;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraft.world.level.storage.DimensionDataStorage;
+import net.minecraft.world.level.storage.SavedDataStorage;
+import net.minecraft.world.level.saveddata.SavedDataType;
+import net.minecraft.resources.Identifier;
+import java.util.Locale;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
@@ -26,6 +28,10 @@ public class IafWorldData extends SavedData {
     }
 
     private static final String IDENTIFIER = IceAndFire.MODID + "_general";
+    // Port: SavedData is now (de)serialized through a SavedDataType codec; the CompoundTag load/save methods are kept
+    // (file: data/iceandfire/<identifier>.dat, identifiers must be lower case now)
+    private static final SavedDataType<IafWorldData> TYPE = new SavedDataType<>(Identifier.fromNamespaceAndPath(IceAndFire.MODID, IDENTIFIER.toLowerCase(Locale.ROOT)), IafWorldData::new,
+            CompoundTag.CODEC.xmap(IafWorldData::new, data -> data.save(new CompoundTag())), null);
     private static final EnumMap<FeatureType, ArrayList<Map.Entry<String, BlockPos>>> LAST_GENERATED = new EnumMap<>(FeatureType.class);
     static {
         LAST_GENERATED.put(FeatureType.SURFACE, new ArrayList<>());
@@ -42,8 +48,8 @@ public class IafWorldData extends SavedData {
     public static IafWorldData get(final Level world) {
         if (world instanceof ServerLevel) {
             ServerLevel overworld = world.getServer().getLevel(world.dimension());
-            DimensionDataStorage storage = overworld.getDataStorage();
-            IafWorldData data = storage.computeIfAbsent(IafWorldData::new, IafWorldData::new, IDENTIFIER);
+            SavedDataStorage storage = overworld.getDataStorage();
+            IafWorldData data = storage.computeIfAbsent(TYPE);
             data.setDirty();
 
             return data;
@@ -90,12 +96,12 @@ public class IafWorldData extends SavedData {
         FeatureType[] types = FeatureType.values();
 
         for (FeatureType type : types) {
-            ListTag list = tag.getList(type.toString(), ListTag.TAG_COMPOUND);
+            ListTag list = tag.getListOrEmpty(type.toString());
 
             for (int i = 0; i < list.size(); i++) {
                 CompoundTag entry = list.getCompoundOrEmpty(i);
                 String id = entry.getStringOr("id", "");
-                BlockPos position = NbtUtils.readBlockPos(entry.getCompoundOrEmpty("position"));
+                BlockPos position = readBlockPos(entry.getCompoundOrEmpty("position"));
                 LAST_GENERATED.get(type).add(Map.entry(id, position));
             }
         }
@@ -103,7 +109,6 @@ public class IafWorldData extends SavedData {
         return this;
     }
 
-    @Override
     public @NotNull CompoundTag save(@NotNull final CompoundTag tag) {
         for (var e : LAST_GENERATED.entrySet()) {
             ListTag listTag = new ListTag();
@@ -111,7 +116,7 @@ public class IafWorldData extends SavedData {
             for (Map.Entry<String, BlockPos> entry : e.getValue()) {
                 CompoundTag subTag = new CompoundTag();
                 subTag.putString("id", entry.getKey());
-                subTag.put("position", NbtUtils.writeBlockPos(entry.getValue()));
+                subTag.put("position", writeBlockPos(entry.getValue()));
 
                 listTag.add(subTag);
             }
@@ -119,6 +124,20 @@ public class IafWorldData extends SavedData {
             tag.put(e.getKey().toString(), listTag);
         }
 
+        return tag;
+    }
+
+    /** Port: copy of the 1.20.1 NbtUtils#readBlockPos(CompoundTag) (same save format) */
+    private static BlockPos readBlockPos(final CompoundTag tag) {
+        return new BlockPos(tag.getIntOr("X", 0), tag.getIntOr("Y", 0), tag.getIntOr("Z", 0));
+    }
+
+    /** Port: copy of the 1.20.1 NbtUtils#writeBlockPos(BlockPos) */
+    private static CompoundTag writeBlockPos(final BlockPos position) {
+        CompoundTag tag = new CompoundTag();
+        tag.putInt("X", position.getX());
+        tag.putInt("Y", position.getY());
+        tag.putInt("Z", position.getZ());
         return tag;
     }
 }
