@@ -1,5 +1,6 @@
 package com.github.alexthe666.iceandfire;
 
+import com.github.alexthe666.iceandfire.command.IafLocateCommand;
 import com.github.alexthe666.iceandfire.block.IafBlockRegistry;
 import com.github.alexthe666.iceandfire.citadel.server.message.AnimationMessage;
 import com.github.alexthe666.iceandfire.config.ConfigHolder;
@@ -78,6 +79,7 @@ public class IceAndFire implements ModInitializer {
         registerMessages();
         // Port: the capability (EntityData) listeners were registered by @Mod.EventBusSubscriber
         CapabilityHandler.register();
+        IafLocateCommand.register();
 
         ServerLifecycleEvents.SERVER_STARTING.register(s -> server = s);
         ServerLifecycleEvents.SERVER_STARTED.register(IceAndFire::onServerStarted);

@@ -7,6 +7,8 @@
     "AbstractArrowBaseDamageAccessor",
     "AgeableMobMixin",
     "AgeableMobMyrmexBabyMixin",
+    "ChunkGeneratorFeaturesAccessor",
+    "ChunkMapExistingChunkAccessor",
     "CombatTrackerAccessor",
     "CustomCollisionsEntityMixin",
     "EnchantmentAmmoUseMixin",
