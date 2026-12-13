@@ -92,6 +92,21 @@ public class IafWorldData extends SavedData {
         return canGenerate;
     }
 
+    /**
+     * Read-only view for the locate command: {@link #check} only compares against the last tracked entry, so this is the
+     * position the next generated feature of the given type is compared to (null if nothing is tracked).
+     */
+    public static BlockPos peekLastGenerated(final FeatureType type) {
+        ArrayList<Map.Entry<String, BlockPos>> entries = LAST_GENERATED.get(type);
+
+        try {
+            return entries.isEmpty() ? null : entries.get(entries.size() - 1).getValue();
+        } catch (RuntimeException e) {
+            // Worldgen threads may modify the (unsynchronized) list concurrently
+            return null;
+        }
+    }
+
     public IafWorldData load(final CompoundTag tag) {
         FeatureType[] types = FeatureType.values();
 

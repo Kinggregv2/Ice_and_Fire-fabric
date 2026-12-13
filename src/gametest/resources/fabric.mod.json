@@ -5,7 +5,10 @@
   "name": "Ice and Fire smoke tests",
   "environment": "*",
   "entrypoints": {
-    "fabric-client-gametest": ["com.github.alexthe666.iceandfire.gametest.IafClientSmokeTest"]
+    "fabric-client-gametest": [
+      "com.github.alexthe666.iceandfire.gametest.IafClientSmokeTest",
+      "com.github.alexthe666.iceandfire.gametest.IafDragonCaveLocateTest"
+    ]
   },
   "depends": {
     "iceandfire": "*"
