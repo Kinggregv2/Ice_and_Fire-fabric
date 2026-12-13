@@ -5,6 +5,7 @@ import com.github.alexthe666.iceandfire.citadel.server.message.AnimationMessage;
 import com.github.alexthe666.iceandfire.config.ConfigHolder;
 import com.github.alexthe666.iceandfire.entity.IafEntityRegistry;
 import com.github.alexthe666.iceandfire.entity.IafVillagerRegistry;
+import com.github.alexthe666.iceandfire.entity.props.CapabilityHandler;
 import com.github.alexthe666.iceandfire.entity.props.SyncEntityData;
 import com.github.alexthe666.iceandfire.entity.tile.IafTileEntityRegistry;
 import com.github.alexthe666.iceandfire.inventory.IafContainerRegistry;
@@ -76,6 +77,8 @@ public class IceAndFire implements ModInitializer {
         IafWorldRegistry.init();
 
         registerMessages();
+        // Port: the capability (EntityData) listeners were registered by @Mod.EventBusSubscriber
+        CapabilityHandler.register();
 
         ServerLifecycleEvents.SERVER_STARTING.register(s -> server = s);
         ServerLifecycleEvents.SERVER_STARTED.register(IceAndFire::onServerStarted);

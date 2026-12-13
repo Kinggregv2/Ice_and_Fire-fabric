@@ -73,6 +73,7 @@ import com.github.alexthe666.iceandfire.compat.forge.Event;
 import com.github.alexthe666.iceandfire.compat.forge.ItemNbt;
 import org.jspecify.annotations.Nullable;
 import com.github.alexthe666.iceandfire.mixin.CombatTrackerAccessor;
+import com.github.alexthe666.iceandfire.mixin.MobGoalSelectorAccessor;
 
 import java.util.*;
 import java.util.function.Predicate;
@@ -483,7 +484,7 @@ public class ServerEvents {
                     EntityGhost ghost = IafEntityRegistry.GHOST.get().create(world, EntitySpawnReason.SPAWNER);
                     ghost.copyPosition(event.getEntity());
                     if (!world.isClientSide()) {
-                        ghost.finalizeSpawn((ServerLevelAccessor) world, world.getCurrentDifficultyAt(event.getEntity().blockPosition()), EntitySpawnReason.SPAWNER, null);
+                        ghost.finalizeSpawn((ServerLevelAccessor) world, ((ServerLevelAccessor) world).getCurrentDifficultyAt(event.getEntity().blockPosition()), EntitySpawnReason.SPAWNER, null);
                         world.addFreshEntity(ghost);
                     }
                     ghost.setDaytimeMode(true);
@@ -651,13 +652,13 @@ public class ServerEvents {
         Mob mob = event.getEntity();
         try {
             if (isSheep(mob) && mob instanceof Animal animal) {
-                animal.goalSelector.addGoal(8, new EntitySheepAIFollowCyclops(animal, 1.2D));
+                ((MobGoalSelectorAccessor) animal).iceandfire$getGoalSelector().addGoal(8, new EntitySheepAIFollowCyclops(animal, 1.2D));
             }
             if (isVillager(mob) && IafConfig.villagersFearDragons) {
-                mob.goalSelector.addGoal(1, new VillagerAIFearUntamed((PathfinderMob) mob, LivingEntity.class, 8.0F, 0.8D, 0.8D, VILLAGER_FEAR));
+                ((MobGoalSelectorAccessor) mob).iceandfire$getGoalSelector().addGoal(1, new VillagerAIFearUntamed((PathfinderMob) mob, LivingEntity.class, 8.0F, 0.8D, 0.8D, VILLAGER_FEAR));
             }
             if (isLivestock(mob) && IafConfig.animalsFearDragons) {
-                mob.goalSelector.addGoal(1, new VillagerAIFearUntamed((PathfinderMob) mob, LivingEntity.class, 30, 1.0D, 0.5D, entity -> entity instanceof IAnimalFear && ((IAnimalFear) entity).shouldAnimalsFear(mob)));
+                ((MobGoalSelectorAccessor) mob).iceandfire$getGoalSelector().addGoal(1, new VillagerAIFearUntamed((PathfinderMob) mob, LivingEntity.class, 30, 1.0D, 0.5D, entity -> entity instanceof IAnimalFear && ((IAnimalFear) entity).shouldAnimalsFear(mob)));
             }
         } catch (Exception e) {
             IceAndFire.LOGGER.warn("Tried to add unique behaviors to vanilla mobs and encountered an error");

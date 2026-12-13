@@ -1,10 +1,10 @@
 package com.github.alexthe666.iceandfire.message;
 
+import com.github.alexthe666.iceandfire.citadel.server.message.PacketBufferUtils;
 import com.github.alexthe666.iceandfire.IceAndFire;
 import com.github.alexthe666.iceandfire.entity.tile.TileEntityPodium;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import com.github.alexthe666.iceandfire.compat.forge.NetworkEvent.LogicalSide;
@@ -27,14 +27,12 @@ public class MessageUpdatePodium {
     }
 
     public static MessageUpdatePodium read(FriendlyByteBuf buf) {
-        return new MessageUpdatePodium(buf.readLong(), ItemStack.OPTIONAL_STREAM_CODEC.decode((RegistryFriendlyByteBuf) buf));
+        return new MessageUpdatePodium(buf.readLong(), PacketBufferUtils.readItemStack(buf));
     }
 
     public static void write(MessageUpdatePodium message, FriendlyByteBuf buf) {
         buf.writeLong(message.blockPos);
-        // Port: Citadel's PacketBufferUtils.writeItemStack used FriendlyByteBuf#writeItem, now ItemStack.OPTIONAL_STREAM_CODEC
-        // (IafNetwork always passes a RegistryFriendlyByteBuf)
-        ItemStack.OPTIONAL_STREAM_CODEC.encode((RegistryFriendlyByteBuf) buf, message.heldStack);
+        PacketBufferUtils.writeItemStack(buf, message.heldStack);
     }
 
     public static class Handler {

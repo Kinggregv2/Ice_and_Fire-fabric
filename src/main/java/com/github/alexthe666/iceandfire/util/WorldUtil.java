@@ -1,6 +1,6 @@
 package com.github.alexthe666.iceandfire.util;
 
-import com.github.alexthe666.iceandfire.mixin.ChunkMapAccessor;
+import com.github.alexthe666.iceandfire.mixin.PathfindingChunkMapAccessor;
 import com.github.alexthe666.iceandfire.world.IafWorldData;
 import com.github.alexthe666.iceandfire.world.IafWorldRegistry;
 import net.minecraft.core.BlockPos;
@@ -47,7 +47,7 @@ public class WorldUtil {
      */
     public static boolean isChunkLoaded(final LevelAccessor world, final int x, final int z) {
         if (world.getChunkSource() instanceof ServerChunkCache serverChunkCache) {
-            final ChunkHolder holder = ((ChunkMapAccessor) serverChunkCache.chunkMap).iceandfire$getVisibleChunkIfPresent(ChunkPos.pack(x, z));
+            final ChunkHolder holder = ((PathfindingChunkMapAccessor) serverChunkCache.chunkMap).iceandfire$getVisibleChunkIfPresent(ChunkPos.pack(x, z));
             if (holder != null) {
                 return holder.getFullChunkFuture().getNow(ChunkHolder.UNLOADED_LEVEL_CHUNK).isSuccess();
             }
