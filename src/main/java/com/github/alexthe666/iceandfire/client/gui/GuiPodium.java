@@ -15,8 +15,7 @@ public class GuiPodium extends AbstractContainerScreen<ContainerPodium> {
     public static final Identifier PODUIM_TEXTURE = Identifier.parse("iceandfire:textures/gui/podium.png");
 
     public GuiPodium(ContainerPodium container, Inventory inv, Component name) {
-        super(container, inv, name);
-        this.imageHeight = 133;
+        super(container, inv, name, 176, 133); // Port: imageHeight is final
     }
 
     @Override

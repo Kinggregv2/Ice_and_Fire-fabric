@@ -45,7 +45,7 @@ public class GuiMyrmexStaff extends Screen {
     @Override
     protected void init() {
         super.init();
-        this.renderables.clear();
+        this.clearWidgets(); // Port: Screen#renderables is private (clears the children too, so they do not pile up on every init)
         this.allRoomButtonPos.clear();
         int i = (this.width - 248) / 2;
         int j = (this.height - 166) / 2;
@@ -118,8 +118,8 @@ public class GuiMyrmexStaff extends Screen {
     }
 
     @Override
-    public void renderBackground(@NotNull GuiGraphicsExtractor ms) {
-        super.renderBackground(ms);
+    public void extractBackground(@NotNull GuiGraphicsExtractor ms, int mouseX, int mouseY, float partialTicks) {
+        super.extractBackground(ms, mouseX, mouseY, partialTicks);
         int i = (this.width - 248) / 2;
         int j = (this.height - 166) / 2;
         ms.blit(RenderPipelines.GUI_TEXTURED, jungle ? JUNGLE_TEXTURE : DESERT_TEXTURE, i, j, 0, 0, 248, 166, 256, 256);

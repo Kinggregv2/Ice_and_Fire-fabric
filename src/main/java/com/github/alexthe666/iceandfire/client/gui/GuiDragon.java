@@ -23,8 +23,7 @@ public class GuiDragon extends AbstractContainerScreen<ContainerDragon> {
     private static final Identifier texture = Identifier.parse("iceandfire:textures/gui/dragon.png");
 
     public GuiDragon(ContainerDragon dragonInv, Inventory playerInv, Component name) {
-        super(dragonInv, playerInv, name);
-        this.imageHeight = 214;
+        super(dragonInv, playerInv, name, 176, 214); // Port: imageHeight is final
     }
 
     @Override

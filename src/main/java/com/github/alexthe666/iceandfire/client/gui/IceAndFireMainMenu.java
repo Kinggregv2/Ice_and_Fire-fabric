@@ -1,7 +1,6 @@
 package com.github.alexthe666.iceandfire.client.gui;
 
 import com.github.alexthe666.iceandfire.IceAndFire;
-import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.math.Axis;
 import net.minecraft.ChatFormatting;
@@ -12,7 +11,6 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
-import net.minecraftforge.client.ForgeHooksClient;
 import org.apache.commons.io.IOUtils;
 import org.jetbrains.annotations.NotNull;
 
@@ -182,15 +180,14 @@ public class IceAndFireMainMenu extends TitleScreen {
                 ms.blit(RenderPipelines.GUI_TEXTURED, drawingTextures[picture.image], (int) (picture.x * widthScale) + middleX, (int) ((picture.y * heightScale) + middleY), 0, 0, (int) imageScale, (int) imageScale, (int) imageScale, (int) imageScale);
             }
         }
-        GlStateManager._enableBlend();
         ms.text(this.minecraft.font, "Ice and Fire " + ChatFormatting.YELLOW + IceAndFire.VERSION, (int) (2), (int) (height - 10), IafGuiUtil.textColor(0xFFFFFFFF), false);
         ms.blit(RenderPipelines.GUI_TEXTURED, MINECRAFT_TITLE_TEXTURES, width / 2 - 256 / 2, 10, 0, 0, 256, 64, 256, 64);
 
-        ForgeHooksClient.renderMainMenu(this, ms, this.minecraft.font, width, height, l);
+        // Port: ForgeHooksClient.renderMainMenu (Forge notifications/branding) has no Fabric equivalent
         if (this.splashText != null) {
             ms.pose().pushMatrix();
             ms.pose().translate((float) ((this.width / 2 + 90)), (float) (70.0D));
-            ms.pose().rotate(Axis.ZP.rotationDegrees(-20.0F));
+            ms.pose().rotate((float) Math.toRadians(-20.0F)); // Port: 2D GUI pose
             float f2 = 1.8F - Mth.abs(Mth.sin((float) (Util.getMillis() % 1000L) / 1000.0F * ((float) Math.PI * 2F)) * 0.1F);
             f2 = f2 * 100.0F / (float) (this.font.width(this.splashText) + 32);
             ms.pose().scale((float) (f2), (float) (f2));
@@ -202,11 +199,16 @@ public class IceAndFireMainMenu extends TitleScreen {
         String s1 = "Copyright Mojang AB. Do not distribute!";
         Font font = this.minecraft.font;
         ms.text(font, s1, width - this.minecraft.font.width(s1) - 2, height - 10, IafGuiUtil.textColor(0xFFFFFFFF));
-        for (int i = 0; i < this.renderables.size(); ++i) {
-            this.renderables.get(i).render(ms, mouseX, mouseY, partialTicks);
+        // Port: Screen#renderables is private; all widgets of this screen are children as well
+        for (net.minecraft.client.gui.components.events.GuiEventListener child : this.children()) {
+            if (child instanceof net.minecraft.client.gui.components.Renderable renderable) {
+                renderable.extractRenderState(ms, mouseX, mouseY, partialTicks);
+            }
         }
-        for (int i = 0; i < this.renderables.size(); i++) {
-            renderables.get(i).render(ms, mouseX, mouseY, this.minecraft.getFrameTime());
+        for (net.minecraft.client.gui.components.events.GuiEventListener child : this.children()) {
+            if (child instanceof net.minecraft.client.gui.components.Renderable renderable) {
+                renderable.extractRenderState(ms, mouseX, mouseY, this.minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false));
+            }
         }
     }
 

@@ -36,7 +36,7 @@ public class GuiHippocampus extends AbstractContainerScreen<HippocampusContainer
     }
 
     @Override
-    public void render(GuiGraphicsExtractor pGuiGraphics,  int mouseX, int mouseY, float partialTicks) {
+    public void extractRenderState(GuiGraphicsExtractor pGuiGraphics,  int mouseX, int mouseY, float partialTicks) {
         // Port: the background is drawn by Screen#extractBackground
         this.mousePosx = mouseX;
         this.mousePosY = mouseY;

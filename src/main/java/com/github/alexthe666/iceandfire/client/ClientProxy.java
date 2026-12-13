@@ -152,17 +152,17 @@ public class ClientProxy extends CommonProxy {
 
     @Override
     public void openBestiaryGui(ItemStack book) {
-        Minecraft.getInstance().setScreen(new GuiBestiary(book));
+        Minecraft.getInstance().gui.setScreen(new GuiBestiary(book));
     }
 
     @Override
     public void openMyrmexStaffGui(ItemStack staff) {
-        Minecraft.getInstance().setScreen(new GuiMyrmexStaff(staff));
+        Minecraft.getInstance().gui.setScreen(new GuiMyrmexStaff(staff));
     }
 
     @Override
     public void openMyrmexAddRoomGui(ItemStack staff, BlockPos pos, Direction facing) {
-        Minecraft.getInstance().setScreen(new GuiMyrmexAddRoom(staff, pos, facing));
+        Minecraft.getInstance().gui.setScreen(new GuiMyrmexAddRoom(staff, pos, facing));
     }
 
     @Override

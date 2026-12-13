@@ -66,9 +66,9 @@ public class GuiDragonForge extends AbstractContainerScreen<ContainerDragonForge
         BlockEntity te = IceAndFire.PROXY.getRefrencedTE();
         int j = 0;
 
-        List<DragonForgeRecipe> recipes = this.minecraft.level.getRecipeManager()
-                .getAllRecipesFor(IafRecipeRegistry.DRAGON_FORGE_TYPE.get())
-                .stream().filter(item ->
+        List<DragonForgeRecipe> recipes = this.minecraft.level.recipeAccess().getSynchronizedRecipes()
+                .getAllOfType(IafRecipeRegistry.DRAGON_FORGE_TYPE.get())
+                .stream().map(net.minecraft.world.item.crafting.RecipeHolder::value).filter(item ->
                         item.isValidInput(tileFurnace.getSlot(0).getItem()) && item.isValidBlood(tileFurnace.getSlot(1).getItem())).collect(Collectors.toList());
         int maxCookTime = recipes.isEmpty() ? 100 : recipes.get(0).getCookTime();
         if (te instanceof TileEntityDragonforge) {
