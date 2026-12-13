@@ -25,8 +25,14 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.ForgeEventFactory;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.EntityReference;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.gamerules.GameRules;
+
+import java.util.UUID;
 
 import org.jspecify.annotations.Nullable;
 import java.util.List;
@@ -141,7 +147,7 @@ public class DragonUtils {
                 double d3 = Vector3d.distanceTo(raytraceresult);
 
                 if (d3 < d2 || d2 == 0.0D) {
-                    if (entity1.getRootVehicle() == rider.getRootVehicle() && !rider.canRiderInteract()) {
+                    if (entity1.getRootVehicle() == rider.getRootVehicle() /* Port: && !rider.canRiderInteract(), Forge default was false */) {
                         if (d2 == 0.0D) {
                             pointedEntity = entity1;
                         }
@@ -295,10 +301,7 @@ public class DragonUtils {
     }
 
     public static boolean isVillager(Entity entity) {
-        var tags =  ForgeRegistries.ENTITY_TYPES.tags();
-        if (tags == null)
-            return false;
-        return entity.getType().is(tags.createTagKey(IafTagRegistry.VILLAGERS));
+        return entity.is(TagKey.create(Registries.ENTITY_TYPE, IafTagRegistry.VILLAGERS));
     }
 
     public static boolean isAnimaniaMob(Entity entity) {
@@ -306,11 +309,11 @@ public class DragonUtils {
     }
 
     public static boolean isDragonTargetable(Entity entity, Identifier tag) {
-        return entity.getType().is(ForgeRegistries.ENTITY_TYPES.tags().createTagKey(tag));
+        return entity.is(TagKey.create(Registries.ENTITY_TYPE, tag));
     }
 
     public static String getDimensionName(Level world) {
-        return world.dimension().location().toString();
+        return world.dimension().identifier().toString();
     }
 
     public static boolean isInHomeDimension(EntityDragonBase dragonBase) {
@@ -318,7 +321,7 @@ public class DragonUtils {
     }
 
     public static boolean canDragonBreak(final BlockState state, final Entity entity) {
-        if (!ForgeEventFactory.getMobGriefingEvent(entity.level(), entity)) {
+        if (!isMobGriefingAllowed(entity)) {
             return false;
         }
 
@@ -329,9 +332,38 @@ public class DragonUtils {
 
     public static boolean hasSameOwner(TamableAnimal cockatrice, Entity entity) {
         if (entity instanceof TamableAnimal tameable) {
-            return tameable.getOwnerUUID() != null && cockatrice.getOwnerUUID() != null && tameable.getOwnerUUID().equals(cockatrice.getOwnerUUID());
+            return getOwnerUUID(tameable) != null && getOwnerUUID(cockatrice) != null && getOwnerUUID(tameable).equals(getOwnerUUID(cockatrice));
         }
         return false;
+    }
+
+    /** Port: TamableAnimal#getOwnerUUID() was replaced by an EntityReference */
+    public static @Nullable UUID getOwnerUUID(TamableAnimal tamable) {
+        EntityReference<LivingEntity> owner = tamable.getOwnerReference();
+        return owner == null ? null : owner.getUUID();
+    }
+
+    /**
+     * Port: replaces Forge's ForgeEventFactory#getMobGriefingEvent, which returned the mobGriefing game rule.
+     * Client levels have no game rules anymore; the client default (true) is kept there.
+     */
+    public static boolean isMobGriefingAllowed(Entity entity) {
+        return !(entity.level() instanceof ServerLevel serverLevel) || serverLevel.getGameRules().get(GameRules.MOB_GRIEFING);
+    }
+
+    /**
+     * Port: replaces Forge's IForgeBlockState#isBurning(level, pos), whose default matched the blocks vanilla treats
+     * as burning (fire and lava).
+     */
+    public static boolean isBurning(BlockState state) {
+        return state.is(net.minecraft.tags.BlockTags.FIRE) || state.is(Blocks.LAVA);
+    }
+
+    /** Port: BlockState#blocksMotion() was removed; this is its 1.20.1 implementation. */
+    @SuppressWarnings("deprecation")
+    public static boolean blocksMotion(BlockState state) {
+        Block block = state.getBlock();
+        return block != Blocks.COBWEB && block != Blocks.BAMBOO_SAPLING && state.isSolid();
     }
 
     public static boolean isAlive(final LivingEntity entity) {

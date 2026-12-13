@@ -1,17 +1,15 @@
 package com.github.alexthe666.iceandfire.entity;
 
 import com.github.alexthe666.iceandfire.item.IafItemRegistry;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.network.NetworkHooks;
-import net.minecraftforge.network.PlayMessages;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.Nullable;
 
 public class EntityDragonArrow extends AbstractArrow {
 
@@ -22,38 +20,37 @@ public class EntityDragonArrow extends AbstractArrow {
 
     public EntityDragonArrow(EntityType<? extends AbstractArrow> typeIn, double x, double y, double z,
                              Level world) {
-        super(typeIn, x, y, z, world);
+        // Port: arrows carry their pickup item stack (and the weapon) since 1.20.5
+        super(typeIn, x, y, z, world, new ItemStack(IafItemRegistry.DRAGONBONE_ARROW.get()), null);
         this.setBaseDamage(10);
     }
 
-    public EntityDragonArrow(PlayMessages.SpawnEntity spawnEntity, Level worldIn) {
-        this(IafEntityRegistry.DRAGON_ARROW.get(), worldIn);
-    }
-
-    @Override
-    public @NotNull Packet<ClientGamePacketListener> getAddEntityPacket() {
-        return NetworkHooks.getEntitySpawningPacket(this);
-    }
+    // Port: the Forge client spawn factory constructor (PlayMessages.SpawnEntity) and the NetworkHooks spawn packet
+    // override are not needed on Fabric
 
     public EntityDragonArrow(EntityType<? extends AbstractArrow> typeIn, LivingEntity shooter, Level worldIn) {
-        super(typeIn, shooter, worldIn);
+        this(typeIn, shooter, worldIn, new ItemStack(IafItemRegistry.DRAGONBONE_ARROW.get()), null);
+    }
+
+    public EntityDragonArrow(EntityType<? extends AbstractArrow> typeIn, LivingEntity shooter, Level worldIn, ItemStack pickupItemStack, @Nullable ItemStack firedFromWeapon) {
+        super(typeIn, shooter, worldIn, pickupItemStack, firedFromWeapon);
         this.setBaseDamage(10.0F);
     }
 
     @Override
-    public void addAdditionalSaveData(@NotNull CompoundTag tagCompound) {
+    public void addAdditionalSaveData(@NotNull ValueOutput tagCompound) {
         super.addAdditionalSaveData(tagCompound);
         tagCompound.putDouble("damage", 10);
     }
 
     @Override
-    public void readAdditionalSaveData(@NotNull CompoundTag tagCompund) {
+    public void readAdditionalSaveData(@NotNull ValueInput tagCompund) {
         super.readAdditionalSaveData(tagCompund);
         this.setBaseDamage(tagCompund.getDoubleOr("damage", 0.0D));
     }
 
     @Override
-    protected @NotNull ItemStack getPickupItem() {
+    protected @NotNull ItemStack getDefaultPickupItem() {
         return new ItemStack(IafItemRegistry.DRAGONBONE_ARROW.get());
     }
 

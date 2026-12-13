@@ -3,6 +3,8 @@ package com.github.alexthe666.iceandfire.entity.util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 
 
 public class HomePosition {
@@ -18,6 +20,11 @@ public class HomePosition {
 
     public HomePosition(CompoundTag compound, Level world) {
         read(compound, world);
+    }
+
+    // Port: entities now save through ValueInput/ValueOutput; same keys as the CompoundTag versions
+    public HomePosition(ValueInput input, Level world) {
+        read(input, world);
     }
 
     public HomePosition(BlockPos pos, Level world) {
@@ -68,5 +75,29 @@ public class HomePosition {
             this.dimension = compound.getStringOr("HomeDimension", "");
         return this;
     }
-}
 
+    public ValueOutput write(ValueOutput output) {
+        output.putInt("HomeAreaX", this.x);
+        output.putInt("HomeAreaY", this.y);
+        output.putInt("HomeAreaZ", this.z);
+        if (dimension != null)
+            output.putString("HomeDimension", this.dimension);
+        return output;
+    }
+
+    public HomePosition read(ValueInput input, Level world) {
+        read(input);
+        if (this.dimension == null)
+            this.dimension = DragonUtils.getDimensionName(world);
+        return this;
+    }
+
+    public HomePosition read(ValueInput input) {
+        input.getInt("HomeAreaX").ifPresent(value -> this.x = value);
+        input.getInt("HomeAreaY").ifPresent(value -> this.y = value);
+        input.getInt("HomeAreaZ").ifPresent(value -> this.z = value);
+        pos = new BlockPos(x, y, z);
+        input.getString("HomeDimension").ifPresent(value -> this.dimension = value);
+        return this;
+    }
+}
