@@ -90,7 +90,8 @@ public class CustomToolMaterial {
     }
 
     public ToolMaterial toToolMaterial() {
-        return new ToolMaterial(getIncorrectBlocksForDrops(), getUses(), getSpeed(), getAttackDamageBonus(), getEnchantmentValue(), NO_REPAIR);
+        return new ToolMaterial(getIncorrectBlocksForDrops(), getUses(), getSpeed(), getAttackDamageBonus(), Math.max(1, getEnchantmentValue()), NO_REPAIR);
+        // Port: 26.3 rejects enchantability 0; items whose material had 0 drop the enchantable component (see ITieredItem.applyTier)
     }
 
     public @Nullable HolderSet<Item> getRepairIngredient(HolderLookup.Provider registries) {

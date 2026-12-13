@@ -8,6 +8,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.*;
 import net.minecraft.world.level.Level;
 
@@ -19,11 +20,12 @@ import net.minecraft.world.level.Level;
 public class DragonForgeRecipe implements Recipe<TileEntityDragonforge> {
     private final Ingredient input;
     private final Ingredient blood;
-    private final ItemStack result;
+    // Port: recipe results are ItemStackTemplate in 26.3 (item components are not bound while recipes load)
+    private final ItemStackTemplate result;
     private final String dragonType;
     private final int cookTime;
 
-    public DragonForgeRecipe(Ingredient input, Ingredient blood, ItemStack result, String dragonType, int cookTime) {
+    public DragonForgeRecipe(Ingredient input, Ingredient blood, ItemStackTemplate result, String dragonType, int cookTime) {
         this.input = input;
         this.blood = blood;
         this.result = result;
@@ -65,13 +67,17 @@ public class DragonForgeRecipe implements Recipe<TileEntityDragonforge> {
         return this.blood.test(blood);
     }
 
-    public ItemStack getResultItem() {
+    public ItemStackTemplate getResultTemplate() {
         return result;
+    }
+
+    public ItemStack getResultItem() {
+        return result.create();
     }
 
     @Override
     public ItemStack assemble(TileEntityDragonforge dragonforge) {
-        return result;
+        return result.create();
     }
 
     @Override
@@ -115,7 +121,7 @@ public class DragonForgeRecipe implements Recipe<TileEntityDragonforge> {
             Ingredient.CODEC.fieldOf("input").forGetter(DragonForgeRecipe::getInput),
             Ingredient.CODEC.fieldOf("blood").forGetter(DragonForgeRecipe::getBlood),
             Codec.INT.fieldOf("cook_time").forGetter(DragonForgeRecipe::getCookTime),
-            ItemStack.CODEC.fieldOf("result").forGetter(DragonForgeRecipe::getResultItem)
+            ItemStackTemplate.CODEC.fieldOf("result").forGetter(DragonForgeRecipe::getResultTemplate)
         ).apply(i, (dragonType, input, blood, cookTime, result) -> new DragonForgeRecipe(input, blood, result, dragonType, cookTime)));
 
         public static final StreamCodec<RegistryFriendlyByteBuf, DragonForgeRecipe> STREAM_CODEC = StreamCodec.composite(
@@ -123,7 +129,7 @@ public class DragonForgeRecipe implements Recipe<TileEntityDragonforge> {
             ByteBufCodecs.STRING_UTF8, DragonForgeRecipe::getDragonType,
             Ingredient.CONTENTS_STREAM_CODEC, DragonForgeRecipe::getInput,
             Ingredient.CONTENTS_STREAM_CODEC, DragonForgeRecipe::getBlood,
-            ItemStack.STREAM_CODEC, DragonForgeRecipe::getResultItem,
+            ItemStackTemplate.STREAM_CODEC, DragonForgeRecipe::getResultTemplate,
             (cookTime, dragonType, input, blood, result) -> new DragonForgeRecipe(input, blood, result, dragonType, cookTime));
 
         public static RecipeSerializer<DragonForgeRecipe> create() {

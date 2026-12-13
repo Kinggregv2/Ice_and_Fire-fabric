@@ -19,6 +19,10 @@ public interface ITieredItem {
      */
     static Item.Properties applyTier(CustomToolMaterial tier, Item.Properties properties) {
         tier.applyRepairable(properties, IafItemRegistry::setRepairMaterials);
+        if (tier.getEnchantmentValue() <= 0) {
+            // Port: enchantability 0 meant "not enchantable at the table" in 1.20.1; 26.3 expresses that by having no enchantable component
+            properties.component(DataComponents.ENCHANTABLE, null);
+        }
         if (tier.getTag() == DragonSteelTier.DRAGONSTEEL_TIER_TAG) {
             properties.modifyComponent(DataComponents.MAX_DAMAGE, (old, registries, id) -> {
                 Item item = BuiltInRegistries.ITEM.getValue(id);

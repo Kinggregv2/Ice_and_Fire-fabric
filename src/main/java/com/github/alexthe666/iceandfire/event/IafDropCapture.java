@@ -1,4 +1,4 @@
-package com.github.alexthe666.iceandfire.mixin;
+package com.github.alexthe666.iceandfire.event;
 
 import net.minecraft.world.entity.item.ItemEntity;
 import org.jspecify.annotations.Nullable;
