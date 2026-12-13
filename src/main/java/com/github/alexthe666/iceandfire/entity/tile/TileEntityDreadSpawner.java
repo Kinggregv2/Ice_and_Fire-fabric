@@ -1,7 +1,13 @@
 package com.github.alexthe666.iceandfire.entity.tile;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.BaseSpawner;
@@ -33,11 +39,12 @@ public class TileEntityDreadSpawner extends SpawnerBlockEntity {
 
         }
 
-        @Override
-        @javax.annotation.Nullable
-        public net.minecraft.world.level.block.entity.BlockEntity getSpawnerBlockEntity() {
-            return TileEntityDreadSpawner.this;
-        }
+        // Port: Forge-only BaseSpawner#getSpawnerBlockEntity (used by Forge spawn events), removed:
+        // @Override
+        // @javax.annotation.Nullable
+        // public net.minecraft.world.level.block.entity.BlockEntity getSpawnerBlockEntity() {
+        //     return TileEntityDreadSpawner.this;
+        // }
     };
 
     public TileEntityDreadSpawner(BlockPos pos, BlockState state) {
@@ -45,16 +52,27 @@ public class TileEntityDreadSpawner extends SpawnerBlockEntity {
         this.type = IafTileEntityRegistry.DREAD_SPAWNER.get();
     }
 
+    // Port: SpawnerBlockEntity always uses the vanilla MOB_SPAWNER type, which does not accept the dread spawner
+    // block. 26.3 validates the state when the block entity is created, so check against our own type instead.
     @Override
-    public void load(@NotNull CompoundTag p_155760_) {
-        super.load(p_155760_);
+    public boolean isValidBlockState(@NotNull BlockState blockState) {
+        return IafTileEntityRegistry.DREAD_SPAWNER.get().isValid(blockState);
+    }
+
+    @Override
+    public @NotNull Holder<BlockEntityType<?>> typeHolder() {
+        return this.getType().builtInRegistryHolder();
+    }
+
+    @Override
+    public void loadAdditional(@NotNull ValueInput p_155760_) {
+        super.loadAdditional(p_155760_);
         this.spawner.load(this.level, this.worldPosition, p_155760_);
     }
 
-    public CompoundTag save(CompoundTag p_59795_) {
+    public void save(ValueOutput p_59795_) {
         super.saveAdditional(p_59795_);
         this.spawner.save(p_59795_);
-        return p_59795_;
     }
 
     public static void clientTick(Level p_155755_, BlockPos p_155756_, BlockState p_155757_, TileEntityDreadSpawner p_155758_) {
@@ -72,8 +90,10 @@ public class TileEntityDreadSpawner extends SpawnerBlockEntity {
     }
 
     @Override
-    public @NotNull CompoundTag getUpdateTag() {
-        CompoundTag compoundtag = this.save(new CompoundTag());
+    public @NotNull CompoundTag getUpdateTag(HolderLookup.@NotNull Provider registries) {
+        TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, registries);
+        this.save(output);
+        CompoundTag compoundtag = output.buildResult();
         compoundtag.remove("SpawnPotentials");
         return compoundtag;
     }
@@ -83,10 +103,7 @@ public class TileEntityDreadSpawner extends SpawnerBlockEntity {
         return this.spawner.onEventTriggered(this.level, p_59797_) || super.triggerEvent(p_59797_, p_59798_);
     }
 
-    @Override
-    public boolean onlyOpCanSetNbt() {
-        return true;
-    }
+    // Port: onlyOpCanSetNbt moved to the block entity type (canPotentiallyExecuteCommands in IafTileEntityRegistry)
 
     @Override
     public @NotNull BaseSpawner getSpawner() {

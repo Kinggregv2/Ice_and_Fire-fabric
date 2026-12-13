@@ -1,5 +1,9 @@
 package com.github.alexthe666.iceandfire.block;
 
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ScheduledTickAccess;
+import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
@@ -33,8 +37,7 @@ public class BlockGoldPile extends Block {
 
     public BlockGoldPile() {
         super(
-            Properties
-                .of()
+            RegistrationContext.blockProps()
                 .mapColor(MapColor.DIRT)
                 .strength(0.3F, 1)
                 .randomTicks()
@@ -45,7 +48,7 @@ public class BlockGoldPile extends Block {
     }
 
     @Override
-    public boolean isPathfindable(@NotNull BlockState state, @NotNull BlockGetter worldIn, @NotNull BlockPos pos, PathComputationType type) {
+    public boolean isPathfindable(@NotNull BlockState state, PathComputationType type) {
         switch (type) {
             case LAND:
                 return state.getValue(LAYERS) < 5;
@@ -94,8 +97,9 @@ public class BlockGoldPile extends Block {
     }
 
     @Override
-    public @NotNull BlockState updateShape(BlockState stateIn, @NotNull Direction facing, @NotNull BlockState facingState, @NotNull LevelAccessor worldIn, @NotNull BlockPos currentPos, @NotNull BlockPos facingPos) {
-        return !stateIn.canSurvive(worldIn, currentPos) ? Blocks.AIR.defaultBlockState() : super.updateShape(stateIn, facing, facingState, worldIn, currentPos, facingPos);
+    // Port: updateShape parameters were reordered and gained ScheduledTickAccess/RandomSource
+    public @NotNull BlockState updateShape(@NotNull BlockState stateIn, @NotNull LevelReader worldIn, @NotNull ScheduledTickAccess scheduledTickAccess, @NotNull BlockPos currentPos, @NotNull Direction facing, @NotNull BlockPos facingPos, @NotNull BlockState facingState, @NotNull RandomSource random) {
+        return !stateIn.canSurvive(worldIn, currentPos) ? Blocks.AIR.defaultBlockState() : super.updateShape(stateIn, worldIn, scheduledTickAccess, currentPos, facing, facingPos, facingState, random);
     }
 
 
@@ -117,8 +121,9 @@ public class BlockGoldPile extends Block {
     }
 
     @Override
-    public @NotNull InteractionResult use(@NotNull BlockState state, @NotNull Level worldIn, @NotNull BlockPos pos, Player playerIn, @NotNull InteractionHand handIn, @NotNull BlockHitResult resultIn) {
-        ItemStack item = playerIn.getInventory().getSelected();
+    // Port: use(...) -> useItemOn(...) (called for both hands like the old use)
+    public @NotNull InteractionResult useItemOn(@NotNull ItemStack heldItemStack, @NotNull BlockState state, @NotNull Level worldIn, @NotNull BlockPos pos, Player playerIn, @NotNull InteractionHand handIn, @NotNull BlockHitResult resultIn) {
+        ItemStack item = playerIn.getInventory().getSelectedItem();
 
         if (!item.isEmpty()) {
             if (item.getItem() != null) {
@@ -130,9 +135,9 @@ public class BlockGoldPile extends Block {
                                 item.shrink(1);
 
                                 if (item.isEmpty()) {
-                                    playerIn.getInventory().setItem(playerIn.getInventory().selected, ItemStack.EMPTY);
+                                    playerIn.getInventory().setItem(playerIn.getInventory().getSelectedSlot(), ItemStack.EMPTY);
                                 } else {
-                                    playerIn.getInventory().setItem(playerIn.getInventory().selected, item);
+                                    playerIn.getInventory().setItem(playerIn.getInventory().getSelectedSlot(), item);
                                 }
                             }
                             return InteractionResult.SUCCESS;

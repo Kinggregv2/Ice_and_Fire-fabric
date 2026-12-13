@@ -1,5 +1,7 @@
 package com.github.alexthe666.iceandfire.block;
 
+import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.item.Item;
@@ -7,7 +9,7 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.BushBlock;
+import net.minecraft.world.level.block.VegetationBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
@@ -18,20 +20,19 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.Random;
 
-public class BlockElementalFlower extends BushBlock {
+public class BlockElementalFlower extends VegetationBlock { // Port: 1.20 BushBlock is now VegetationBlock (BushBlock is the new bush plant)
     public Item itemBlock;
     protected static final VoxelShape SHAPE = Block.box(2.0D, 0.0D, 2.0D, 14.0D, 13.0D, 14.0D);
 
     public BlockElementalFlower() {
         super(
-            Properties
-                .of()
+            RegistrationContext.blockProps()
                 .mapColor(MapColor.PLANT)
                 .replaceable()
                 .ignitedByLava()
-                .pushReaction(PushReaction.DESTROY)
+                .pushReaction(PushReaction.POPPED)
                 .noOcclusion()
-                .noCollission()
+                .noCollision()
                 .dynamicShape()
                 .randomTicks()
                 .sound(SoundType.GRASS)
@@ -54,9 +55,9 @@ public class BlockElementalFlower extends BushBlock {
         if (this == IafBlockRegistry.FIRE_LILY.get()) {
             return soil.is(BlockTags.SAND) || soil.is(Blocks.NETHERRACK);
         } else if (this == IafBlockRegistry.LIGHTNING_LILY.get()) {
-            return soil.is(BlockTags.DIRT) || soil.is(Blocks.GRASS);
+            return soil.is(BlockTags.DIRT) || soil.is(Blocks.SHORT_GRASS); // Port: GRASS was renamed SHORT_GRASS
         } else {
-            return soil.is(BlockTags.ICE) || soil.is(BlockTags.SNOW) || soil.is(BlockTags.SNOW_LAYER_CAN_SURVIVE_ON);
+            return soil.is(BlockTags.ICE) || soil.is(BlockTags.SNOW) || soil.is(BlockTags.SUPPORT_OVERRIDE_SNOW_LAYER); // Port: tag renamed from snow_layer_can_survive_on
         }
     }
 

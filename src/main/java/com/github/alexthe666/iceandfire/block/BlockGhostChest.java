@@ -1,10 +1,13 @@
 package com.github.alexthe666.iceandfire.block;
 
+import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
+
 import com.github.alexthe666.iceandfire.entity.tile.IafTileEntityRegistry;
 import com.github.alexthe666.iceandfire.entity.tile.TileEntityGhostChest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.stats.Stat;
 import net.minecraft.stats.Stats;
 import net.minecraft.util.Mth;
@@ -21,15 +24,17 @@ import org.jetbrains.annotations.NotNull;
 public class BlockGhostChest extends ChestBlock {
 
     public BlockGhostChest() {
+        // Port: ChestBlock takes the block entity type and the open/close sounds (hard-coded chest sounds in 1.20) first
         super(
-            Properties
-                .of()
+            IafTileEntityRegistry.GHOST_CHEST::get,
+            SoundEvents.CHEST_OPEN,
+            SoundEvents.CHEST_CLOSE,
+            RegistrationContext.blockProps()
                 .mapColor(MapColor.WOOD)
                 .instrument(NoteBlockInstrument.BASS)
                 .ignitedByLava()
                 .strength(2.5F)
-                .sound(SoundType.WOOD),
-                IafTileEntityRegistry.GHOST_CHEST::get
+                .sound(SoundType.WOOD)
         );
     }
 

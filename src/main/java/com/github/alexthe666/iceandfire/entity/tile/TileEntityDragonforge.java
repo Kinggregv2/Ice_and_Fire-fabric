@@ -9,11 +9,14 @@ import com.github.alexthe666.iceandfire.inventory.ContainerDragonForge;
 import com.github.alexthe666.iceandfire.message.MessageUpdateDragonforge;
 import com.github.alexthe666.iceandfire.recipe.DragonForgeRecipe;
 import com.github.alexthe666.iceandfire.recipe.IafRecipeRegistry;
+import net.fabricmc.fabric.api.transfer.v1.item.ContainerStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.util.Mth;
@@ -30,16 +33,19 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.wrapper.SidedInvWrapper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeInput;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.NotNull;
 
 import org.jspecify.annotations.Nullable;
 import java.util.List;
 import java.util.Optional;
 
-public class TileEntityDragonforge extends BaseContainerBlockEntity implements WorldlyContainer {
+// Port: also a RecipeInput so DragonForgeRecipe can keep matching against the forge itself (Recipe<T extends RecipeInput>)
+public class TileEntityDragonforge extends BaseContainerBlockEntity implements WorldlyContainer, RecipeInput {
 
     private static final int[] SLOTS_TOP = new int[]{0, 1};
     private static final int[] SLOTS_BOTTOM = new int[]{2};
@@ -50,8 +56,8 @@ public class TileEntityDragonforge extends BaseContainerBlockEntity implements W
     public int fireType;
     public int cookTime;
     public int lastDragonFlameTimer = 0;
-    net.minecraftforge.common.util.LazyOptional<? extends IItemHandler>[] handlers = SidedInvWrapper
-        .create(this, Direction.UP, Direction.DOWN, Direction.NORTH);
+    // Port: the Forge SidedInvWrapper handlers are gone; vanilla hoppers and the Fabric transfer API use the
+    // WorldlyContainer implementation directly (see IafTileEntityRegistry for the bricks/inputs that forward to it)
     private NonNullList<ItemStack> forgeItemStacks = NonNullList.withSize(3, ItemStack.EMPTY);
     private boolean prevAssembled;
     private boolean canAddFlameAgain = true;
@@ -198,15 +204,31 @@ public class TileEntityDragonforge extends BaseContainerBlockEntity implements W
     }
 
     @Override
-    public void load(@NotNull CompoundTag compound) {
-        super.load(compound);
+    protected @NotNull NonNullList<ItemStack> getItems() {
+        return this.forgeItemStacks;
+    }
+
+    @Override
+    protected void setItems(@NotNull NonNullList<ItemStack> items) {
+        this.forgeItemStacks = items;
+    }
+
+    @Override
+    public int size() {
+        return this.getContainerSize();
+    }
+
+    @Override
+    public void loadAdditional(@NotNull ValueInput compound) {
+        super.loadAdditional(compound);
         this.forgeItemStacks = NonNullList.withSize(this.getContainerSize(), ItemStack.EMPTY);
         ContainerHelper.loadAllItems(compound, this.forgeItemStacks);
         this.cookTime = compound.getIntOr("CookTime", 0);
     }
 
     @Override
-    public void saveAdditional(CompoundTag compound) {
+    public void saveAdditional(@NotNull ValueOutput compound) {
+        // Port: like the original, does not call super (lock and custom name are not saved)
         compound.putInt("CookTime", (short) this.cookTime);
         ContainerHelper.saveAllItems(compound, this.forgeItemStacks);
     }
@@ -258,12 +280,21 @@ public class TileEntityDragonforge extends BaseContainerBlockEntity implements W
                 .orElseGet(() -> new ItemStack(getDefaultOutput()));
     }
 
+    // Port: since 1.21.2 the full recipe manager only exists on the server. The client uses the recipes that the
+    // Fabric recipe API synchronizes (the dragon forge serializer must be registered with
+    // RecipeSynchronization.synchronizeRecipeSerializer).
     public Optional<DragonForgeRecipe> getCurrentRecipe() {
-        return level.getRecipeManager().getRecipeFor(IafRecipeRegistry.DRAGON_FORGE_TYPE.get(), this, level);
+        if (level instanceof ServerLevel serverLevel) {
+            return serverLevel.recipeAccess().getRecipeFor(IafRecipeRegistry.DRAGON_FORGE_TYPE.get(), this, level).map(RecipeHolder::value);
+        }
+        return level.recipeAccess().getSynchronizedRecipes().getFirstMatch(IafRecipeRegistry.DRAGON_FORGE_TYPE.get(), this, level).map(RecipeHolder::value);
     }
 
     public List<DragonForgeRecipe> getRecipes() {
-        return level.getRecipeManager().getAllRecipesFor(IafRecipeRegistry.DRAGON_FORGE_TYPE.get());
+        if (level instanceof ServerLevel serverLevel) {
+            return serverLevel.recipeAccess().getAllOfType(IafRecipeRegistry.DRAGON_FORGE_TYPE.get()).stream().map(RecipeHolder::value).toList();
+        }
+        return level.recipeAccess().getSynchronizedRecipes().getAllOfType(IafRecipeRegistry.DRAGON_FORGE_TYPE.get()).stream().map(RecipeHolder::value).toList();
     }
 
     public boolean canSmelt() {
@@ -354,19 +385,13 @@ public class TileEntityDragonforge extends BaseContainerBlockEntity implements W
         this.forgeItemStacks.clear();
     }
 
-    @Override
-    public <T> net.minecraftforge.common.util.@NotNull LazyOptional<T> getCapability(
-        net.minecraftforge.common.capabilities.@NotNull Capability<T> capability, @Nullable Direction facing) {
-        if (!this.remove && facing != null
-            && capability == ForgeCapabilities.ITEM_HANDLER) {
-            if (facing == Direction.UP)
-                return handlers[0].cast();
-            if (facing == Direction.DOWN)
-                return handlers[1].cast();
-            else
-                return handlers[2].cast();
+    // Port: was getCapability(ITEM_HANDLER, facing) returning the SidedInvWrapper for that side (none for a null side
+    // or a removed block entity). Used by the bricks and inputs; the core itself is a WorldlyContainer.
+    public @Nullable Storage<ItemVariant> getItemStorage(@Nullable Direction facing) {
+        if (!this.remove && facing != null) {
+            return ContainerStorage.of(this, facing);
         }
-        return super.getCapability(capability, facing);
+        return null;
     }
 
     @Override
@@ -416,14 +441,11 @@ public class TileEntityDragonforge extends BaseContainerBlockEntity implements W
         return ClientboundBlockEntityDataPacket.create(this);
     }
 
-    @Override
-    public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket packet) {
-        load(packet.getTag());
-    }
+    // Port: Forge onDataPacket(load(tag)) is what vanilla does now when the packet arrives
 
     @Override
-    public @NotNull CompoundTag getUpdateTag() {
-        return this.saveWithFullMetadata();
+    public @NotNull CompoundTag getUpdateTag(HolderLookup.@NotNull Provider registries) {
+        return this.saveWithFullMetadata(registries);
     }
 
     public boolean assembled() {
