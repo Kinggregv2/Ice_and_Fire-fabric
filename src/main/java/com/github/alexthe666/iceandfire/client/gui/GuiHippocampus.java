@@ -5,6 +5,7 @@ import com.github.alexthe666.iceandfire.entity.EntityHippocampus;
 import com.github.alexthe666.iceandfire.inventory.HippocampusContainerMenu;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
@@ -22,39 +23,40 @@ public class GuiHippocampus extends AbstractContainerScreen<HippocampusContainer
     }
 
     @Override
-    protected void renderLabels(GuiGraphicsExtractor pGuiGraphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor pGuiGraphics, int mouseX, int mouseY) {
         int k = 0;
         int l = 0;
         Entity entity = IceAndFire.PROXY.getReferencedMob();
-        Font font = this.getMinecraft().font;
+        Font font = this.minecraft.font;
         if (entity instanceof EntityHippocampus) {
             EntityHippocampus hippo = (EntityHippocampus) entity;
-            pGuiGraphics.drawString(font, hippo.getDisplayName().getString(), l + 8, 6, 4210752, false);
+            pGuiGraphics.text(font, hippo.getDisplayName().getString(), l + 8, 6, IafGuiUtil.textColor(4210752), false);
         }
-        pGuiGraphics.drawString(font, this.playerInventoryTitle, k + 8, l + this.imageHeight - 96 + 2, 4210752, false);
+        pGuiGraphics.text(font, this.playerInventoryTitle, k + 8, l + this.imageHeight - 96 + 2, IafGuiUtil.textColor(4210752), false);
     }
 
     @Override
     public void render(GuiGraphicsExtractor pGuiGraphics,  int mouseX, int mouseY, float partialTicks) {
-        this.renderBackground(pGuiGraphics);
+        // Port: the background is drawn by Screen#extractBackground
         this.mousePosx = mouseX;
         this.mousePosY = mouseY;
-        super.render(pGuiGraphics, mouseX, mouseY, partialTicks);
-        this.renderTooltip(pGuiGraphics, mouseX, mouseY);
+        super.extractRenderState(pGuiGraphics, mouseX, mouseY, partialTicks);
+        // Port: tooltips are extracted by AbstractContainerScreen#extractRenderState
     }
 
     @Override
-    protected void renderBg(GuiGraphicsExtractor pGuiGraphics, float partialTicks, int mouseX, int mouseY) {
+    public void extractBackground(GuiGraphicsExtractor pGuiGraphics, int mouseX, int mouseY, float partialTicks) {
+        super.extractBackground(pGuiGraphics, mouseX, mouseY, partialTicks); // Port: renderBg -> extractBackground (super draws the screen background)
         int i = (this.width - this.imageWidth) / 2;
         int j = (this.height - this.imageHeight) / 2;
-        pGuiGraphics.blit(TEXTURE, i, j, 0, 0, this.imageWidth, this.imageHeight);
+        pGuiGraphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, i, j, 0, 0, this.imageWidth, this.imageHeight, 256, 256);
         Entity entity = IceAndFire.PROXY.getReferencedMob();
         if (entity instanceof EntityHippocampus) {
             EntityHippocampus hippo = (EntityHippocampus) entity;
             if (hippo.isChested()) {
-                pGuiGraphics.blit(TEXTURE, i + 79, j + 17, 0, this.imageHeight, 5 * 18, 54);
+                pGuiGraphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, i + 79, j + 17, 0, this.imageHeight, 5 * 18, 54, 256, 256);
             }
-            InventoryScreen.renderEntityInInventoryFollowsMouse(pGuiGraphics,i + 51, j + 60, 17, i + 51 - this.mousePosx, j + 75 - 50 - this.mousePosY,
+            IafGuiUtil.renderEntityInInventoryFollowsMouse(pGuiGraphics,i + 51, j + 60, 17, i + 51 - this.mousePosx, j + 75 - 50 - this.mousePosY,
                 hippo);
         }
     }

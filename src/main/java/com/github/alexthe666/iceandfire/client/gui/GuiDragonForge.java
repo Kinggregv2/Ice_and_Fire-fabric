@@ -9,6 +9,7 @@ import com.github.alexthe666.iceandfire.recipe.IafRecipeRegistry;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
@@ -33,18 +34,18 @@ public class GuiDragonForge extends AbstractContainerScreen<ContainerDragonForge
     }
 
     @Override
-    protected void renderLabels(GuiGraphicsExtractor pGuiGraphics, int mouseX, int mouseY) {
-        Font font = this.getMinecraft().font;
+    protected void extractLabels(GuiGraphicsExtractor pGuiGraphics, int mouseX, int mouseY) {
+        Font font = this.minecraft.font;
         if (tileFurnace != null) {
             String s = I18n.get("block.iceandfire.dragonforge_" + DragonType.getNameFromInt(dragonType) + "_core");
-            pGuiGraphics.drawString(this.font, s, this.imageWidth / 2 - font.width(s) / 2, 6, 4210752, false);
+            pGuiGraphics.text(this.font, s, this.imageWidth / 2 - font.width(s) / 2, 6, IafGuiUtil.textColor(4210752), false);
         }
-        pGuiGraphics.drawString(this.font, this.playerInventoryTitle, 8, this.imageHeight - 96 + 2, 4210752, false);
+        pGuiGraphics.text(this.font, this.playerInventoryTitle, 8, this.imageHeight - 96 + 2, IafGuiUtil.textColor(4210752), false);
     }
 
     @Override
-    protected void renderBg(GuiGraphicsExtractor pGuiGraphics, float pPartialTick, int pMouseX, int pMouseY) {
-        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+    public void extractBackground(GuiGraphicsExtractor pGuiGraphics, int pMouseX, int pMouseY, float pPartialTick) {
+        super.extractBackground(pGuiGraphics, pMouseX, pMouseY, pPartialTick); // Port: renderBg -> extractBackground (super draws the screen background)
         Identifier texture = TEXTURE_FIRE;
         if (dragonType == 0) {
             texture = TEXTURE_FIRE;
@@ -56,16 +57,16 @@ public class GuiDragonForge extends AbstractContainerScreen<ContainerDragonForge
 
         int k = (this.width - this.imageWidth) / 2;
         int l = (this.height - this.imageHeight) / 2;
-        pGuiGraphics.blit(texture, k, l, 0, 0, this.imageWidth, this.imageHeight);
+        pGuiGraphics.blit(RenderPipelines.GUI_TEXTURED, texture, k, l, 0, 0, this.imageWidth, this.imageHeight, 256, 256);
         int i1 = this.getCookTime(126);
-        pGuiGraphics.blit(texture, k + 12, l + 23, 0, 166, i1, 38);
+        pGuiGraphics.blit(RenderPipelines.GUI_TEXTURED, texture, k + 12, l + 23, 0, 166, i1, 38, 256, 256);
     }
 
     private int getCookTime(int p_175381_1_) {
         BlockEntity te = IceAndFire.PROXY.getRefrencedTE();
         int j = 0;
 
-        List<DragonForgeRecipe> recipes = this.getMinecraft().level.getRecipeManager()
+        List<DragonForgeRecipe> recipes = this.minecraft.level.getRecipeManager()
                 .getAllRecipesFor(IafRecipeRegistry.DRAGON_FORGE_TYPE.get())
                 .stream().filter(item ->
                         item.isValidInput(tileFurnace.getSlot(0).getItem()) && item.isValidBlood(tileFurnace.getSlot(1).getItem())).collect(Collectors.toList());
@@ -77,10 +78,10 @@ public class GuiDragonForge extends AbstractContainerScreen<ContainerDragonForge
     }
 
     @Override
-    public void render(GuiGraphicsExtractor pGuiGraphics, int mouseX, int mouseY, float partialTicks) {
-        this.renderBackground(pGuiGraphics);
-        super.render(pGuiGraphics, mouseX, mouseY, partialTicks);
-        this.renderTooltip(pGuiGraphics, mouseX, mouseY);
+    public void extractRenderState(GuiGraphicsExtractor pGuiGraphics, int mouseX, int mouseY, float partialTicks) {
+        // Port: the background is drawn by Screen#extractBackground
+        super.extractRenderState(pGuiGraphics, mouseX, mouseY, partialTicks);
+        // Port: tooltips are extracted by AbstractContainerScreen#extractRenderState
     }
 
 }

@@ -4,7 +4,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 
-public class MyrmexDeleteButton extends Button {
+public class MyrmexDeleteButton extends Button.Plain { // Port: Button is abstract in 26.3, Plain is the default rendering
     public BlockPos pos;
 
     public MyrmexDeleteButton(int x, int y, BlockPos pos, Component delete, Button.OnPress onPress) {

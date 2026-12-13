@@ -154,4 +154,10 @@ public class RenderMobSkull extends EntityRenderer<EntityMobSkull> {
         return resourcelocation;
     }
 
+
+    // Port: replaces Entity#noCulling = true
+    @Override
+    protected boolean affectedByCulling(EntityMobSkull entity) {
+        return false;
+    }
 }
