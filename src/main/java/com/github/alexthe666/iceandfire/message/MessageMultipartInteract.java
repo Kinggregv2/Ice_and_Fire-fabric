@@ -6,6 +6,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 import com.github.alexthe666.iceandfire.compat.forge.NetworkEvent.LogicalSide;
 import com.github.alexthe666.iceandfire.compat.forge.NetworkEvent;
 
@@ -57,7 +58,8 @@ public class MessageMultipartInteract {
                             if (message.dmg > 0F) {
                                 livingEntity.hurt(player.level().damageSources().mobAttack(player), message.dmg);
                             } else {
-                                livingEntity.interact(player, InteractionHand.MAIN_HAND);
+                                // Port: Entity#interact now takes the (entity relative) interaction location; the original had none
+                                livingEntity.interact(player, InteractionHand.MAIN_HAND, Vec3.ZERO);
                             }
                         }
                     }

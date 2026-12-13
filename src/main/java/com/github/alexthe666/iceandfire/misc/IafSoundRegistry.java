@@ -3,17 +3,14 @@ package com.github.alexthe666.iceandfire.misc;
 import com.github.alexthe666.iceandfire.IceAndFire;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.NewRegistryEvent;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.lang.reflect.Field;
 
 import static com.github.alexthe666.iceandfire.IceAndFire.MODID;
 
 @SuppressWarnings("WeakerAccess")
-@Mod.EventBusSubscriber(modid = IceAndFire.MODID, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class IafSoundRegistry {
 
     public static final SoundEvent BESTIARY_PAGE = createSoundEvent("bestiary_page");
@@ -273,16 +270,20 @@ public final class IafSoundRegistry {
         return SoundEvent.createVariableRangeEvent(soundID);
     }
 
-    @SubscribeEvent
-    public static void registerSoundEvents(final NewRegistryEvent event) {
+    // Port: called from IceAndFire#onInitialize instead of Forge's NewRegistryEvent
+    public static void register() {
+        registerSoundEvents();
+    }
+
+    public static void registerSoundEvents() {
         try {
             for (Field f : IafSoundRegistry.class.getFields()) {
                 Object obj = f.get(null);
                 if (obj instanceof SoundEvent) {
-                    ForgeRegistries.SOUND_EVENTS.register(((SoundEvent) obj).getLocation(), (SoundEvent) obj);
+                    Registry.register(BuiltInRegistries.SOUND_EVENT, ((SoundEvent) obj).location(), (SoundEvent) obj);
                 } else if (obj instanceof SoundEvent[]) {
                     for (SoundEvent soundEvent : (SoundEvent[]) obj) {
-                        ForgeRegistries.SOUND_EVENTS.register(soundEvent.getLocation(), soundEvent);
+                        Registry.register(BuiltInRegistries.SOUND_EVENT, soundEvent.location(), soundEvent);
                     }
                 }
             }

@@ -6,7 +6,7 @@ import com.github.alexthe666.iceandfire.entity.EntityDragonBase;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.Connection;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
@@ -15,9 +15,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
+import net.fabricmc.fabric.api.transfer.v1.item.ContainerStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import org.jetbrains.annotations.NotNull;
 
 import org.jspecify.annotations.Nullable;
@@ -66,14 +66,11 @@ public class TileEntityDragonforgeInput extends BlockEntity {
         return ClientboundBlockEntityDataPacket.create(this);
     }
 
-    @Override
-    public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket packet) {
-        load(packet.getTag());
-    }
+    // Port: Forge onDataPacket(load(tag)) is what vanilla does now when the packet arrives
 
     @Override
-    public @NotNull CompoundTag getUpdateTag() {
-        return this.saveWithFullMetadata();
+    public @NotNull CompoundTag getUpdateTag(HolderLookup.@NotNull Provider registries) {
+        return this.saveWithFullMetadata(registries);
     }
 
     protected void lureDragons() {
@@ -162,12 +159,13 @@ public class TileEntityDragonforgeInput extends BlockEntity {
         return null;
     }
 
-    @Override
-    public <T> @NotNull LazyOptional<T> getCapability(@NotNull final Capability<T> capability, @Nullable final Direction facing) {
-        if (core != null && capability == ForgeCapabilities.ITEM_HANDLER) {
-            return core.getCapability(capability, facing);
+    // Port: was the Forge item handler capability (forwarded to the core); registered with the Fabric transfer
+    // API in IafTileEntityRegistry. The core only exposed a handler for a non-null side while not removed.
+    public @Nullable Storage<ItemVariant> getItemStorage(@Nullable final Direction facing) {
+        if (core != null) {
+            return core.getItemStorage(facing);
         }
 
-        return super.getCapability(capability, facing);
+        return null;
     }
 }

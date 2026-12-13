@@ -15,8 +15,7 @@ import net.minecraft.world.level.material.PushReaction;
 public class BlockGeneric extends Block {
 /*    public BlockGeneric(float hardness, float resistance, SoundType sound) {
         super(
-            BlockBehaviour.Properties
-                .of()
+            RegistrationContext.blockProps()
                 .sound(sound)
                 .strength(hardness, resistance)
                 .requiresCorrectToolForDrops()
@@ -25,8 +24,7 @@ public class BlockGeneric extends Block {
 
     public BlockGeneric(float hardness, float resistance, SoundType sound, boolean slippery) {
         super(
-            BlockBehaviour.Properties
-                .of()
+            RegistrationContext.blockProps()
                 .sound(sound)
                 .strength(hardness, resistance)
                 .friction(0.98F)

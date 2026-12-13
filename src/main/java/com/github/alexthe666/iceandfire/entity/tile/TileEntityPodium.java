@@ -22,9 +22,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.wrapper.SidedInvWrapper;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.world.entity.ContainerUser;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.NotNull;
 
 import org.jspecify.annotations.Nullable;
@@ -34,10 +35,8 @@ public class TileEntityPodium extends BaseContainerBlockEntity implements Worldl
     private static final int[] slotsTop = new int[]{0};
     public int ticksExisted;
     public int prevTicksExisted;
-    IItemHandler handlerUp = new SidedInvWrapper(this, net.minecraft.core.Direction.UP);
-    IItemHandler handlerDown = new SidedInvWrapper(this, Direction.DOWN);
-    net.minecraftforge.common.util.LazyOptional<? extends IItemHandler>[] handlers = SidedInvWrapper
-        .create(this, Direction.UP, Direction.DOWN);
+    // Port: the Forge SidedInvWrapper handlers are gone; every face exposes the same slots, so hoppers and the
+    // Fabric transfer API use the WorldlyContainer implementation directly
     private NonNullList<ItemStack> stacks = NonNullList.withSize(1, ItemStack.EMPTY);
 
     public TileEntityPodium(BlockPos pos, BlockState state) {
@@ -50,9 +49,10 @@ public class TileEntityPodium extends BaseContainerBlockEntity implements Worldl
         entityPodium.ticksExisted++;
     }
 
-    @Override
+    // Port: Forge IForgeBlockEntity#getRenderBoundingBox; no longer called (the renderer decides its culling box)
     public net.minecraft.world.phys.AABB getRenderBoundingBox() {
-        return new net.minecraft.world.phys.AABB(worldPosition, worldPosition.offset(1, 3, 1));
+        BlockPos to = worldPosition.offset(1, 3, 1); // Port: AABB(BlockPos, BlockPos) was removed
+        return new net.minecraft.world.phys.AABB(worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), to.getX(), to.getY(), to.getZ());
     }
 
     @Override
@@ -105,30 +105,42 @@ public class TileEntityPodium extends BaseContainerBlockEntity implements Worldl
         if (!stack.isEmpty() && stack.getCount() > this.getMaxStackSize()) {
             stack.setCount(this.getMaxStackSize());
         }
-        this.saveAdditional(this.getUpdateTag());
+        // Port: this wrote the block entity into a throwaway update tag (no effect), dropped:
+        // this.saveAdditional(this.getUpdateTag());
         if (!level.isClientSide()) {
             IceAndFire.sendMSGToAll(new MessageUpdatePodium(this.getBlockPos().asLong(), stacks.get(0)));
         }
     }
 
     @Override
-    public void load(@NotNull CompoundTag compound) {
-        super.load(compound);
+    protected @NotNull NonNullList<ItemStack> getItems() {
+        return this.stacks;
+    }
+
+    @Override
+    protected void setItems(@NotNull NonNullList<ItemStack> items) {
+        this.stacks = items;
+    }
+
+    @Override
+    public void loadAdditional(@NotNull ValueInput compound) {
+        super.loadAdditional(compound);
         this.stacks = NonNullList.withSize(this.getContainerSize(), ItemStack.EMPTY);
         ContainerHelper.loadAllItems(compound, this.stacks);
     }
 
     @Override
-    public void saveAdditional(@NotNull CompoundTag compound) {
+    public void saveAdditional(@NotNull ValueOutput compound) {
+        // Port: like the original, does not call super
         ContainerHelper.saveAllItems(compound, this.stacks);
     }
 
     @Override
-    public void startOpen(@NotNull Player player) {
+    public void startOpen(@NotNull ContainerUser player) {
     }
 
     @Override
-    public void stopOpen(@NotNull Player player) {
+    public void stopOpen(@NotNull ContainerUser player) {
     }
 
     @Override
@@ -176,14 +188,11 @@ public class TileEntityPodium extends BaseContainerBlockEntity implements Worldl
         return ClientboundBlockEntityDataPacket.create(this);
     }
 
-    @Override
-    public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket packet) {
-        load(packet.getTag());
-    }
+    // Port: Forge onDataPacket(load(tag)) is what vanilla does now when the packet arrives
 
     @Override
-    public @NotNull CompoundTag getUpdateTag() {
-        return this.saveWithFullMetadata();
+    public @NotNull CompoundTag getUpdateTag(HolderLookup.@NotNull Provider registries) {
+        return this.saveWithFullMetadata(registries);
     }
 
     @Override
@@ -215,18 +224,7 @@ public class TileEntityPodium extends BaseContainerBlockEntity implements Worldl
         return true;
     }
 
-    @Override
-    public <T> net.minecraftforge.common.util.@NotNull LazyOptional<T> getCapability(
-        net.minecraftforge.common.capabilities.@NotNull Capability<T> capability, @Nullable Direction facing) {
-        if (!this.remove && facing != null
-            && capability == ForgeCapabilities.ITEM_HANDLER) {
-            if (facing == Direction.DOWN)
-                return handlers[1].cast();
-            else
-                return handlers[0].cast();
-        }
-        return super.getCapability(capability, facing);
-    }
+    // Port: Forge item handler capability removed (see the comment on the removed handlers)
 
     @Nullable
     @Override

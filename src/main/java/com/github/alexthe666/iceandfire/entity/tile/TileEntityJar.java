@@ -21,7 +21,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.world.entity.EntityReference;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import com.github.alexthe666.iceandfire.block.BlockJar;
 import org.jetbrains.annotations.NotNull;
 
 import org.jspecify.annotations.Nullable;
@@ -42,7 +46,8 @@ public class TileEntityJar extends BlockEntity {
     public NonNullList<ItemStack> pixieItems = NonNullList.withSize(1, ItemStack.EMPTY);
     public float rotationYaw;
     public float prevRotationYaw;
-    net.minecraftforge.common.util.LazyOptional<? extends net.minecraftforge.items.IItemHandler> downHandler = PixieJarInvWrapper
+    // Port: Forge LazyOptional<IItemHandler> -> Fabric transfer API storage (registered in IafTileEntityRegistry)
+    PixieJarInvWrapper downHandler = PixieJarInvWrapper
         .create(this);
     private final Random rand;
 
@@ -59,13 +64,13 @@ public class TileEntityJar extends BlockEntity {
     }
 
     @Override
-    public void saveAdditional(CompoundTag compound) {
+    public void saveAdditional(ValueOutput compound) {
         compound.putBoolean("HasPixie", hasPixie);
         compound.putInt("PixieType", pixieType);
         compound.putBoolean("HasProduced", hasProduced);
         compound.putBoolean("TamedPixie", tamedPixie);
         if (pixieOwnerUUID != null) {
-            compound.putUUID("PixieOwnerUUID", pixieOwnerUUID);
+            compound.store("PixieOwnerUUID", UUIDUtil.CODEC, pixieOwnerUUID);
         }
         compound.putInt("TicksExisted", ticksExisted);
         ContainerHelper.saveAllItems(compound, this.pixieItems);
@@ -76,6 +81,9 @@ public class TileEntityJar extends BlockEntity {
         return ClientboundBlockEntityDataPacket.create(this);
     }
 
+    // Port: Forge onDataPacket. Vanilla now loads the packet tag itself; the message below was never sent because
+    // the packet is only handled on the client.
+    /*
     @Override
     public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket packet) {
         load(packet.getTag());
@@ -83,20 +91,19 @@ public class TileEntityJar extends BlockEntity {
             IceAndFire.sendMSGToAll(new MessageUpdatePixieHouseModel(worldPosition.asLong(), packet.getTag().getIntOr("PixieType", 0)));
         }
     }
+    */
 
     @Override
-    public void load(CompoundTag compound) {
+    public void loadAdditional(ValueInput compound) {
         hasPixie = compound.getBooleanOr("HasPixie", false);
         pixieType = compound.getIntOr("PixieType", 0);
         hasProduced = compound.getBooleanOr("HasProduced", false);
         ticksExisted = compound.getIntOr("TicksExisted", 0);
         tamedPixie = compound.getBooleanOr("TamedPixie", false);
-        if (compound.hasUUID("PixieOwnerUUID")) {
-            pixieOwnerUUID = compound.getUUID("PixieOwnerUUID");
-        }
+        compound.read("PixieOwnerUUID", UUIDUtil.CODEC).ifPresent(uuid -> pixieOwnerUUID = uuid);
         this.pixieItems = NonNullList.withSize(1, ItemStack.EMPTY);
         ContainerHelper.loadAllItems(compound, pixieItems);
-        super.load(compound);
+        super.loadAdditional(compound);
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, TileEntityJar entityJar) {
@@ -132,26 +139,34 @@ public class TileEntityJar extends BlockEntity {
 
     public void releasePixie() {
         EntityPixie pixie = new EntityPixie(IafEntityRegistry.PIXIE.get(), this.level);
-        pixie.absMoveTo(this.worldPosition.getX() + 0.5F, this.worldPosition.getY() + 1F, this.worldPosition.getZ() + 0.5F, new Random().nextInt(360), 0);
+        pixie.absSnapTo(this.worldPosition.getX() + 0.5F, this.worldPosition.getY() + 1F, this.worldPosition.getZ() + 0.5F, new Random().nextInt(360), 0);
         pixie.setItemInHand(InteractionHand.MAIN_HAND, pixieItems.get(0));
         pixie.setColor(this.pixieType);
         level.addFreshEntity(pixie);
         this.hasPixie = false;
         this.pixieType = 0;
         pixie.ticksUntilHouseAI = 500;
-        pixie.setTame(this.tamedPixie);
-        pixie.setOwnerUUID(this.pixieOwnerUUID);
+        pixie.setTame(this.tamedPixie, true); // Port: second argument applies the old reassessTameGoals side effects
+        pixie.setOwnerReference(this.pixieOwnerUUID == null ? null : EntityReference.of(this.pixieOwnerUUID)); // Port: setOwnerUUID
 
         if (!level.isClientSide()) {
             IceAndFire.sendMSGToAll(new MessageUpdatePixieHouse(worldPosition.asLong(), false, 0));
         }
     }
 
+    // Port: was the Forge item handler capability, now looked up through the Fabric transfer API
+    public @Nullable PixieJarInvWrapper getItemStorage(@Nullable Direction facing) {
+        if (facing == Direction.DOWN)
+            return downHandler;
+        return null;
+    }
+
+    // Port: BlockJar#onRemove released the pixie; the block entity is already gone when the block's removal hooks
+    // run now, so it happens here (server side, before the block entity is removed, like onRemove)
     @Override
-    public <T> net.minecraftforge.common.util.@NotNull LazyOptional<T> getCapability(net.minecraftforge.common.capabilities.@NotNull Capability<T> capability, @Nullable Direction facing) {
-        if (facing == Direction.DOWN
-            && capability == ForgeCapabilities.ITEM_HANDLER)
-            return downHandler.cast();
-        return super.getCapability(capability, facing);
+    public void preRemoveSideEffects(@NotNull BlockPos pos, @NotNull BlockState state) {
+        if (state.getBlock() instanceof BlockJar jar) {
+            jar.dropPixie(this.level, pos);
+        }
     }
 }

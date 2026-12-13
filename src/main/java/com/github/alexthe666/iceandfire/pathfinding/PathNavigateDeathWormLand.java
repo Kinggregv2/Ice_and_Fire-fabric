@@ -1,6 +1,8 @@
 package com.github.alexthe666.iceandfire.pathfinding;
 
 import com.github.alexthe666.iceandfire.entity.EntityDeathWorm;
+import com.github.alexthe666.iceandfire.pathfinding.raycoms.LegacyWalkNodeEvaluator;
+import com.github.alexthe666.iceandfire.pathfinding.raycoms.PathfindingCompat;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
@@ -26,7 +28,8 @@ public class PathNavigateDeathWormLand extends PathNavigation {
 
     @Override
     protected @NotNull PathFinder createPathFinder(int i) {
-        this.nodeEvaluator = new WalkNodeEvaluator();
+        // Port: LegacyWalkNodeEvaluator = WalkNodeEvaluator + the 1.20 getBlockPathType(level, x, y, z, mob) used below
+        this.nodeEvaluator = new LegacyWalkNodeEvaluator();
         this.nodeEvaluator.setCanPassDoors(true);
         this.nodeEvaluator.setCanFloat(true);
         return new PathFinder(this.nodeEvaluator, i);
@@ -60,7 +63,7 @@ public class PathNavigateDeathWormLand extends PathNavigation {
                 return super.createPath(blockpos.above(), i);
             }
 
-            while (blockpos.getY() < this.level.getMaxBuildHeight() && this.level.getBlockState(blockpos).isAir()) {
+            while (blockpos.getY() < (this.level.getMaxY() + 1) && this.level.getBlockState(blockpos).isAir()) {
                 blockpos = blockpos.above();
             }
 
@@ -72,7 +75,7 @@ public class PathNavigateDeathWormLand extends PathNavigation {
         } else {
             BlockPos blockpos1;
 
-            for (blockpos1 = pos.above(); blockpos1.getY() < this.level.getMaxBuildHeight() && this.level.getBlockState(blockpos1).isSolid(); blockpos1 = blockpos1.above()) {
+            for (blockpos1 = pos.above(); blockpos1.getY() < (this.level.getMaxY() + 1) && this.level.getBlockState(blockpos1).isSolid(); blockpos1 = blockpos1.above()) {
             }
 
             return super.createPath(blockpos1, i);
@@ -218,19 +221,19 @@ public class PathNavigateDeathWormLand extends PathNavigation {
                     double d1 = (double) l + 0.5D - vec31.z;
 
                     if (d0 * p_179683_8_ + d1 * p_179683_10_ >= 0.0D) {
-                        PathType pathnodetype = this.nodeEvaluator.getBlockPathType(this.level, k, y - 1, l, this.mob);
+                        PathType pathnodetype = ((LegacyWalkNodeEvaluator) this.nodeEvaluator).getBlockPathType(this.level, k, y - 1, l, this.mob);
                         if (pathnodetype == PathType.LAVA) {
                             return false;
                         }
 
-                        pathnodetype = this.nodeEvaluator.getBlockPathType(this.level, k, y, l, this.mob);
+                        pathnodetype = ((LegacyWalkNodeEvaluator) this.nodeEvaluator).getBlockPathType(this.level, k, y, l, this.mob);
                         float f = this.mob.getPathfindingMalus(pathnodetype);
 
                         if (f < 0.0F || f >= 8.0F) {
                             return false;
                         }
 
-                        if (pathnodetype == PathType.DAMAGE_FIRE || pathnodetype == PathType.DANGER_FIRE || pathnodetype == PathType.DAMAGE_OTHER) {
+                        if (pathnodetype == PathType.FIRE || pathnodetype == PathType.FIRE_IN_NEIGHBOR || pathnodetype == PathType.DAMAGING) {
                             return false;
                         }
                     }
@@ -252,7 +255,7 @@ public class PathNavigateDeathWormLand extends PathNavigation {
             if (d0 * p_179692_8_ + d1 * p_179692_10_ >= 0.0D) {
                 Block block = this.level.getBlockState(blockpos).getBlock();
 
-                if (this.level.getBlockState(blockpos).blocksMotion() || this.level.getBlockState(blockpos).is(BlockTags.SAND)) {
+                if (PathfindingCompat.blocksMotion(this.level.getBlockState(blockpos)) || this.level.getBlockState(blockpos).is(BlockTags.SAND)) {
                     return false;
                 }
             }
@@ -281,6 +284,12 @@ public class PathNavigateDeathWormLand extends PathNavigation {
     @Override
     public void setCanFloat(boolean canSwim) {
         this.nodeEvaluator.setCanFloat(canSwim);
+    }
+
+    // Port: new abstract method; 1.20 GoalUtils checked "instanceof GroundPathNavigation", which this class is not
+    @Override
+    public boolean canNavigateGround() {
+        return false;
     }
 
     public void setAvoidSun(boolean avoidSun) {
