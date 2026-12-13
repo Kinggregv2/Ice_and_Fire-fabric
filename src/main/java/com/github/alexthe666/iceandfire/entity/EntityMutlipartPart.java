@@ -2,9 +2,6 @@ package com.github.alexthe666.iceandfire.entity;
 
 import com.github.alexthe666.iceandfire.IceAndFire;
 import com.github.alexthe666.iceandfire.message.MessageMultipartInteract;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -20,7 +17,10 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.network.NetworkHooks;
+import net.minecraft.world.level.entity.EntityInLevelCallback;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 
 import org.jspecify.annotations.Nullable;
@@ -30,7 +30,8 @@ import java.util.UUID;
 
 public abstract class EntityMutlipartPart extends Entity {
 
-    private static final EntityDataAccessor<Optional<UUID>> PARENT_UUID = SynchedEntityData.defineId(EntityMutlipartPart.class, EntityDataSerializers.OPTIONAL_UUID);
+    // Port: OPTIONAL_UUID serializer was removed; an entity reference only carries the UUID of the parent
+    private static final EntityDataAccessor<Optional<EntityReference<LivingEntity>>> PARENT_UUID = SynchedEntityData.defineId(EntityMutlipartPart.class, EntityDataSerializers.OPTIONAL_LIVING_ENTITY_REFERENCE);
     private static final EntityDataAccessor<Float> SCALE_WIDTH = SynchedEntityData.defineId(EntityMutlipartPart.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> SCALE_HEIGHT = SynchedEntityData.defineId(EntityMutlipartPart.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> PART_YAW = SynchedEntityData.defineId(EntityMutlipartPart.class, EntityDataSerializers.FLOAT);
@@ -39,6 +40,8 @@ public abstract class EntityMutlipartPart extends Entity {
     protected float angleYaw;
     protected float offsetY;
     protected float damageMultiplier;
+    // Port: replaces Forge's Entity#isAddedToWorld
+    private boolean addedToWorld;
 
     protected EntityMutlipartPart(EntityType<?> t, Level world) {
         super(t, world);
@@ -46,12 +49,12 @@ public abstract class EntityMutlipartPart extends Entity {
     }
 
     @Override
-    protected void readAdditionalSaveData(@NotNull CompoundTag compound) {
+    protected void readAdditionalSaveData(@NotNull ValueInput compound) {
 
     }
 
     @Override
-    protected void addAdditionalSaveData(@NotNull CompoundTag compound) {
+    protected void addAdditionalSaveData(@NotNull ValueOutput compound) {
 
     }
 
@@ -84,24 +87,24 @@ public abstract class EntityMutlipartPart extends Entity {
 
     @Override
     public @NotNull EntityDimensions getDimensions(@NotNull Pose poseIn) {
-        return new EntityDimensions(getScaleX(), getScaleY(), false);
+        return EntityDimensions.scalable(getScaleX(), getScaleY());
     }
 
     @Override
-    protected void defineSynchedData() {
-        this.entityData.define(PARENT_UUID, Optional.empty());
-        this.entityData.define(SCALE_WIDTH, 0.5F);
-        this.entityData.define(SCALE_HEIGHT, 0.5F);
-        this.entityData.define(PART_YAW, 0F);
+    protected void defineSynchedData(SynchedEntityData.@NotNull Builder builder) {
+        builder.define(PARENT_UUID, Optional.empty());
+        builder.define(SCALE_WIDTH, 0.5F);
+        builder.define(SCALE_HEIGHT, 0.5F);
+        builder.define(PART_YAW, 0F);
     }
 
     @Nullable
     public UUID getParentId() {
-        return this.entityData.get(PARENT_UUID).orElse(null);
+        return this.entityData.get(PARENT_UUID).map(EntityReference::getUUID).orElse(null);
     }
 
     public void setParentId(@Nullable UUID uniqueId) {
-        this.entityData.set(PARENT_UUID, Optional.ofNullable(uniqueId));
+        this.entityData.set(PARENT_UUID, Optional.ofNullable(uniqueId).map(EntityReference::<LivingEntity>of));
     }
 
     private float getScaleX() {
@@ -224,10 +227,7 @@ public abstract class EntityMutlipartPart extends Entity {
         return true;
     }
 
-    @Override
-    public @NotNull Packet<ClientGamePacketListener> getAddEntityPacket() {
-        return NetworkHooks.getEntitySpawningPacket(this);
-    }
+    // Port: NetworkHooks.getEntitySpawningPacket removed, the vanilla add entity packet is used
 
     public void collideWithNearbyEntities() {
         List<Entity> entities = this.level().getEntities(this, this.getBoundingBox().expandTowards(0.20000000298023224D, 0.0D, 0.20000000298023224D));
@@ -253,29 +253,42 @@ public abstract class EntityMutlipartPart extends Entity {
     }
 
     @Override
-    public @NotNull InteractionResult interact(@NotNull Player player, @NotNull InteractionHand hand) {
+    public @NotNull InteractionResult interact(@NotNull Player player, @NotNull InteractionHand hand, @NotNull Vec3 location) {
         Entity parent = getParent();
         if (level().isClientSide() && parent != null) {
             IceAndFire.sendMSGToServer(new MessageMultipartInteract(parent.getId(), 0));
         }
-        return parent != null ? parent.interact(player, hand) : InteractionResult.PASS;
+        return parent != null ? parent.interact(player, hand, location) : InteractionResult.PASS;
+    }
+
+    // Port: hurt split into hurtClient and hurtServer. On the client getParent() is always null (it only resolves
+    // on a ServerLevel), so the original client branch never sent MessageMultipartInteract and returned false:
+    //   if (level().isClientSide() && source.getEntity() instanceof Player && parent != null) {
+    //       IceAndFire.sendMSGToServer(new MessageMultipartInteract(parent.getId(), damage * damageMultiplier));
+    //   }
+    @Override
+    public boolean hurtClient(@NotNull DamageSource source) {
+        return false;
     }
 
     @Override
-    public boolean hurt(@NotNull DamageSource source, float damage) {
+    public boolean hurtServer(@NotNull ServerLevel level, @NotNull DamageSource source, float damage) {
         Entity parent = getParent();
-        if (level().isClientSide() && source.getEntity() instanceof Player && parent != null) {
-            IceAndFire.sendMSGToServer(new MessageMultipartInteract(parent.getId(), damage * damageMultiplier));
-        }
-        return parent != null && parent.hurt(source, damage * this.damageMultiplier);
+        return parent != null && parent.hurtServer(level, source, damage * this.damageMultiplier);
+    }
+
+    // Port: Entity#isInvulnerableTo(DamageSource) no longer exists (only LivingEntity has one); kept as a plain method
+    public boolean isInvulnerableTo(@NotNull DamageSource source) {
+        return source.is(DamageTypes.FALL) || source.is(DamageTypes.DROWN) || source.is(DamageTypes.IN_WALL) || source.is(DamageTypes.FALLING_BLOCK) || source.is(DamageTypes.LAVA) || source.is(DamageTypeTags.IS_FIRE) || this.isInvulnerableToBase(source);
     }
 
     @Override
-    public boolean isInvulnerableTo(@NotNull DamageSource source) {
-        return source.is(DamageTypes.FALL) || source.is(DamageTypes.DROWN) || source.is(DamageTypes.IN_WALL) || source.is(DamageTypes.FALLING_BLOCK) || source.is(DamageTypes.LAVA) || source.is(DamageTypeTags.IS_FIRE) || super.isInvulnerableTo(source);
+    public void setLevelCallback(@NotNull EntityInLevelCallback levelCallback) {
+        super.setLevelCallback(levelCallback);
+        this.addedToWorld = levelCallback != EntityInLevelCallback.NULL;
     }
 
     public boolean shouldContinuePersisting() {
-        return isAddedToWorld() || this.isRemoved();
+        return addedToWorld || this.isRemoved();
     }
 }
