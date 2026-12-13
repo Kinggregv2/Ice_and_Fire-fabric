@@ -13,7 +13,7 @@ public class CockatriceAITarget<T extends LivingEntity> extends NearestAttackabl
     private final EntityCockatrice cockatrice;
 
     public CockatriceAITarget(EntityCockatrice entityIn, Class<T> classTarget, boolean checkSight, Predicate<LivingEntity> targetSelector) {
-        super(entityIn, classTarget, 0, checkSight, false, targetSelector);
+        super(entityIn, classTarget, 0, checkSight, false, targetSelector == null ? null : (target, level) -> targetSelector.test(target));
         this.cockatrice = entityIn;
         this.setFlags(EnumSet.of(Flag.TARGET));
     }

@@ -1,5 +1,6 @@
 package com.github.alexthe666.iceandfire.entity;
 
+import net.minecraft.network.syncher.SynchedEntityData;
 import com.github.alexthe666.iceandfire.IceAndFire;
 import com.github.alexthe666.iceandfire.enums.EnumParticles;
 import net.minecraft.network.protocol.Packet;
@@ -17,9 +18,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
-import net.minecraftforge.common.ToolActions;
-import net.minecraftforge.network.NetworkHooks;
-import net.minecraftforge.network.PlayMessages;
+import com.github.alexthe666.iceandfire.mixin.AbstractArrowBaseDamageAccessor;
+import net.minecraft.core.component.DataComponents;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
@@ -41,19 +41,21 @@ public class EntityDreadLichSkull extends AbstractArrow {
 
     public EntityDreadLichSkull(EntityType<? extends AbstractArrow> type, Level worldIn, LivingEntity shooter,
                                 double x, double y, double z) {
-        super(type, shooter, worldIn);
+        // Port: arrows now carry a pickup item stack; the skull has none (getPickupItem returned EMPTY)
+        super(type, shooter, worldIn, ItemStack.EMPTY, null);
         this.setBaseDamage(6);
     }
 
     public EntityDreadLichSkull(EntityType<? extends AbstractArrow> type, Level worldIn, LivingEntity shooter,
                                 double dmg) {
-        super(type, shooter, worldIn);
+        super(type, shooter, worldIn, ItemStack.EMPTY, null);
         this.setBaseDamage(dmg);
     }
 
-    public EntityDreadLichSkull(PlayMessages.SpawnEntity spawnEntity, Level worldIn) {
-        this(IafEntityRegistry.DREAD_LICH_SKULL.get(), worldIn);
-    }
+    // Port: the Forge custom client factory constructor (PlayMessages.SpawnEntity) is not needed on Fabric
+    // public EntityDreadLichSkull(PlayMessages.SpawnEntity spawnEntity, Level worldIn) {
+    //     this(IafEntityRegistry.DREAD_LICH_SKULL.get(), worldIn);
+    // }
 
     @Override
     public boolean isInWater() {
@@ -61,8 +63,8 @@ public class EntityDreadLichSkull extends AbstractArrow {
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
     }
 
     @Override
@@ -106,7 +108,7 @@ public class EntityDreadLichSkull extends AbstractArrow {
                 flag = false;
             }
         }
-        if ((sqrt < 0.1F || this.horizontalCollision || this.verticalCollision || this.inGround) && this.tickCount > 5 && flag) {
+        if ((sqrt < 0.1F || this.horizontalCollision || this.verticalCollision || this.isInGround()) && this.tickCount > 5 && flag) {
             this.remove(RemovalReason.DISCARDED);
         }
         double d0 = 0;
@@ -156,30 +158,32 @@ public class EntityDreadLichSkull extends AbstractArrow {
         Entity shootingEntity = this.getOwner();
         if (living != null && (shootingEntity == null || !living.is(shootingEntity))) {
             if (living instanceof Player) {
-                this.damageShield((Player) living, (float) this.getBaseDamage());
+                this.damageShield((Player) living, (float) ((AbstractArrowBaseDamageAccessor) this).iceandfire$getBaseDamage());
             }
         }
     }
 
     protected void damageShield(Player player, float damage) {
-        if (damage >= 3.0F && player.getUseItem().getItem().canPerformAction(player.getUseItem(), ToolActions.SHIELD_BLOCK)) {
+        // Port: Forge ToolActions.SHIELD_BLOCK -> items with the blocks_attacks component (shields)
+        if (damage >= 3.0F && player.getUseItem().has(DataComponents.BLOCKS_ATTACKS)) {
             ItemStack copyBeforeUse = player.getUseItem().copy();
             int i = 1 + Mth.floor(damage);
-            player.getUseItem().hurtAndBreak(i, player, (playerSheild) -> {
-                playerSheild.broadcastBreakEvent(playerSheild.getUsedItemHand());
-            });
+            // Port: the break callback (broadcastBreakEvent) is done by hurtAndBreak(amount, entity, hand) itself
+            player.getUseItem().hurtAndBreak(i, player, player.getUsedItemHand());
 
             if (player.getUseItem().isEmpty()) {
                 InteractionHand Hand = player.getUsedItemHand();
-                net.minecraftforge.event.ForgeEventFactory.onPlayerDestroyItem(player, copyBeforeUse, Hand);
+                // Port: ForgeEventFactory.onPlayerDestroyItem (Forge-only event) has no Fabric equivalent
+                // net.minecraftforge.event.ForgeEventFactory.onPlayerDestroyItem(player, copyBeforeUse, Hand);
 
-                if (Hand == net.minecraft.world.InteractionHand.MAIN_HAND) {
-                    this.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
-                } else {
-                    this.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
-                }
+                // Port: Entity#setItemSlot (a no-op for projectiles in 1.20.1) no longer exists on Entity
+                // if (Hand == net.minecraft.world.InteractionHand.MAIN_HAND) {
+                //     this.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+                // } else {
+                //     this.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+                // }
                 player.stopUsingItem();
-                this.playSound(SoundEvents.SHIELD_BREAK, 0.8F, 0.8F + this.level().random.nextFloat() * 0.4F);
+                this.playSound(SoundEvents.SHIELD_BREAK.value(), 0.8F, 0.8F + this.level().getRandom().nextFloat() * 0.4F);
             }
         }
     }
@@ -203,9 +207,12 @@ public class EntityDreadLichSkull extends AbstractArrow {
         return ItemStack.EMPTY;
     }
 
+    // Port: new abstract method in 26.3
     @Override
-    public @NotNull Packet<ClientGamePacketListener> getAddEntityPacket() {
-        return NetworkHooks.getEntitySpawningPacket(this);
+    protected @NotNull ItemStack getDefaultPickupItem() {
+        return ItemStack.EMPTY;
     }
+
+    // Port: NetworkHooks.getEntitySpawningPacket is not needed on Fabric (vanilla spawn packet)
 
 }

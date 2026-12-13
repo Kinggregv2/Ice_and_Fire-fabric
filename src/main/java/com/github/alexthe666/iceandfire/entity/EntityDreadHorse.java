@@ -1,5 +1,8 @@
 package com.github.alexthe666.iceandfire.entity;
 
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import com.github.alexthe666.iceandfire.entity.util.IDreadMob;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -16,12 +19,16 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import org.jetbrains.annotations.NotNull;
 
 import org.jspecify.annotations.Nullable;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.world.entity.EntityReference;
+import net.minecraft.world.entity.LivingEntity;
 import java.util.Optional;
 import java.util.UUID;
 
 public class EntityDreadHorse extends SkeletonHorse implements IDreadMob {
 
-    protected static final EntityDataAccessor<Optional<UUID>> COMMANDER_UNIQUE_ID = SynchedEntityData.defineId(EntityDreadHorse.class, EntityDataSerializers.OPTIONAL_UUID);
+    // Port: OPTIONAL_UUID serializer was removed; the commander is synced as an entity reference (same UUID)
+    protected static final EntityDataAccessor<Optional<EntityReference<LivingEntity>>> COMMANDER_UNIQUE_ID = SynchedEntityData.defineId(EntityDreadHorse.class, EntityDataSerializers.OPTIONAL_LIVING_ENTITY_REFERENCE);
 
     public EntityDreadHorse(EntityType type, Level worldIn) {
         super(type, worldIn);
@@ -40,28 +47,29 @@ public class EntityDreadHorse extends SkeletonHorse implements IDreadMob {
 
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(COMMANDER_UNIQUE_ID, Optional.empty());
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(COMMANDER_UNIQUE_ID, Optional.empty());
     }
 
     @Override
-    public void addAdditionalSaveData(@NotNull CompoundTag compound) {
+    public void addAdditionalSaveData(@NotNull ValueOutput compound) {
         super.addAdditionalSaveData(compound);
         if (this.getCommanderId() != null) {
-            compound.putUUID("CommanderUUID", this.getCommanderId());
+            compound.store("CommanderUUID", UUIDUtil.CODEC, this.getCommanderId());
         }
     }
 
     @Override
-    public void readAdditionalSaveData(@NotNull CompoundTag compound) {
+    public void readAdditionalSaveData(@NotNull ValueInput compound) {
         super.readAdditionalSaveData(compound);
         UUID uuid;
-        if (compound.hasUUID("CommanderUUID")) {
-            uuid = compound.getUUID("CommanderUUID");
+        Optional<UUID> storedUUID = compound.read("CommanderUUID", UUIDUtil.CODEC);
+        if (storedUUID.isPresent()) {
+            uuid = storedUUID.get();
         } else {
             String s = compound.getStringOr("CommanderUUID", "");
-            uuid = OldUsersConverter.convertMobOwnerIfNecessary(this.getServer(), s);
+            uuid = OldUsersConverter.convertMobOwnerIfNecessary(this.level().getServer(), s);
         }
 
         if (uuid != null) {
@@ -75,24 +83,25 @@ public class EntityDreadHorse extends SkeletonHorse implements IDreadMob {
 
     @Override
     @Nullable
-    public SpawnGroupData finalizeSpawn(@NotNull ServerLevelAccessor worldIn, @NotNull DifficultyInstance difficultyIn, @NotNull EntitySpawnReason reason, @Nullable SpawnGroupData spawnDataIn, @Nullable CompoundTag dataTag) {
-        SpawnGroupData data = super.finalizeSpawn(worldIn, difficultyIn, reason, spawnDataIn, dataTag);
+    public SpawnGroupData finalizeSpawn(@NotNull ServerLevelAccessor worldIn, @NotNull DifficultyInstance difficultyIn, @NotNull EntitySpawnReason reason, @Nullable SpawnGroupData spawnDataIn) {
+        SpawnGroupData data = super.finalizeSpawn(worldIn, difficultyIn, reason, spawnDataIn);
         this.setAge(24000);
         return data;
     }
 
     @Override
-    public boolean isAlliedTo(@NotNull Entity entityIn) {
-        return entityIn instanceof IDreadMob || super.isAlliedTo(entityIn);
+    protected boolean considersEntityAsAlly(Entity entityIn) {
+        // Port: Entity#isAlliedTo(Entity) is final in 26.3, considersEntityAsAlly is the override point
+        return entityIn instanceof IDreadMob || super.considersEntityAsAlly(entityIn);
     }
 
     @Nullable
     public UUID getCommanderId() {
-        return this.entityData.get(COMMANDER_UNIQUE_ID).orElse(null);
+        return this.entityData.get(COMMANDER_UNIQUE_ID).map(EntityReference::getUUID).orElse(null);
     }
 
     public void setCommanderId(@Nullable UUID uuid) {
-        this.entityData.set(COMMANDER_UNIQUE_ID, Optional.ofNullable(uuid));
+        this.entityData.set(COMMANDER_UNIQUE_ID, Optional.ofNullable(uuid).map(EntityReference::of));
     }
 
     @Override
@@ -105,8 +114,5 @@ public class EntityDreadHorse extends SkeletonHorse implements IDreadMob {
         }
     }
 
-    @Override
-    public @NotNull MobType getMobType() {
-        return MobType.UNDEAD;
-    }
+        // Port: MobType.UNDEAD is now the minecraft:undead entity type tag (see data/minecraft/tags/entity_type)
 }

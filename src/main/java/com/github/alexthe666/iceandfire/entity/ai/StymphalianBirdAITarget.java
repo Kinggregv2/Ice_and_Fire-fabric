@@ -3,7 +3,8 @@ package com.github.alexthe666.iceandfire.entity.ai;
 import com.github.alexthe666.iceandfire.IafConfig;
 import com.github.alexthe666.iceandfire.entity.EntityGorgon;
 import com.github.alexthe666.iceandfire.entity.EntityStymphalianBird;
-import com.google.common.base.Predicate;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.animal.golem.AbstractGolem;
@@ -19,9 +20,10 @@ public class StymphalianBirdAITarget extends NearestAttackableTargetGoal<LivingE
     private final EntityStymphalianBird bird;
 
     public StymphalianBirdAITarget(EntityStymphalianBird entityIn, Class<LivingEntity> classTarget, boolean checkSight) {
-        super(entityIn, classTarget, 0, checkSight, false, new Predicate<LivingEntity>() {
+        super(entityIn, classTarget, 0, checkSight, false, new TargetingConditions.Selector() {
+            // Port: 26.3 target selectors are TargetingConditions.Selector (target, level)
             @Override
-            public boolean apply(@Nullable LivingEntity entity) {
+            public boolean test(@Nullable LivingEntity entity, ServerLevel level) {
                 return !EntityGorgon.isStoneMob(entity) && (entity instanceof Player && !((Player) entity).isCreative() || entity instanceof AbstractVillager || entity instanceof AbstractGolem || entity instanceof Animal && IafConfig.stympahlianBirdAttackAnimals);
             }
         });

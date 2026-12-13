@@ -1,5 +1,7 @@
 package com.github.alexthe666.iceandfire.entity;
 
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import com.github.alexthe666.iceandfire.entity.util.IBlacklistedFromStatues;
 import com.github.alexthe666.iceandfire.entity.util.IDeadMob;
 import com.github.alexthe666.iceandfire.enums.EnumSkullType;
@@ -50,7 +52,7 @@ public class EntityMobSkull extends Animal implements IBlacklistedFromStatues, I
     }
 
     @Override
-    public boolean isInvulnerableTo(DamageSource i) {
+    public boolean isInvulnerableTo(ServerLevel level, DamageSource i) {
         return i.getEntity() != null;
     }
 
@@ -71,8 +73,8 @@ public class EntityMobSkull extends Animal implements IBlacklistedFromStatues, I
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
         this.getEntityData().define(SKULL_DIRECTION, 0F);
         this.getEntityData().define(SKULL_ENUM, 0);
     }
@@ -102,9 +104,9 @@ public class EntityMobSkull extends Animal implements IBlacklistedFromStatues, I
     }
 
     @Override
-    public boolean hurt(@NotNull DamageSource var1, float var2) {
+    public boolean hurtServer(ServerLevel level, @NotNull DamageSource var1, float var2) {
         this.turnIntoItem();
-        return super.hurt(var1, var2);
+        return super.hurtServer(level, var1, var2);
     }
 
     public void turnIntoItem() {
@@ -113,7 +115,7 @@ public class EntityMobSkull extends Animal implements IBlacklistedFromStatues, I
         this.remove(RemovalReason.DISCARDED);
         ItemStack stack = new ItemStack(getSkullType().skull_item.get(), 1);
         if (!this.level().isClientSide())
-            this.spawnAtLocation(stack, 0.0F);
+            if (this.level() instanceof ServerLevel spawnLevel) this.spawnAtLocation(spawnLevel, stack, 0.0F); // Port: spawnAtLocation needs a ServerLevel (it did nothing on the client)
     }
 
     @Override
@@ -130,14 +132,14 @@ public class EntityMobSkull extends Animal implements IBlacklistedFromStatues, I
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag compound) {
+    public void readAdditionalSaveData(ValueInput compound) {
         this.setYaw(compound.getFloatOr("SkullYaw", 0.0F));
         this.setEnumOrdinal(compound.getIntOr("SkullType", 0));
         super.readAdditionalSaveData(compound);
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag compound) {
+    public void addAdditionalSaveData(ValueOutput compound) {
         compound.putFloat("SkullYaw", this.getYaw());
         compound.putInt("SkullType", this.getEnumOrdinal());
         super.addAdditionalSaveData(compound);

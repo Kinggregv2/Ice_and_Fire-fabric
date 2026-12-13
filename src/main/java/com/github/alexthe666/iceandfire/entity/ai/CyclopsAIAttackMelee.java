@@ -12,16 +12,21 @@ public class CyclopsAIAttackMelee extends MeleeAttackGoal {
         super(creature, speedIn, useLongMemory);
     }
 
+    // Port: 26.3 MeleeAttackGoal#checkAndPerformAttack no longer receives the distance; compute it like 1.20.1 did
     @Override
+    protected void checkAndPerformAttack(@NotNull LivingEntity entity) {
+        this.checkAndPerformAttack(entity, AiPortUtil.getPerceivedTargetDistanceSquareForMeleeAttack(this.mob, entity));
+    }
+
     protected void checkAndPerformAttack(@NotNull LivingEntity entity, double distance) {
-        final double d0 = this.getAttackReachSqr(entity);
+        final double d0 = AiPortUtil.getAttackReachSqr(this.mob, entity);
         if (isCyclopsBlinded() && distance >= 36D) {
             this.stop();
             return;
         }
         if (distance <= d0) {
-            this.mob.swing(InteractionHand.MAIN_HAND);
-            this.mob.doHurtTarget(entity);
+            this.mob.swingForAttack(InteractionHand.MAIN_HAND);
+            this.mob.doHurtTarget(getServerLevel(this.mob), entity);
         }
     }
 

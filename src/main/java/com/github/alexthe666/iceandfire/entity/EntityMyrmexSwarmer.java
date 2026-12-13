@@ -1,8 +1,12 @@
 package com.github.alexthe666.iceandfire.entity;
 
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import com.github.alexthe666.iceandfire.entity.ai.*;
 import com.github.alexthe666.iceandfire.pathfinding.raycoms.AdvancedPathNavigate;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -28,7 +32,8 @@ import java.util.UUID;
 
 public class EntityMyrmexSwarmer extends EntityMyrmexRoyal {
 
-    private static final EntityDataAccessor<Optional<UUID>> SUMMONER_ID = SynchedEntityData.defineId(EntityMyrmexSwarmer.class, EntityDataSerializers.OPTIONAL_UUID);
+    // Port: OPTIONAL_UUID serializer was removed; the summoner is synced as an entity reference (same UUID)
+    private static final EntityDataAccessor<Optional<EntityReference<LivingEntity>>> SUMMONER_ID = SynchedEntityData.defineId(EntityMyrmexSwarmer.class, EntityDataSerializers.OPTIONAL_LIVING_ENTITY_REFERENCE);
     private static final EntityDataAccessor<Integer> TICKS_ALIVE = SynchedEntityData.defineId(EntityMyrmexSwarmer.class, EntityDataSerializers.INT);
 
     public EntityMyrmexSwarmer(EntityType type, Level worldIn) {
@@ -53,7 +58,7 @@ public class EntityMyrmexSwarmer extends EntityMyrmexRoyal {
     }
 
     @Override
-    public int getExperienceReward() {
+    protected int getBaseExperienceReward(ServerLevel level) {
         return 0;
     }
 
@@ -93,10 +98,10 @@ public class EntityMyrmexSwarmer extends EntityMyrmexRoyal {
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(SUMMONER_ID, Optional.empty());
-        this.entityData.define(TICKS_ALIVE, 0);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(SUMMONER_ID, Optional.empty());
+        builder.define(TICKS_ALIVE, 0);
     }
 
     @Nullable
@@ -110,7 +115,8 @@ public class EntityMyrmexSwarmer extends EntityMyrmexRoyal {
     }
 
     @Override
-    public boolean isAlliedTo(@NotNull Entity entityIn) {
+    // Port: Entity#isAlliedTo(Entity) is final in 26.3, considersEntityAsAlly is the override point
+    protected boolean considersEntityAsAlly(Entity entityIn) {
         if (entityIn == null) {
             return false;
         }
@@ -118,18 +124,19 @@ public class EntityMyrmexSwarmer extends EntityMyrmexRoyal {
             return false;
         }
         if (entityIn instanceof TamableAnimal) {
-            UUID ownerID = ((TamableAnimal) entityIn).getOwnerUUID();
+            EntityReference<LivingEntity> ownerReference = ((TamableAnimal) entityIn).getOwnerReference();
+            UUID ownerID = ownerReference == null ? null : ownerReference.getUUID();
             return ownerID != null && ownerID.equals(this.getSummonerUUID());
         }
         return entityIn.getUUID().equals(this.getSummonerUUID()) || entityIn instanceof EntityMyrmexSwarmer && ((EntityMyrmexSwarmer) entityIn).getSummonerUUID() != null && ((EntityMyrmexSwarmer) entityIn).getSummonerUUID().equals(this.getSummonerUUID());
     }
 
     public void setSummonerID(@Nullable UUID uuid) {
-        this.entityData.set(SUMMONER_ID, Optional.ofNullable(uuid));
+        this.entityData.set(SUMMONER_ID, Optional.ofNullable(uuid).map(EntityReference::of));
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag compound) {
+    public void addAdditionalSaveData(ValueOutput compound) {
         super.addAdditionalSaveData(compound);
         if (this.getSummonerUUID() == null) {
             compound.putString("SummonerUUID", "");
@@ -141,10 +148,11 @@ public class EntityMyrmexSwarmer extends EntityMyrmexRoyal {
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag compound) {
+    public void readAdditionalSaveData(ValueInput compound) {
         super.readAdditionalSaveData(compound);
         String s = "";
-        if (compound.hasUUID("SummonerUUID")) {
+        // Port: NBT hasUUID only matched an int-array UUID (the value is saved as a string)
+        if (compound.read("SummonerUUID", UUIDUtil.CODEC).isPresent()) {
             s = compound.getStringOr("SummonerUUID", "");
         }
         if (!s.isEmpty()) {
@@ -162,7 +170,7 @@ public class EntityMyrmexSwarmer extends EntityMyrmexRoyal {
 
     @Nullable
     public UUID getSummonerUUID() {
-        return (UUID) ((Optional) this.entityData.get(SUMMONER_ID)).orElse(null);
+        return this.entityData.get(SUMMONER_ID).map(EntityReference::getUUID).orElse(null);
     }
 
     public int getTicksAlive() {
@@ -195,7 +203,10 @@ public class EntityMyrmexSwarmer extends EntityMyrmexRoyal {
             }
         }
         if (this.getTicksAlive() > 1800) {
-            this.kill();
+            // Port: kill needs a ServerLevel (1.20.1 kill() was a no-op hurt on the client)
+            if (this.level() instanceof ServerLevel serverLevel) {
+                this.kill(serverLevel);
+            }
         }
         if (this.getAnimation() == ANIMATION_BITE && this.getTarget() != null && this.getAnimationTick() == 6) {
             this.playBiteSound();

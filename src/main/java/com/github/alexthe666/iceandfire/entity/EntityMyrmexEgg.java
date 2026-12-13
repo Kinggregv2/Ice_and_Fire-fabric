@@ -1,5 +1,8 @@
 package com.github.alexthe666.iceandfire.entity;
 
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import com.github.alexthe666.iceandfire.IafConfig;
 import com.github.alexthe666.iceandfire.entity.util.IBlacklistedFromStatues;
 import com.github.alexthe666.iceandfire.entity.util.IDeadMob;
@@ -26,6 +29,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
 
+import com.github.alexthe666.iceandfire.compat.forge.ItemNbt;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.world.level.ItemLike;
+
 import java.util.UUID;
 
 public class EntityMyrmexEgg extends LivingEntity implements IBlacklistedFromStatues, IDeadMob {
@@ -48,29 +55,29 @@ public class EntityMyrmexEgg extends LivingEntity implements IBlacklistedFromSta
     }
 
     @Override
-    public void addAdditionalSaveData(@NotNull CompoundTag tag) {
+    public void addAdditionalSaveData(@NotNull ValueOutput tag) {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("Jungle", this.isJungle());
         tag.putInt("MyrmexAge", this.getMyrmexAge());
         tag.putInt("MyrmexCaste", this.getMyrmexCaste());
-        tag.putUUID("HiveUUID", hiveUUID == null ? hiveUUID = UUID.randomUUID() : hiveUUID);
+        tag.store("HiveUUID", UUIDUtil.CODEC, hiveUUID == null ? hiveUUID = UUID.randomUUID() : hiveUUID);
     }
 
     @Override
-    public void readAdditionalSaveData(@NotNull CompoundTag tag) {
+    public void readAdditionalSaveData(@NotNull ValueInput tag) {
         super.readAdditionalSaveData(tag);
         this.setJungle(tag.getBooleanOr("Jungle", false));
         this.setMyrmexAge(tag.getIntOr("MyrmexAge", 0));
         this.setMyrmexCaste(tag.getIntOr("MyrmexCaste", 0));
-        hiveUUID = tag.getUUID("HiveUUID");
+        hiveUUID = tag.read("HiveUUID", UUIDUtil.CODEC).orElse(null);
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.getEntityData().define(MYRMEX_TYPE, false);
-        this.getEntityData().define(MYRMEX_AGE, 0);
-        this.getEntityData().define(MYRMEX_CASTE, 0);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(MYRMEX_TYPE, false);
+        builder.define(MYRMEX_AGE, 0);
+        builder.define(MYRMEX_CASTE, 0);
     }
 
 
@@ -130,7 +137,7 @@ public class EntityMyrmexEgg extends LivingEntity implements IBlacklistedFromSta
             }
             myrmex.setJungleVariant(this.isJungle());
             myrmex.setGrowthStage(0);
-            myrmex.absMoveTo(this.getX(), this.getY(), this.getZ(), 0, 0);
+            myrmex.absSnapTo(this.getX(), this.getY(), this.getZ(), 0, 0);
             if (myrmex instanceof EntityMyrmexQueen) {
                 MyrmexHive hive = new MyrmexHive(level(), this.blockPosition(), 100);
                 Player player = level().getNearestPlayer(this, 30);
@@ -171,10 +178,8 @@ public class EntityMyrmexEgg extends LivingEntity implements IBlacklistedFromSta
         return null;
     }
 
-    @Override
-    public @NotNull Iterable<ItemStack> getArmorSlots() {
-        return ImmutableList.of();
-    }
+    // Port: LivingEntity#getArmorSlots was removed in 26.3 (equipment is stored in EntityEquipment); it returned an empty list
+    // and getItemBySlot/setItemSlot below still keep the egg without equipment
 
     @Override
     public @NotNull ItemStack getItemBySlot(@NotNull EquipmentSlot slotIn) {
@@ -187,22 +192,22 @@ public class EntityMyrmexEgg extends LivingEntity implements IBlacklistedFromSta
     }
 
     @Override
-    public boolean hurt(@NotNull DamageSource dmg, float var2) {
+    public boolean hurtServer(ServerLevel level, @NotNull DamageSource dmg, float var2) {
         if (dmg.is(DamageTypes.IN_WALL) || dmg.is(DamageTypes.FALL)) {
             return false;
         }
         if (!level().isClientSide() && !dmg.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
-            this.spawnAtLocation(this.getItem(), 0);
+            if (this.level() instanceof ServerLevel spawnLevel) this.spawnAtLocation(spawnLevel, this.getItem(), 0); // Port: spawnAtLocation needs a ServerLevel (it did nothing on the client)
         }
         this.remove(RemovalReason.KILLED);
-        return super.hurt(dmg, var2);
+        return super.hurtServer(level, dmg, var2);
     }
 
     private ItemStack getItem() {
-        ItemStack egg = new ItemStack(this.isJungle() ? IafItemRegistry.MYRMEX_JUNGLE_EGG.get() : IafItemRegistry.MYRMEX_DESERT_EGG.get(), 1);
+        ItemStack egg = new ItemStack((ItemLike) (this.isJungle() ? IafItemRegistry.MYRMEX_JUNGLE_EGG.get() : IafItemRegistry.MYRMEX_DESERT_EGG.get()), 1);
         CompoundTag newTag = new CompoundTag();
         newTag.putInt("EggOrdinal", this.getMyrmexCaste());
-        egg.setTag(newTag);
+        ItemNbt.setTag(egg, newTag);
         return egg;
     }
 

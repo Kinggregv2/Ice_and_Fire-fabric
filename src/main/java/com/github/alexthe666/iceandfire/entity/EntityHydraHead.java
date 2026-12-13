@@ -1,5 +1,6 @@
 package com.github.alexthe666.iceandfire.entity;
 
+import net.minecraft.server.level.ServerLevel;
 import com.github.alexthe666.iceandfire.IceAndFire;
 import com.github.alexthe666.iceandfire.enums.EnumParticles;
 import net.minecraft.world.damagesource.DamageSource;
@@ -47,7 +48,7 @@ public class EntityHydraHead extends EntityMutlipartPart {
 
 
     @Override
-    public boolean hurt(DamageSource source, float damage) {
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
         Entity parent = this.getParent();
         if (parent instanceof EntityHydra) {
             ((EntityHydra) parent).onHitHead(damage, headIndex);

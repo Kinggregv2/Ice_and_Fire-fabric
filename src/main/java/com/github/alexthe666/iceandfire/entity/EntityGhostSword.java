@@ -1,5 +1,6 @@
 package com.github.alexthe666.iceandfire.entity;
 
+import net.minecraft.network.syncher.SynchedEntityData;
 import com.google.common.collect.Lists;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import net.minecraft.core.particles.ParticleTypes;
@@ -58,8 +59,8 @@ public class EntityGhostSword extends AbstractArrow {
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
     }
 
     @Override
@@ -112,7 +113,7 @@ public class EntityGhostSword extends AbstractArrow {
                     this.onHit(raytraceresult);
 
                 }
-                this.hasImpulse = true;
+                this.needsSync = true;
             }
 
             if (entityraytraceresult == null || this.getPierceLevel() <= 0) {

@@ -1,5 +1,7 @@
 package com.github.alexthe666.iceandfire.entity;
 
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import com.github.alexthe666.iceandfire.IceAndFire;
@@ -56,7 +58,7 @@ public class EntityStoneStatue extends LivingEntity implements IBlacklistedFromS
         statue.setTrappedEntityTypeString(BuiltInRegistries.ENTITY_TYPE.getKey(parent.getType()).toString());
         statue.setTrappedEntityWidth(parent.getBbWidth());
         statue.setTrappedHeight(parent.getBbHeight());
-        statue.setTrappedScale(parent.getScale());
+        statue.setTrappedScale(parent.getAgeScale() * parent.getScale()); // Port: 1.20.1 getScale was the age scale; 26.3 adds the scale attribute
 
         return statue;
     }
@@ -71,14 +73,14 @@ public class EntityStoneStatue extends LivingEntity implements IBlacklistedFromS
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(TRAPPED_ENTITY_TYPE, "minecraft:pig");
-        this.entityData.define(TRAPPED_ENTITY_DATA, new CompoundTag());
-        this.entityData.define(TRAPPED_ENTITY_WIDTH, 0.5F);
-        this.entityData.define(TRAPPED_ENTITY_HEIGHT, 0.5F);
-        this.entityData.define(TRAPPED_ENTITY_SCALE, 1F);
-        this.entityData.define(CRACK_AMOUNT, 0);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(TRAPPED_ENTITY_TYPE, "minecraft:pig");
+        builder.define(TRAPPED_ENTITY_DATA, new CompoundTag());
+        builder.define(TRAPPED_ENTITY_WIDTH, 0.5F);
+        builder.define(TRAPPED_ENTITY_HEIGHT, 0.5F);
+        builder.define(TRAPPED_ENTITY_SCALE, 1F);
+        builder.define(CRACK_AMOUNT, 0);
     }
 
     public EntityType getTrappedEntityType() {
@@ -127,7 +129,7 @@ public class EntityStoneStatue extends LivingEntity implements IBlacklistedFromS
     }
 
     @Override
-    public void addAdditionalSaveData(@NotNull CompoundTag tag) {
+    public void addAdditionalSaveData(@NotNull ValueOutput tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("CrackAmount", this.getCrackAmount());
         tag.putFloat("StatueWidth", this.getTrappedWidth());
@@ -137,13 +139,14 @@ public class EntityStoneStatue extends LivingEntity implements IBlacklistedFromS
         tag.put("StatueEntityTag", this.getTrappedTag());
     }
 
+    // Port: LivingEntity#getScale is final in 26.3 (scale attribute); the size scale override is getAgeScale
     @Override
-    public float getScale() {
+    public float getAgeScale() {
         return this.getTrappedScale();
     }
 
     @Override
-    public void readAdditionalSaveData(@NotNull CompoundTag tag) {
+    public void readAdditionalSaveData(@NotNull ValueInput tag) {
         super.readAdditionalSaveData(tag);
         this.setCrackAmount(tag.getByteOr("CrackAmount", (byte) 0));
         this.setTrappedEntityWidth(tag.getFloatOr("StatueWidth", 0.0F));
