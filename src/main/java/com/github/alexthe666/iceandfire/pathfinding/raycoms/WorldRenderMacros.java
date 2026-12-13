@@ -1,26 +1,42 @@
 package com.github.alexthe666.iceandfire.pathfinding.raycoms;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.*;
-import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
-import net.minecraft.util.Util;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.renderpearl.api.pipeline.BlendFunction;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.CompareOp;
+import com.mojang.renderpearl.api.pipeline.DepthStencilState;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
-import net.minecraft.client.renderer.RenderStateShard.DepthTestStateShard;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
-import org.lwjgl.opengl.GL11;
 
-import java.util.LinkedList;
 import java.util.List;
+import java.util.Optional;
 
+/*
+ * Port: 26.3 renders deferred through a SubmitNodeCollector; MultiBufferSource, BufferBuilder, Tesselator and the
+ * RenderStateShard based RenderType builder no longer exist.
+ * - methods that took a BufferSource now take the SubmitNodeCollector and submit custom geometry,
+ * - methods that took a VertexConsumer and a PoseStack now take the PoseStack.Pose handed to the geometry callback,
+ * - VertexConsumer#defaultColor is gone, so the populate methods take the colour,
+ * - the buffer source management (putBuffer*, getBufferSource) is not needed any more: every render type is
+ *   batched by the SubmitNodeCollector,
+ * - the render types are rebuilt from RenderPipelines with the same vertex format, primitive, blending, depth and
+ *   cull settings.
+ */
 public class WorldRenderMacros extends UiRenderMacros
 {
     private static final int MAX_DEBUG_TEXT_RENDER_DIST_SQUARED = 8 * 8 * 16;
@@ -31,100 +47,19 @@ public class WorldRenderMacros extends UiRenderMacros
     public static final RenderType COLORED_TRIANGLES = RenderTypes.COLORED_TRIANGLES;
     public static final RenderType COLORED_TRIANGLES_NC_ND = RenderTypes.COLORED_TRIANGLES_NC_ND;
 
-    private static final LinkedList<RenderType> buffers = new LinkedList<>();
-    /**
-     * Always use {@link #getBufferSource} when actually using the buffer source
-     */
-    private static MultiBufferSource.BufferSource bufferSource;
-
-    /**
-     * Put type at the first position.
-     *
-     * @param bufferType type to put in
-     */
-    public static void putBufferHead(final RenderType bufferType)
-    {
-        buffers.addFirst(bufferType);
-        bufferSource = null;
-    }
-
-    /**
-     * Put type at the last position.
-     *
-     * @param bufferType type to put in
-     */
-    public static void putBufferTail(final RenderType bufferType)
-    {
-        buffers.addLast(bufferType);
-        bufferSource = null;
-    }
-
-    /**
-     * Put type before the given buffer or if not found then at first position.
-     *
-     * @param bufferType type to put in
-     * @param putBefore  search for type to put before
-     */
-    public static void putBufferBefore(final RenderType bufferType, final RenderType putBefore)
-    {
-        buffers.add(Math.max(0, buffers.indexOf(putBefore)), bufferType);
-        bufferSource = null;
-    }
-
-    /**
-     * Put type after the given buffer or if not found then at last position.
-     *
-     * @param bufferType type to put in
-     * @param putAfter   search for type to put after
-     */
-    public static void putBufferAfter(final RenderType bufferType, final RenderType putAfter)
-    {
-        final int index = buffers.indexOf(putAfter);
-        if (index == -1)
-        {
-            buffers.add(bufferType);
-        }
-        else
-        {
-            buffers.add(index + 1, bufferType);
-        }
-        bufferSource = null;
-    }
-
-    static
-    {
-        putBufferTail(WorldRenderMacros.COLORED_TRIANGLES);
-        putBufferTail(WorldRenderMacros.LINES);
-        putBufferTail(WorldRenderMacros.LINES_WITH_WIDTH);
-        putBufferTail(WorldRenderMacros.GLINT_LINES);
-        putBufferTail(WorldRenderMacros.GLINT_LINES_WITH_WIDTH);
-        putBufferTail(WorldRenderMacros.COLORED_TRIANGLES_NC_ND);
-    }
-
-    public static MultiBufferSource.BufferSource getBufferSource()
-    {
-        if (bufferSource == null)
-        {
-            bufferSource = MultiBufferSource.immediateWithBuffers(Util.make(new Object2ObjectLinkedOpenHashMap<>(), map -> {
-                buffers.forEach(type -> map.put(type, new BufferBuilder(type.bufferSize())));
-            }), Tesselator.getInstance().getBuilder());
-        }
-        return bufferSource;
-    }
-
     /**
      * Render a black box around two positions
      *
      * @param posA The first Position
      * @param posB The second Position
      */
-    public static void renderBlackLineBox(final BufferSource buffer,
+    public static void renderBlackLineBox(final SubmitNodeCollector buffer,
                                           final PoseStack ps,
                                           final BlockPos posA,
                                           final BlockPos posB,
                                           final float lineWidth)
     {
-        renderLineBox(buffer.getBuffer(LINES_WITH_WIDTH), ps, posA, posB, 0x00, 0x00, 0x00, 0xff, lineWidth);
+        buffer.submitCustomGeometry(ps, LINES_WITH_WIDTH, (pose, vertexConsumer) -> renderLineBox(vertexConsumer, pose, posA, posB, 0x00, 0x00, 0x00, 0xff, lineWidth));
     }
 
     /**
@@ -133,13 +68,13 @@ public class WorldRenderMacros extends UiRenderMacros
      * @param posA The first Position
      * @param posB The second Position
      */
-    public static void renderRedGlintLineBox(final BufferSource buffer,
+    public static void renderRedGlintLineBox(final SubmitNodeCollector buffer,
                                              final PoseStack ps,
                                              final BlockPos posA,
                                              final BlockPos posB,
                                              final float lineWidth)
     {
-        renderLineBox(buffer.getBuffer(GLINT_LINES_WITH_WIDTH), ps, posA, posB, 0xff, 0x0, 0x0, 0xff, lineWidth);
+        buffer.submitCustomGeometry(ps, GLINT_LINES_WITH_WIDTH, (pose, vertexConsumer) -> renderLineBox(vertexConsumer, pose, posA, posB, 0xff, 0x0, 0x0, 0xff, lineWidth));
     }
 
     /**
@@ -148,13 +83,13 @@ public class WorldRenderMacros extends UiRenderMacros
      * @param posA The first Position
      * @param posB The second Position
      */
-    public static void renderWhiteLineBox(final BufferSource buffer,
+    public static void renderWhiteLineBox(final SubmitNodeCollector buffer,
                                           final PoseStack ps,
                                           final BlockPos posA,
                                           final BlockPos posB,
                                           final float lineWidth)
     {
-        renderLineBox(buffer.getBuffer(LINES_WITH_WIDTH), ps, posA, posB, 0xff, 0xff, 0xff, 0xff, lineWidth);
+        buffer.submitCustomGeometry(ps, LINES_WITH_WIDTH, (pose, vertexConsumer) -> renderLineBox(vertexConsumer, pose, posA, posB, 0xff, 0xff, 0xff, 0xff, lineWidth));
     }
 
     /**
@@ -163,7 +98,7 @@ public class WorldRenderMacros extends UiRenderMacros
      * @param aabb the box
      */
     public static void renderLineAABB(final VertexConsumer buffer,
-                                      final PoseStack ps,
+                                      final PoseStack.Pose ps,
                                       final AABB aabb,
                                       final int argbColor,
                                       final float lineWidth)
@@ -184,7 +119,7 @@ public class WorldRenderMacros extends UiRenderMacros
      * @param aabb the box
      */
     public static void renderLineAABB(final VertexConsumer buffer,
-                                      final PoseStack ps,
+                                      final PoseStack.Pose ps,
                                       final AABB aabb,
                                       final int red,
                                       final int green,
@@ -213,7 +148,7 @@ public class WorldRenderMacros extends UiRenderMacros
      * @param pos The Position
      */
     public static void renderLineBox(final VertexConsumer buffer,
-                                     final PoseStack ps,
+                                     final PoseStack.Pose ps,
                                      final BlockPos pos,
                                      final int argbColor,
                                      final float lineWidth)
@@ -236,7 +171,7 @@ public class WorldRenderMacros extends UiRenderMacros
      * @param posB The second Position
      */
     public static void renderLineBox(final VertexConsumer buffer,
-                                     final PoseStack ps,
+                                     final PoseStack.Pose ps,
                                      final BlockPos posA,
                                      final BlockPos posB,
                                      final int argbColor,
@@ -260,7 +195,7 @@ public class WorldRenderMacros extends UiRenderMacros
      * @param posB Second position
      */
     public static void renderLineBox(final VertexConsumer buffer,
-                                     final PoseStack ps,
+                                     final PoseStack.Pose ps,
                                      final BlockPos posA,
                                      final BlockPos posB,
                                      final int red,
@@ -291,7 +226,7 @@ public class WorldRenderMacros extends UiRenderMacros
      * @param posB Second position
      */
     public static void renderLineBox(final VertexConsumer buffer,
-                                     final PoseStack ps,
+                                     final PoseStack.Pose ps,
                                      float minX,
                                      float minY,
                                      float minZ,
@@ -324,12 +259,9 @@ public class WorldRenderMacros extends UiRenderMacros
         final float maxY2 = maxY - lineWidth;
         final float maxZ2 = maxZ - lineWidth;
 
-        final Matrix4f m = ps.last().pose();
-        buffer.defaultColor(red, green, blue, alpha);
-
-        populateRenderLineBox(minX, minY, minZ, minX2, minY2, minZ2, maxX, maxY, maxZ, maxX2, maxY2, maxZ2, m, buffer);
-
-        buffer.unsetDefaultColor();
+        final Matrix4f m = ps.pose();
+        // Port: VertexConsumer#defaultColor was removed, the colour is passed to populateRenderLineBox
+        populateRenderLineBox(minX, minY, minZ, minX2, minY2, minZ2, maxX, maxY, maxZ, maxX2, maxY2, maxZ2, m, buffer, red, green, blue, alpha);
     }
 
     // TODO: ebo this, does vanilla have any ebo things?
@@ -346,435 +278,439 @@ public class WorldRenderMacros extends UiRenderMacros
                                              final float maxY2,
                                              final float maxZ2,
                                              final Matrix4f m,
-                                             final VertexConsumer buf)
+                                             final VertexConsumer buf,
+                                             final int red,
+                                             final int green,
+                                             final int blue,
+                                             final int alpha)
     {
         // z plane
 
-        buf.vertex(m, minX, minY, minZ).endVertex();
-        buf.vertex(m, maxX2, minY2, minZ).endVertex();
-        buf.vertex(m, maxX, minY, minZ).endVertex();
+        buf.addVertex(m, minX, minY, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, minY2, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX, minY, minZ).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, minX, minY, minZ).endVertex();
-        buf.vertex(m, minX2, minY2, minZ).endVertex();
-        buf.vertex(m, maxX2, minY2, minZ).endVertex();
+        buf.addVertex(m, minX, minY, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, minY2, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, minY2, minZ).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, minX, minY, minZ).endVertex();
-        buf.vertex(m, minX2, maxY2, minZ).endVertex();
-        buf.vertex(m, minX2, minY2, minZ).endVertex();
+        buf.addVertex(m, minX, minY, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, maxY2, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, minY2, minZ).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, minX, minY, minZ).endVertex();
-        buf.vertex(m, minX, maxY, minZ).endVertex();
-        buf.vertex(m, minX2, maxY2, minZ).endVertex();
+        buf.addVertex(m, minX, minY, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX, maxY, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, maxY2, minZ).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, maxX, maxY, minZ).endVertex();
-        buf.vertex(m, minX2, maxY2, minZ).endVertex();
-        buf.vertex(m, minX, maxY, minZ).endVertex();
+        buf.addVertex(m, maxX, maxY, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, maxY2, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX, maxY, minZ).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, maxX, maxY, minZ).endVertex();
-        buf.vertex(m, maxX2, maxY2, minZ).endVertex();
-        buf.vertex(m, minX2, maxY2, minZ).endVertex();
+        buf.addVertex(m, maxX, maxY, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, maxY2, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, maxY2, minZ).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, maxX, maxY, minZ).endVertex();
-        buf.vertex(m, maxX2, minY2, minZ).endVertex();
-        buf.vertex(m, maxX2, maxY2, minZ).endVertex();
+        buf.addVertex(m, maxX, maxY, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, minY2, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, maxY2, minZ).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, maxX, maxY, minZ).endVertex();
-        buf.vertex(m, maxX, minY, minZ).endVertex();
-        buf.vertex(m, maxX2, minY2, minZ).endVertex();
-
-        //
-
-        buf.vertex(m, minX, maxY2, minZ2).endVertex();
-        buf.vertex(m, minX2, minY2, minZ2).endVertex();
-        buf.vertex(m, minX2, maxY2, minZ2).endVertex();
-
-        buf.vertex(m, minX, maxY2, minZ2).endVertex();
-        buf.vertex(m, minX, minY2, minZ2).endVertex();
-        buf.vertex(m, minX2, minY2, minZ2).endVertex();
-
-        buf.vertex(m, minX2, minY2, minZ2).endVertex();
-        buf.vertex(m, minX2, minY, minZ2).endVertex();
-        buf.vertex(m, maxX2, minY, minZ2).endVertex();
-
-        buf.vertex(m, minX2, minY2, minZ2).endVertex();
-        buf.vertex(m, maxX2, minY, minZ2).endVertex();
-        buf.vertex(m, maxX2, minY2, minZ2).endVertex();
-
-        buf.vertex(m, maxX, maxY2, minZ2).endVertex();
-        buf.vertex(m, maxX2, maxY2, minZ2).endVertex();
-        buf.vertex(m, maxX2, minY2, minZ2).endVertex();
-
-        buf.vertex(m, maxX, maxY2, minZ2).endVertex();
-        buf.vertex(m, maxX2, minY2, minZ2).endVertex();
-        buf.vertex(m, maxX, minY2, minZ2).endVertex();
-
-        buf.vertex(m, minX2, maxY2, minZ2).endVertex();
-        buf.vertex(m, maxX2, maxY, minZ2).endVertex();
-        buf.vertex(m, minX2, maxY, minZ2).endVertex();
-
-        buf.vertex(m, minX2, maxY2, minZ2).endVertex();
-        buf.vertex(m, maxX2, maxY2, minZ2).endVertex();
-        buf.vertex(m, maxX2, maxY, minZ2).endVertex();
+        buf.addVertex(m, maxX, maxY, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX, minY, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, minY2, minZ).setColor(red, green, blue, alpha);
 
         //
 
-        buf.vertex(m, minX, maxY2, maxZ2).endVertex();
-        buf.vertex(m, minX2, maxY2, maxZ2).endVertex();
-        buf.vertex(m, minX2, minY2, maxZ2).endVertex();
+        buf.addVertex(m, minX, maxY2, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, minY2, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, maxY2, minZ2).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, minX, maxY2, maxZ2).endVertex();
-        buf.vertex(m, minX2, minY2, maxZ2).endVertex();
-        buf.vertex(m, minX, minY2, maxZ2).endVertex();
+        buf.addVertex(m, minX, maxY2, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX, minY2, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, minY2, minZ2).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, minX2, minY2, maxZ2).endVertex();
-        buf.vertex(m, maxX2, minY, maxZ2).endVertex();
-        buf.vertex(m, minX2, minY, maxZ2).endVertex();
+        buf.addVertex(m, minX2, minY2, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, minY, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, minY, minZ2).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, minX2, minY2, maxZ2).endVertex();
-        buf.vertex(m, maxX2, minY2, maxZ2).endVertex();
-        buf.vertex(m, maxX2, minY, maxZ2).endVertex();
+        buf.addVertex(m, minX2, minY2, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, minY, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, minY2, minZ2).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, maxX, maxY2, maxZ2).endVertex();
-        buf.vertex(m, maxX2, minY2, maxZ2).endVertex();
-        buf.vertex(m, maxX2, maxY2, maxZ2).endVertex();
+        buf.addVertex(m, maxX, maxY2, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, maxY2, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, minY2, minZ2).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, maxX, maxY2, maxZ2).endVertex();
-        buf.vertex(m, maxX, minY2, maxZ2).endVertex();
-        buf.vertex(m, maxX2, minY2, maxZ2).endVertex();
+        buf.addVertex(m, maxX, maxY2, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, minY2, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX, minY2, minZ2).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, minX2, maxY2, maxZ2).endVertex();
-        buf.vertex(m, minX2, maxY, maxZ2).endVertex();
-        buf.vertex(m, maxX2, maxY, maxZ2).endVertex();
+        buf.addVertex(m, minX2, maxY2, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, maxY, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, maxY, minZ2).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, minX2, maxY2, maxZ2).endVertex();
-        buf.vertex(m, maxX2, maxY, maxZ2).endVertex();
-        buf.vertex(m, maxX2, maxY2, maxZ2).endVertex();
+        buf.addVertex(m, minX2, maxY2, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, maxY2, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, maxY, minZ2).setColor(red, green, blue, alpha);
 
         //
 
-        buf.vertex(m, minX, minY, maxZ).endVertex();
-        buf.vertex(m, maxX, minY, maxZ).endVertex();
-        buf.vertex(m, maxX2, minY2, maxZ).endVertex();
+        buf.addVertex(m, minX, maxY2, maxZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, maxY2, maxZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, minY2, maxZ2).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, minX, minY, maxZ).endVertex();
-        buf.vertex(m, maxX2, minY2, maxZ).endVertex();
-        buf.vertex(m, minX2, minY2, maxZ).endVertex();
+        buf.addVertex(m, minX, maxY2, maxZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, minY2, maxZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX, minY2, maxZ2).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, minX, minY, maxZ).endVertex();
-        buf.vertex(m, minX2, minY2, maxZ).endVertex();
-        buf.vertex(m, minX2, maxY2, maxZ).endVertex();
+        buf.addVertex(m, minX2, minY2, maxZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, minY, maxZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, minY, maxZ2).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, minX, minY, maxZ).endVertex();
-        buf.vertex(m, minX2, maxY2, maxZ).endVertex();
-        buf.vertex(m, minX, maxY, maxZ).endVertex();
+        buf.addVertex(m, minX2, minY2, maxZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, minY2, maxZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, minY, maxZ2).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, maxX, maxY, maxZ).endVertex();
-        buf.vertex(m, minX, maxY, maxZ).endVertex();
-        buf.vertex(m, minX2, maxY2, maxZ).endVertex();
+        buf.addVertex(m, maxX, maxY2, maxZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, minY2, maxZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, maxY2, maxZ2).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, maxX, maxY, maxZ).endVertex();
-        buf.vertex(m, minX2, maxY2, maxZ).endVertex();
-        buf.vertex(m, maxX2, maxY2, maxZ).endVertex();
+        buf.addVertex(m, maxX, maxY2, maxZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX, minY2, maxZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, minY2, maxZ2).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, maxX, maxY, maxZ).endVertex();
-        buf.vertex(m, maxX2, maxY2, maxZ).endVertex();
-        buf.vertex(m, maxX2, minY2, maxZ).endVertex();
+        buf.addVertex(m, minX2, maxY2, maxZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, maxY, maxZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, maxY, maxZ2).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, maxX, maxY, maxZ).endVertex();
-        buf.vertex(m, maxX2, minY2, maxZ).endVertex();
-        buf.vertex(m, maxX, minY, maxZ).endVertex();
+        buf.addVertex(m, minX2, maxY2, maxZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, maxY, maxZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, maxY2, maxZ2).setColor(red, green, blue, alpha);
+
+        //
+
+        buf.addVertex(m, minX, minY, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX, minY, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, minY2, maxZ).setColor(red, green, blue, alpha);
+
+        buf.addVertex(m, minX, minY, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, minY2, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, minY2, maxZ).setColor(red, green, blue, alpha);
+
+        buf.addVertex(m, minX, minY, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, minY2, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, maxY2, maxZ).setColor(red, green, blue, alpha);
+
+        buf.addVertex(m, minX, minY, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, maxY2, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX, maxY, maxZ).setColor(red, green, blue, alpha);
+
+        buf.addVertex(m, maxX, maxY, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX, maxY, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, maxY2, maxZ).setColor(red, green, blue, alpha);
+
+        buf.addVertex(m, maxX, maxY, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, maxY2, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, maxY2, maxZ).setColor(red, green, blue, alpha);
+
+        buf.addVertex(m, maxX, maxY, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, maxY2, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, minY2, maxZ).setColor(red, green, blue, alpha);
+
+        buf.addVertex(m, maxX, maxY, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, minY2, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX, minY, maxZ).setColor(red, green, blue, alpha);
 
         // x plane
 
-        buf.vertex(m, minX, minY, minZ).endVertex();
-        buf.vertex(m, minX, minY, maxZ).endVertex();
-        buf.vertex(m, minX, minY2, maxZ2).endVertex();
+        buf.addVertex(m, minX, minY, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX, minY, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX, minY2, maxZ2).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, minX, minY, minZ).endVertex();
-        buf.vertex(m, minX, minY2, maxZ2).endVertex();
-        buf.vertex(m, minX, minY2, minZ2).endVertex();
+        buf.addVertex(m, minX, minY, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX, minY2, maxZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX, minY2, minZ2).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, minX, minY, minZ).endVertex();
-        buf.vertex(m, minX, minY2, minZ2).endVertex();
-        buf.vertex(m, minX, maxY2, minZ2).endVertex();
+        buf.addVertex(m, minX, minY, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX, minY2, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX, maxY2, minZ2).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, minX, minY, minZ).endVertex();
-        buf.vertex(m, minX, maxY2, minZ2).endVertex();
-        buf.vertex(m, minX, maxY, minZ).endVertex();
+        buf.addVertex(m, minX, minY, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX, maxY2, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX, maxY, minZ).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, minX, maxY, maxZ).endVertex();
-        buf.vertex(m, minX, maxY, minZ).endVertex();
-        buf.vertex(m, minX, maxY2, minZ2).endVertex();
+        buf.addVertex(m, minX, maxY, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX, maxY, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX, maxY2, minZ2).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, minX, maxY, maxZ).endVertex();
-        buf.vertex(m, minX, maxY2, minZ2).endVertex();
-        buf.vertex(m, minX, maxY2, maxZ2).endVertex();
+        buf.addVertex(m, minX, maxY, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX, maxY2, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX, maxY2, maxZ2).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, minX, maxY, maxZ).endVertex();
-        buf.vertex(m, minX, maxY2, maxZ2).endVertex();
-        buf.vertex(m, minX, minY2, maxZ2).endVertex();
+        buf.addVertex(m, minX, maxY, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX, maxY2, maxZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX, minY2, maxZ2).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, minX, maxY, maxZ).endVertex();
-        buf.vertex(m, minX, minY2, maxZ2).endVertex();
-        buf.vertex(m, minX, minY, maxZ).endVertex();
-
-        //
-
-        buf.vertex(m, minX2, maxY2, minZ).endVertex();
-        buf.vertex(m, minX2, maxY2, minZ2).endVertex();
-        buf.vertex(m, minX2, minY2, minZ2).endVertex();
-
-        buf.vertex(m, minX2, maxY2, minZ).endVertex();
-        buf.vertex(m, minX2, minY2, minZ2).endVertex();
-        buf.vertex(m, minX2, minY2, minZ).endVertex();
-
-        buf.vertex(m, minX2, minY2, minZ2).endVertex();
-        buf.vertex(m, minX2, minY, maxZ2).endVertex();
-        buf.vertex(m, minX2, minY, minZ2).endVertex();
-
-        buf.vertex(m, minX2, minY2, minZ2).endVertex();
-        buf.vertex(m, minX2, minY2, maxZ2).endVertex();
-        buf.vertex(m, minX2, minY, maxZ2).endVertex();
-
-        buf.vertex(m, minX2, maxY2, maxZ).endVertex();
-        buf.vertex(m, minX2, minY2, maxZ2).endVertex();
-        buf.vertex(m, minX2, maxY2, maxZ2).endVertex();
-
-        buf.vertex(m, minX2, maxY2, maxZ).endVertex();
-        buf.vertex(m, minX2, minY2, maxZ).endVertex();
-        buf.vertex(m, minX2, minY2, maxZ2).endVertex();
-
-        buf.vertex(m, minX2, maxY2, minZ2).endVertex();
-        buf.vertex(m, minX2, maxY, minZ2).endVertex();
-        buf.vertex(m, minX2, maxY, maxZ2).endVertex();
-
-        buf.vertex(m, minX2, maxY2, minZ2).endVertex();
-        buf.vertex(m, minX2, maxY, maxZ2).endVertex();
-        buf.vertex(m, minX2, maxY2, maxZ2).endVertex();
+        buf.addVertex(m, minX, maxY, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX, minY2, maxZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX, minY, maxZ).setColor(red, green, blue, alpha);
 
         //
 
-        buf.vertex(m, maxX2, maxY2, minZ).endVertex();
-        buf.vertex(m, maxX2, minY2, minZ2).endVertex();
-        buf.vertex(m, maxX2, maxY2, minZ2).endVertex();
+        buf.addVertex(m, minX2, maxY2, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, maxY2, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, minY2, minZ2).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, maxX2, maxY2, minZ).endVertex();
-        buf.vertex(m, maxX2, minY2, minZ).endVertex();
-        buf.vertex(m, maxX2, minY2, minZ2).endVertex();
+        buf.addVertex(m, minX2, maxY2, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, minY2, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, minY2, minZ).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, maxX2, minY2, minZ2).endVertex();
-        buf.vertex(m, maxX2, minY, minZ2).endVertex();
-        buf.vertex(m, maxX2, minY, maxZ2).endVertex();
+        buf.addVertex(m, minX2, minY2, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, minY, maxZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, minY, minZ2).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, maxX2, minY2, minZ2).endVertex();
-        buf.vertex(m, maxX2, minY, maxZ2).endVertex();
-        buf.vertex(m, maxX2, minY2, maxZ2).endVertex();
+        buf.addVertex(m, minX2, minY2, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, minY2, maxZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, minY, maxZ2).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, maxX2, maxY2, maxZ).endVertex();
-        buf.vertex(m, maxX2, maxY2, maxZ2).endVertex();
-        buf.vertex(m, maxX2, minY2, maxZ2).endVertex();
+        buf.addVertex(m, minX2, maxY2, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, minY2, maxZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, maxY2, maxZ2).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, maxX2, maxY2, maxZ).endVertex();
-        buf.vertex(m, maxX2, minY2, maxZ2).endVertex();
-        buf.vertex(m, maxX2, minY2, maxZ).endVertex();
+        buf.addVertex(m, minX2, maxY2, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, minY2, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, minY2, maxZ2).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, maxX2, maxY2, minZ2).endVertex();
-        buf.vertex(m, maxX2, maxY, maxZ2).endVertex();
-        buf.vertex(m, maxX2, maxY, minZ2).endVertex();
+        buf.addVertex(m, minX2, maxY2, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, maxY, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, maxY, maxZ2).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, maxX2, maxY2, minZ2).endVertex();
-        buf.vertex(m, maxX2, maxY2, maxZ2).endVertex();
-        buf.vertex(m, maxX2, maxY, maxZ2).endVertex();
+        buf.addVertex(m, minX2, maxY2, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, maxY, maxZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, maxY2, maxZ2).setColor(red, green, blue, alpha);
 
         //
 
-        buf.vertex(m, maxX, minY, minZ).endVertex();
-        buf.vertex(m, maxX, minY2, maxZ2).endVertex();
-        buf.vertex(m, maxX, minY, maxZ).endVertex();
+        buf.addVertex(m, maxX2, maxY2, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, minY2, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, maxY2, minZ2).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, maxX, minY, minZ).endVertex();
-        buf.vertex(m, maxX, minY2, minZ2).endVertex();
-        buf.vertex(m, maxX, minY2, maxZ2).endVertex();
+        buf.addVertex(m, maxX2, maxY2, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, minY2, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, minY2, minZ2).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, maxX, minY, minZ).endVertex();
-        buf.vertex(m, maxX, maxY2, minZ2).endVertex();
-        buf.vertex(m, maxX, minY2, minZ2).endVertex();
+        buf.addVertex(m, maxX2, minY2, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, minY, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, minY, maxZ2).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, maxX, minY, minZ).endVertex();
-        buf.vertex(m, maxX, maxY, minZ).endVertex();
-        buf.vertex(m, maxX, maxY2, minZ2).endVertex();
+        buf.addVertex(m, maxX2, minY2, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, minY, maxZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, minY2, maxZ2).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, maxX, maxY, maxZ).endVertex();
-        buf.vertex(m, maxX, maxY2, minZ2).endVertex();
-        buf.vertex(m, maxX, maxY, minZ).endVertex();
+        buf.addVertex(m, maxX2, maxY2, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, maxY2, maxZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, minY2, maxZ2).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, maxX, maxY, maxZ).endVertex();
-        buf.vertex(m, maxX, maxY2, maxZ2).endVertex();
-        buf.vertex(m, maxX, maxY2, minZ2).endVertex();
+        buf.addVertex(m, maxX2, maxY2, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, minY2, maxZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, minY2, maxZ).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, maxX, maxY, maxZ).endVertex();
-        buf.vertex(m, maxX, minY2, maxZ2).endVertex();
-        buf.vertex(m, maxX, maxY2, maxZ2).endVertex();
+        buf.addVertex(m, maxX2, maxY2, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, maxY, maxZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, maxY, minZ2).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, maxX, maxY, maxZ).endVertex();
-        buf.vertex(m, maxX, minY, maxZ).endVertex();
-        buf.vertex(m, maxX, minY2, maxZ2).endVertex();
+        buf.addVertex(m, maxX2, maxY2, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, maxY2, maxZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, maxY, maxZ2).setColor(red, green, blue, alpha);
+
+        //
+
+        buf.addVertex(m, maxX, minY, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX, minY2, maxZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX, minY, maxZ).setColor(red, green, blue, alpha);
+
+        buf.addVertex(m, maxX, minY, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX, minY2, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX, minY2, maxZ2).setColor(red, green, blue, alpha);
+
+        buf.addVertex(m, maxX, minY, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX, maxY2, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX, minY2, minZ2).setColor(red, green, blue, alpha);
+
+        buf.addVertex(m, maxX, minY, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX, maxY, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX, maxY2, minZ2).setColor(red, green, blue, alpha);
+
+        buf.addVertex(m, maxX, maxY, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX, maxY2, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX, maxY, minZ).setColor(red, green, blue, alpha);
+
+        buf.addVertex(m, maxX, maxY, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX, maxY2, maxZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX, maxY2, minZ2).setColor(red, green, blue, alpha);
+
+        buf.addVertex(m, maxX, maxY, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX, minY2, maxZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX, maxY2, maxZ2).setColor(red, green, blue, alpha);
+
+        buf.addVertex(m, maxX, maxY, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX, minY, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX, minY2, maxZ2).setColor(red, green, blue, alpha);
 
         // y plane
 
-        buf.vertex(m, minX, minY, minZ).endVertex();
-        buf.vertex(m, minX2, minY, maxZ2).endVertex();
-        buf.vertex(m, minX, minY, maxZ).endVertex();
+        buf.addVertex(m, minX, minY, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, minY, maxZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX, minY, maxZ).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, minX, minY, minZ).endVertex();
-        buf.vertex(m, minX2, minY, minZ2).endVertex();
-        buf.vertex(m, minX2, minY, maxZ2).endVertex();
+        buf.addVertex(m, minX, minY, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, minY, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, minY, maxZ2).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, minX, minY, minZ).endVertex();
-        buf.vertex(m, maxX2, minY, minZ2).endVertex();
-        buf.vertex(m, minX2, minY, minZ2).endVertex();
+        buf.addVertex(m, minX, minY, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, minY, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, minY, minZ2).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, minX, minY, minZ).endVertex();
-        buf.vertex(m, maxX, minY, minZ).endVertex();
-        buf.vertex(m, maxX2, minY, minZ2).endVertex();
+        buf.addVertex(m, minX, minY, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX, minY, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, minY, minZ2).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, maxX, minY, maxZ).endVertex();
-        buf.vertex(m, maxX2, minY, minZ2).endVertex();
-        buf.vertex(m, maxX, minY, minZ).endVertex();
+        buf.addVertex(m, maxX, minY, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, minY, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX, minY, minZ).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, maxX, minY, maxZ).endVertex();
-        buf.vertex(m, maxX2, minY, maxZ2).endVertex();
-        buf.vertex(m, maxX2, minY, minZ2).endVertex();
+        buf.addVertex(m, maxX, minY, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, minY, maxZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, minY, minZ2).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, maxX, minY, maxZ).endVertex();
-        buf.vertex(m, minX2, minY, maxZ2).endVertex();
-        buf.vertex(m, maxX2, minY, maxZ2).endVertex();
+        buf.addVertex(m, maxX, minY, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, minY, maxZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, minY, maxZ2).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, maxX, minY, maxZ).endVertex();
-        buf.vertex(m, minX, minY, maxZ).endVertex();
-        buf.vertex(m, minX2, minY, maxZ2).endVertex();
-
-        //
-
-        buf.vertex(m, maxX2, minY2, minZ).endVertex();
-        buf.vertex(m, minX2, minY2, minZ2).endVertex();
-        buf.vertex(m, maxX2, minY2, minZ2).endVertex();
-
-        buf.vertex(m, maxX2, minY2, minZ).endVertex();
-        buf.vertex(m, minX2, minY2, minZ).endVertex();
-        buf.vertex(m, minX2, minY2, minZ2).endVertex();
-
-        buf.vertex(m, minX2, minY2, minZ2).endVertex();
-        buf.vertex(m, minX, minY2, minZ2).endVertex();
-        buf.vertex(m, minX, minY2, maxZ2).endVertex();
-
-        buf.vertex(m, minX2, minY2, minZ2).endVertex();
-        buf.vertex(m, minX, minY2, maxZ2).endVertex();
-        buf.vertex(m, minX2, minY2, maxZ2).endVertex();
-
-        buf.vertex(m, maxX2, minY2, maxZ).endVertex();
-        buf.vertex(m, maxX2, minY2, maxZ2).endVertex();
-        buf.vertex(m, minX2, minY2, maxZ2).endVertex();
-
-        buf.vertex(m, maxX2, minY2, maxZ).endVertex();
-        buf.vertex(m, minX2, minY2, maxZ2).endVertex();
-        buf.vertex(m, minX2, minY2, maxZ).endVertex();
-
-        buf.vertex(m, maxX2, minY2, minZ2).endVertex();
-        buf.vertex(m, maxX, minY2, maxZ2).endVertex();
-        buf.vertex(m, maxX, minY2, minZ2).endVertex();
-
-        buf.vertex(m, maxX2, minY2, minZ2).endVertex();
-        buf.vertex(m, maxX2, minY2, maxZ2).endVertex();
-        buf.vertex(m, maxX, minY2, maxZ2).endVertex();
+        buf.addVertex(m, maxX, minY, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX, minY, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, minY, maxZ2).setColor(red, green, blue, alpha);
 
         //
 
-        buf.vertex(m, maxX2, maxY2, minZ).endVertex();
-        buf.vertex(m, maxX2, maxY2, minZ2).endVertex();
-        buf.vertex(m, minX2, maxY2, minZ2).endVertex();
+        buf.addVertex(m, maxX2, minY2, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, minY2, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, minY2, minZ2).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, maxX2, maxY2, minZ).endVertex();
-        buf.vertex(m, minX2, maxY2, minZ2).endVertex();
-        buf.vertex(m, minX2, maxY2, minZ).endVertex();
+        buf.addVertex(m, maxX2, minY2, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, minY2, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, minY2, minZ2).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, minX2, maxY2, minZ2).endVertex();
-        buf.vertex(m, minX, maxY2, maxZ2).endVertex();
-        buf.vertex(m, minX, maxY2, minZ2).endVertex();
+        buf.addVertex(m, minX2, minY2, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX, minY2, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX, minY2, maxZ2).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, minX2, maxY2, minZ2).endVertex();
-        buf.vertex(m, minX2, maxY2, maxZ2).endVertex();
-        buf.vertex(m, minX, maxY2, maxZ2).endVertex();
+        buf.addVertex(m, minX2, minY2, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX, minY2, maxZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, minY2, maxZ2).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, maxX2, maxY2, maxZ).endVertex();
-        buf.vertex(m, minX2, maxY2, maxZ2).endVertex();
-        buf.vertex(m, maxX2, maxY2, maxZ2).endVertex();
+        buf.addVertex(m, maxX2, minY2, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, minY2, maxZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, minY2, maxZ2).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, maxX2, maxY2, maxZ).endVertex();
-        buf.vertex(m, minX2, maxY2, maxZ).endVertex();
-        buf.vertex(m, minX2, maxY2, maxZ2).endVertex();
+        buf.addVertex(m, maxX2, minY2, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, minY2, maxZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, minY2, maxZ).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, maxX2, maxY2, minZ2).endVertex();
-        buf.vertex(m, maxX, maxY2, minZ2).endVertex();
-        buf.vertex(m, maxX, maxY2, maxZ2).endVertex();
+        buf.addVertex(m, maxX2, minY2, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX, minY2, maxZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX, minY2, minZ2).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, maxX2, maxY2, minZ2).endVertex();
-        buf.vertex(m, maxX, maxY2, maxZ2).endVertex();
-        buf.vertex(m, maxX2, maxY2, maxZ2).endVertex();
+        buf.addVertex(m, maxX2, minY2, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, minY2, maxZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX, minY2, maxZ2).setColor(red, green, blue, alpha);
 
         //
 
-        buf.vertex(m, minX, maxY, minZ).endVertex();
-        buf.vertex(m, minX, maxY, maxZ).endVertex();
-        buf.vertex(m, minX2, maxY, maxZ2).endVertex();
+        buf.addVertex(m, maxX2, maxY2, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, maxY2, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, maxY2, minZ2).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, minX, maxY, minZ).endVertex();
-        buf.vertex(m, minX2, maxY, maxZ2).endVertex();
-        buf.vertex(m, minX2, maxY, minZ2).endVertex();
+        buf.addVertex(m, maxX2, maxY2, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, maxY2, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, maxY2, minZ).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, minX, maxY, minZ).endVertex();
-        buf.vertex(m, minX2, maxY, minZ2).endVertex();
-        buf.vertex(m, maxX2, maxY, minZ2).endVertex();
+        buf.addVertex(m, minX2, maxY2, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX, maxY2, maxZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX, maxY2, minZ2).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, minX, maxY, minZ).endVertex();
-        buf.vertex(m, maxX2, maxY, minZ2).endVertex();
-        buf.vertex(m, maxX, maxY, minZ).endVertex();
+        buf.addVertex(m, minX2, maxY2, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, maxY2, maxZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX, maxY2, maxZ2).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, maxX, maxY, maxZ).endVertex();
-        buf.vertex(m, maxX, maxY, minZ).endVertex();
-        buf.vertex(m, maxX2, maxY, minZ2).endVertex();
+        buf.addVertex(m, maxX2, maxY2, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, maxY2, maxZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, maxY2, maxZ2).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, maxX, maxY, maxZ).endVertex();
-        buf.vertex(m, maxX2, maxY, minZ2).endVertex();
-        buf.vertex(m, maxX2, maxY, maxZ2).endVertex();
+        buf.addVertex(m, maxX2, maxY2, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, maxY2, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, maxY2, maxZ2).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, maxX, maxY, maxZ).endVertex();
-        buf.vertex(m, maxX2, maxY, maxZ2).endVertex();
-        buf.vertex(m, minX2, maxY, maxZ2).endVertex();
+        buf.addVertex(m, maxX2, maxY2, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX, maxY2, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX, maxY2, maxZ2).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, maxX, maxY, maxZ).endVertex();
-        buf.vertex(m, minX2, maxY, maxZ2).endVertex();
-        buf.vertex(m, minX, maxY, maxZ).endVertex();
+        buf.addVertex(m, maxX2, maxY2, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX, maxY2, maxZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, maxY2, maxZ2).setColor(red, green, blue, alpha);
+
+        //
+
+        buf.addVertex(m, minX, maxY, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX, maxY, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, maxY, maxZ2).setColor(red, green, blue, alpha);
+
+        buf.addVertex(m, minX, maxY, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, maxY, maxZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, maxY, minZ2).setColor(red, green, blue, alpha);
+
+        buf.addVertex(m, minX, maxY, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, maxY, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, maxY, minZ2).setColor(red, green, blue, alpha);
+
+        buf.addVertex(m, minX, maxY, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, maxY, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX, maxY, minZ).setColor(red, green, blue, alpha);
+
+        buf.addVertex(m, maxX, maxY, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX, maxY, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, maxY, minZ2).setColor(red, green, blue, alpha);
+
+        buf.addVertex(m, maxX, maxY, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, maxY, minZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, maxY, maxZ2).setColor(red, green, blue, alpha);
+
+        buf.addVertex(m, maxX, maxY, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX2, maxY, maxZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, maxY, maxZ2).setColor(red, green, blue, alpha);
+
+        buf.addVertex(m, maxX, maxY, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX2, maxY, maxZ2).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX, maxY, maxZ).setColor(red, green, blue, alpha);
     }
 
-    public static void renderBox(final BufferSource buffer,
+    public static void renderBox(final SubmitNodeCollector buffer,
                                  final PoseStack ps,
                                  final BlockPos posA,
                                  final BlockPos posB,
                                  final int argbColor)
     {
-        renderBox(buffer.getBuffer(COLORED_TRIANGLES),
-                ps,
+        buffer.submitCustomGeometry(ps, COLORED_TRIANGLES, (pose, vertexConsumer) -> renderBox(vertexConsumer,
+                pose,
                 posA,
                 posB,
                 (argbColor >> 16) & 0xff,
                 (argbColor >> 8) & 0xff,
                 argbColor & 0xff,
-                (argbColor >> 24) & 0xff);
+                (argbColor >> 24) & 0xff));
     }
 
     public static void renderBox(final VertexConsumer buffer,
-                                 final PoseStack ps,
+                                 final PoseStack.Pose ps,
                                  final BlockPos posA,
                                  final BlockPos posB,
                                  final int red,
@@ -795,12 +731,9 @@ public class WorldRenderMacros extends UiRenderMacros
         final float maxY = Math.max(posA.getY(), posB.getY()) + 1;
         final float maxZ = Math.max(posA.getZ(), posB.getZ()) + 1;
 
-        final Matrix4f m = ps.last().pose();
-        buffer.defaultColor(red, green, blue, alpha);
-
-        populateCuboid(minX, minY, minZ, maxX, maxY, maxZ, m, buffer);
-
-        buffer.unsetDefaultColor();
+        final Matrix4f m = ps.pose();
+        // Port: VertexConsumer#defaultColor was removed, the colour is passed to populateCuboid
+        populateCuboid(minX, minY, minZ, maxX, maxY, maxZ, m, buffer, red, green, blue, alpha);
     }
 
     public static void populateCuboid(final float minX,
@@ -810,64 +743,68 @@ public class WorldRenderMacros extends UiRenderMacros
                                       final float maxY,
                                       final float maxZ,
                                       final Matrix4f m,
-                                      final VertexConsumer buf)
+                                      final VertexConsumer buf,
+                                      final int red,
+                                      final int green,
+                                      final int blue,
+                                      final int alpha)
     {
         // z plane
 
-        buf.vertex(m, minX, maxY, minZ).endVertex();
-        buf.vertex(m, maxX, minY, minZ).endVertex();
-        buf.vertex(m, minX, minY, minZ).endVertex();
+        buf.addVertex(m, minX, maxY, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX, minY, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX, minY, minZ).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, minX, maxY, minZ).endVertex();
-        buf.vertex(m, maxX, maxY, minZ).endVertex();
-        buf.vertex(m, maxX, minY, minZ).endVertex();
+        buf.addVertex(m, minX, maxY, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX, maxY, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX, minY, minZ).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, minX, maxY, maxZ).endVertex();
-        buf.vertex(m, minX, minY, maxZ).endVertex();
-        buf.vertex(m, maxX, minY, maxZ).endVertex();
+        buf.addVertex(m, minX, maxY, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX, minY, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX, minY, maxZ).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, minX, maxY, maxZ).endVertex();
-        buf.vertex(m, maxX, minY, maxZ).endVertex();
-        buf.vertex(m, maxX, maxY, maxZ).endVertex();
+        buf.addVertex(m, minX, maxY, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX, minY, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX, maxY, maxZ).setColor(red, green, blue, alpha);
 
         // y plane
 
-        buf.vertex(m, minX, minY, maxZ).endVertex();
-        buf.vertex(m, minX, minY, minZ).endVertex();
-        buf.vertex(m, maxX, minY, minZ).endVertex();
+        buf.addVertex(m, minX, minY, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX, minY, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX, minY, minZ).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, minX, minY, maxZ).endVertex();
-        buf.vertex(m, maxX, minY, minZ).endVertex();
-        buf.vertex(m, maxX, minY, maxZ).endVertex();
+        buf.addVertex(m, minX, minY, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX, minY, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX, minY, maxZ).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, minX, maxY, maxZ).endVertex();
-        buf.vertex(m, maxX, maxY, minZ).endVertex();
-        buf.vertex(m, minX, maxY, minZ).endVertex();
+        buf.addVertex(m, minX, maxY, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX, maxY, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX, maxY, minZ).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, minX, maxY, maxZ).endVertex();
-        buf.vertex(m, maxX, maxY, maxZ).endVertex();
-        buf.vertex(m, maxX, maxY, minZ).endVertex();
+        buf.addVertex(m, minX, maxY, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX, maxY, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX, maxY, minZ).setColor(red, green, blue, alpha);
 
         // x plane
 
-        buf.vertex(m, minX, minY, maxZ).endVertex();
-        buf.vertex(m, minX, maxY, minZ).endVertex();
-        buf.vertex(m, minX, minY, minZ).endVertex();
+        buf.addVertex(m, minX, minY, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX, maxY, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX, minY, minZ).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, minX, minY, maxZ).endVertex();
-        buf.vertex(m, minX, maxY, maxZ).endVertex();
-        buf.vertex(m, minX, maxY, minZ).endVertex();
+        buf.addVertex(m, minX, minY, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX, maxY, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, minX, maxY, minZ).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, maxX, minY, maxZ).endVertex();
-        buf.vertex(m, maxX, minY, minZ).endVertex();
-        buf.vertex(m, maxX, maxY, minZ).endVertex();
+        buf.addVertex(m, maxX, minY, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX, minY, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX, maxY, minZ).setColor(red, green, blue, alpha);
 
-        buf.vertex(m, maxX, minY, maxZ).endVertex();
-        buf.vertex(m, maxX, maxY, minZ).endVertex();
-        buf.vertex(m, maxX, maxY, maxZ).endVertex();
+        buf.addVertex(m, maxX, minY, maxZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX, maxY, minZ).setColor(red, green, blue, alpha);
+        buf.addVertex(m, maxX, maxY, maxZ).setColor(red, green, blue, alpha);
     }
 
-    public static void renderFillRectangle(final BufferSource buffer,
+    public static void renderFillRectangle(final SubmitNodeCollector buffer,
                                            final PoseStack ps,
                                            final int x,
                                            final int y,
@@ -876,7 +813,7 @@ public class WorldRenderMacros extends UiRenderMacros
                                            final int h,
                                            final int argbColor)
     {
-        populateRectangle(x,
+        buffer.submitCustomGeometry(ps, COLORED_TRIANGLES_NC_ND, (pose, vertexConsumer) -> populateRectangle(x,
                 y,
                 z,
                 w,
@@ -885,8 +822,8 @@ public class WorldRenderMacros extends UiRenderMacros
                 (argbColor >> 8) & 0xff,
                 argbColor & 0xff,
                 (argbColor >> 24) & 0xff,
-                buffer.getBuffer(COLORED_TRIANGLES_NC_ND),
-                ps.last().pose());
+                vertexConsumer,
+                pose.pose()));
     }
 
     public static void populateRectangle(final int x,
@@ -906,13 +843,13 @@ public class WorldRenderMacros extends UiRenderMacros
             return;
         }
 
-        buffer.vertex(m, x, y, z).color(red, green, blue, alpha).endVertex();
-        buffer.vertex(m, x, y + h, z).color(red, green, blue, alpha).endVertex();
-        buffer.vertex(m, x + w, y + h, z).color(red, green, blue, alpha).endVertex();
+        buffer.addVertex(m, x, y, z).setColor(red, green, blue, alpha);
+        buffer.addVertex(m, x, y + h, z).setColor(red, green, blue, alpha);
+        buffer.addVertex(m, x + w, y + h, z).setColor(red, green, blue, alpha);
 
-        buffer.vertex(m, x, y, z).color(red, green, blue, alpha).endVertex();
-        buffer.vertex(m, x + w, y + h, z).color(red, green, blue, alpha).endVertex();
-        buffer.vertex(m, x + w, y, z).color(red, green, blue, alpha).endVertex();
+        buffer.addVertex(m, x, y, z).setColor(red, green, blue, alpha);
+        buffer.addVertex(m, x + w, y + h, z).setColor(red, green, blue, alpha);
+        buffer.addVertex(m, x + w, y, z).setColor(red, green, blue, alpha);
     }
 
     /**
@@ -931,29 +868,28 @@ public class WorldRenderMacros extends UiRenderMacros
                                        final PoseStack matrixStack,
                                        final boolean forceWhite,
                                        final int mergeEveryXListElements,
-                                       final MultiBufferSource buffer)
+                                       final SubmitNodeCollector buffer)
     {
         if (mergeEveryXListElements < 1)
         {
             throw new IllegalArgumentException("mergeEveryXListElements is less than 1");
         }
 
-        final EntityRenderDispatcher erm = Minecraft.getInstance().getEntityRenderDispatcher();
+        // Port: EntityRenderDispatcher#distanceToSqr(x, y, z) / cameraOrientation() -> main camera position / rotation
+        final Vec3 cameraPos = Minecraft.getInstance().gameRenderer.mainCamera().position();
         final int cap = text.size();
-        if (cap > 0 && erm.distanceToSqr(pos.getX(), pos.getY(), pos.getZ()) <= MAX_DEBUG_TEXT_RENDER_DIST_SQUARED)
+        if (cap > 0 && cameraPos.distanceToSqr(pos.getX(), pos.getY(), pos.getZ()) <= MAX_DEBUG_TEXT_RENDER_DIST_SQUARED)
         {
             final Font fontrenderer = Minecraft.getInstance().font;
 
             matrixStack.pushPose();
             matrixStack.translate(pos.getX() + 0.5d, pos.getY() + 0.75d, pos.getZ() + 0.5d);
-            matrixStack.mulPose(erm.cameraOrientation());
+            matrixStack.rotate(Minecraft.getInstance().gameRenderer.mainCamera().rotation());
             matrixStack.scale(-0.014f, -0.014f, 0.014f);
             matrixStack.translate(0.0d, 18.0d, 0.0d);
 
             final float backgroundTextOpacity = Minecraft.getInstance().options.getBackgroundOpacity(0.25F);
             final int alphaMask = (int) (backgroundTextOpacity * 255.0F) << 24;
-
-            final Matrix4f rawPosMatrix = matrixStack.last().pose();
 
             for (int i = 0; i < cap; i += mergeEveryXListElements)
             {
@@ -961,19 +897,20 @@ public class WorldRenderMacros extends UiRenderMacros
                         mergeEveryXListElements == 1 ? text.get(i) : text.subList(i, Math.min(i + mergeEveryXListElements, cap)).toString());
                 final float textCenterShift = (float) (-fontrenderer.width(renderText) / 2);
 
-                fontrenderer.drawInBatch(renderText,
+                // Port: Font#drawInBatch(..., MultiBufferSource, ...) -> SubmitNodeCollector#submitText
+                buffer.submitText(matrixStack,
                         textCenterShift,
                         0,
-                        forceWhite ? 0xffffffff : 0x20ffffff,
+                        renderText.getVisualOrderText(),
                         false,
-                        rawPosMatrix,
-                        buffer,
                         Font.DisplayMode.SEE_THROUGH,
+                        0x00f000f0,
+                        forceWhite ? 0xffffffff : 0x20ffffff,
                         alphaMask,
-                        0x00f000f0);
+                        0);
                 if (!forceWhite)
                 {
-                    fontrenderer.drawInBatch(renderText, textCenterShift, 0, 0xffffffff, false, rawPosMatrix, buffer, Font.DisplayMode.NORMAL, 0, 0x00f000f0);
+                    buffer.submitText(matrixStack, textCenterShift, 0, renderText.getVisualOrderText(), false, Font.DisplayMode.NORMAL, 0x00f000f0, 0xffffffff, 0, 0);
                 }
                 matrixStack.translate(0.0d, fontrenderer.lineHeight + 1, 0.0d);
             }
@@ -982,153 +919,57 @@ public class WorldRenderMacros extends UiRenderMacros
         }
     }
 
-    private static final class RenderTypes extends RenderType
+    /*
+     * Port: the RenderStateShard based render types were rebuilt as RenderPipelines (POSITION_COLOR, position_color shader):
+     * - TRANSLUCENT_TRANSPARENCY -> BlendFunction.TRANSLUCENT, GLINT_TRANSPARENCY -> BlendFunction.GLINT
+     * - LEQUAL_DEPTH_TEST -> GREATER_THAN_OR_EQUAL (26.3 uses reversed depth), NO_DEPTH_TEST -> no depth state,
+     *   AlwaysDepthTestStateShard -> ALWAYS_PASS
+     * - COLOR_WRITE -> no depth write, COLOR_DEPTH_WRITE -> depth write
+     */
+    private static final class RenderTypes
     {
-        private RenderTypes(final String nameIn,
-                            final VertexFormat formatIn,
-                            final VertexFormat.Mode drawModeIn,
-                            final int bufferSizeIn,
-                            final boolean useDelegateIn,
-                            final boolean needsSortingIn,
-                            final Runnable setupTaskIn,
-                            final Runnable clearTaskIn)
+        private RenderTypes()
         {
-            super(nameIn, formatIn, drawModeIn, bufferSizeIn, useDelegateIn, needsSortingIn, setupTaskIn, clearTaskIn);
             throw new IllegalStateException();
         }
 
+        private static RenderPipeline pipeline(final String name,
+                                               final PrimitiveTopology mode,
+                                               final BlendFunction transparency,
+                                               final Optional<DepthStencilState> depth,
+                                               final boolean cull)
+        {
+            return RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
+                    .withLocation(Identifier.fromNamespaceAndPath("iceandfire", "pipeline/" + name))
+                    .withColorTargetState(new ColorTargetState(transparency))
+                    .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
+                    .withPrimitiveTopology(mode)
+                    .withDepthStencilState(depth)
+                    .withCull(cull)
+                    .build();
+        }
+
+        private static RenderType create(final String name, final RenderPipeline pipeline)
+        {
+            return RenderType.create(name, RenderSetup.builder(pipeline).createRenderSetup());
+        }
+
         private static final RenderType GLINT_LINES = create("structurize_glint_lines",
-                DefaultVertexFormat.POSITION_COLOR,
-                VertexFormat.Mode.DEBUG_LINES,
-                1 << 12,
-                false,
-                false,
-                RenderType.CompositeState.builder()
-                        .setTextureState(NO_TEXTURE)
-                        .setShaderState(POSITION_COLOR_SHADER)
-                        .setTransparencyState(GLINT_TRANSPARENCY)
-                        .setDepthTestState(NO_DEPTH_TEST)
-                        .setCullState(NO_CULL)
-                        .setLightmapState(NO_LIGHTMAP)
-                        .setOverlayState(NO_OVERLAY)
-                        .setLayeringState(NO_LAYERING)
-                        .setOutputState(MAIN_TARGET)
-                        .setTexturingState(DEFAULT_TEXTURING)
-                        .setWriteMaskState(COLOR_WRITE)
-                        .createCompositeState(false));
+                pipeline("structurize_glint_lines", PrimitiveTopology.DEBUG_LINES, BlendFunction.GLINT, Optional.empty(), false));
 
         private static final RenderType GLINT_LINES_WITH_WIDTH = create("structurize_glint_lines_with_width",
-                DefaultVertexFormat.POSITION_COLOR,
-                VertexFormat.Mode.TRIANGLES,
-                1 << 13,
-                false,
-                false,
-                RenderType.CompositeState.builder()
-                        .setTextureState(NO_TEXTURE)
-                        .setShaderState(POSITION_COLOR_SHADER)
-                        .setTransparencyState(GLINT_TRANSPARENCY)
-                        .setDepthTestState(AlwaysDepthTestStateShard.ALWAYS_DEPTH_TEST)
-                        .setCullState(CULL)
-                        .setLightmapState(NO_LIGHTMAP)
-                        .setOverlayState(NO_OVERLAY)
-                        .setLayeringState(NO_LAYERING)
-                        .setOutputState(MAIN_TARGET)
-                        .setTexturingState(DEFAULT_TEXTURING)
-                        .setWriteMaskState(COLOR_DEPTH_WRITE)
-                        .createCompositeState(false));
+                pipeline("structurize_glint_lines_with_width", PrimitiveTopology.TRIANGLES, BlendFunction.GLINT, Optional.of(new DepthStencilState(CompareOp.ALWAYS_PASS, true)), true));
 
         private static final RenderType LINES = create("structurize_lines",
-                DefaultVertexFormat.POSITION_COLOR,
-                VertexFormat.Mode.DEBUG_LINES,
-                1 << 14,
-                false,
-                false,
-                RenderType.CompositeState.builder()
-                        .setTextureState(NO_TEXTURE)
-                        .setShaderState(POSITION_COLOR_SHADER)
-                        .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
-                        .setDepthTestState(LEQUAL_DEPTH_TEST)
-                        .setCullState(NO_CULL)
-                        .setLightmapState(NO_LIGHTMAP)
-                        .setOverlayState(NO_OVERLAY)
-                        .setLayeringState(NO_LAYERING)
-                        .setOutputState(MAIN_TARGET)
-                        .setTexturingState(DEFAULT_TEXTURING)
-                        .setWriteMaskState(COLOR_WRITE)
-                        .createCompositeState(false));
+                pipeline("structurize_lines", PrimitiveTopology.DEBUG_LINES, BlendFunction.TRANSLUCENT, Optional.of(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false)), false));
 
         private static final RenderType LINES_WITH_WIDTH = create("structurize_lines_with_width",
-                DefaultVertexFormat.POSITION_COLOR,
-                VertexFormat.Mode.TRIANGLES,
-                1 << 13,
-                false,
-                false,
-                RenderType.CompositeState.builder()
-                        .setTextureState(NO_TEXTURE)
-                        .setShaderState(POSITION_COLOR_SHADER)
-                        .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
-                        .setDepthTestState(LEQUAL_DEPTH_TEST)
-                        .setCullState(CULL)
-                        .setLightmapState(NO_LIGHTMAP)
-                        .setOverlayState(NO_OVERLAY)
-                        .setLayeringState(NO_LAYERING)
-                        .setOutputState(MAIN_TARGET)
-                        .setTexturingState(DEFAULT_TEXTURING)
-                        .setWriteMaskState(COLOR_DEPTH_WRITE)
-                        .createCompositeState(false));
+                pipeline("structurize_lines_with_width", PrimitiveTopology.TRIANGLES, BlendFunction.TRANSLUCENT, Optional.of(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, true)), true));
 
         private static final RenderType COLORED_TRIANGLES = create("structurize_colored_triangles",
-                DefaultVertexFormat.POSITION_COLOR,
-                VertexFormat.Mode.TRIANGLES,
-                1 << 13,
-                false,
-                false,
-                RenderType.CompositeState.builder()
-                        .setTextureState(NO_TEXTURE)
-                        .setShaderState(POSITION_COLOR_SHADER)
-                        .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
-                        .setDepthTestState(LEQUAL_DEPTH_TEST)
-                        .setCullState(CULL)
-                        .setLightmapState(NO_LIGHTMAP)
-                        .setOverlayState(NO_OVERLAY)
-                        .setLayeringState(NO_LAYERING)
-                        .setOutputState(MAIN_TARGET)
-                        .setTexturingState(DEFAULT_TEXTURING)
-                        .setWriteMaskState(COLOR_DEPTH_WRITE)
-                        .createCompositeState(false));
+                pipeline("structurize_colored_triangles", PrimitiveTopology.TRIANGLES, BlendFunction.TRANSLUCENT, Optional.of(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, true)), true));
 
         private static final RenderType COLORED_TRIANGLES_NC_ND = create("structurize_colored_triangles_nc_nd",
-                DefaultVertexFormat.POSITION_COLOR,
-                VertexFormat.Mode.TRIANGLES,
-                1 << 12,
-                false,
-                false,
-                RenderType.CompositeState.builder()
-                        .setTextureState(NO_TEXTURE)
-                        .setShaderState(POSITION_COLOR_SHADER)
-                        .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
-                        .setDepthTestState(NO_DEPTH_TEST)
-                        .setCullState(NO_CULL)
-                        .setLightmapState(NO_LIGHTMAP)
-                        .setOverlayState(NO_OVERLAY)
-                        .setLayeringState(NO_LAYERING)
-                        .setOutputState(MAIN_TARGET)
-                        .setTexturingState(DEFAULT_TEXTURING)
-                        .setWriteMaskState(COLOR_WRITE)
-                        .createCompositeState(false));
-    }
-
-    public static class AlwaysDepthTestStateShard extends DepthTestStateShard
-    {
-        public static final DepthTestStateShard ALWAYS_DEPTH_TEST = new AlwaysDepthTestStateShard();
-
-        private AlwaysDepthTestStateShard()
-        {
-            super("true_always", -1);
-            setupState = () -> {
-                RenderSystem.enableDepthTest();
-                RenderSystem.depthFunc(GL11.GL_ALWAYS);
-            };
-        }
+                pipeline("structurize_colored_triangles_nc_nd", PrimitiveTopology.TRIANGLES, BlendFunction.TRANSLUCENT, Optional.empty(), false));
     }
 }
