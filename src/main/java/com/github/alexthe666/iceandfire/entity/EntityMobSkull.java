@@ -35,7 +35,8 @@ public class EntityMobSkull extends Animal implements IBlacklistedFromStatues, I
 
     public EntityMobSkull(EntityType t, Level worldIn) {
         super(t, worldIn);
-        this.noCulling = true;
+        // TODO(port): Entity#noCulling was removed; RenderMobSkull must override EntityRenderer#affectedByCulling to return false
+        // this.noCulling = true;
     }
 
     public static AttributeSupplier.Builder bakeAttributes() {

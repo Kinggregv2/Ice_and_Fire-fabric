@@ -17,13 +17,42 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityDataRegistry;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.syncher.EntityDataSerializer;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.level.storage.TagValueOutput;
 import org.jetbrains.annotations.NotNull;
 
 public class EntityStoneStatue extends LivingEntity implements IBlacklistedFromStatues {
 
+    /**
+     * Port: EntityDataSerializers.COMPOUND_TAG was removed from vanilla. Same behaviour as the 1.20.1 serializer
+     * (NBT over the network, values copied). Registered with Fabric when this class initializes, which happens during
+     * mod init (IafEntityRegistry registers {@link #bakeAttributes()}).
+     */
+    public static final EntityDataSerializer<CompoundTag> COMPOUND_TAG_SERIALIZER = new EntityDataSerializer<>() {
+        @Override
+        public @NotNull StreamCodec<? super RegistryFriendlyByteBuf, CompoundTag> codec() {
+            return ByteBufCodecs.COMPOUND_TAG;
+        }
+
+        @Override
+        public @NotNull CompoundTag copy(@NotNull CompoundTag value) {
+            return value.copy();
+        }
+    };
+
+    static {
+        FabricEntityDataRegistry.register(Identifier.fromNamespaceAndPath(IceAndFire.MODID, "compound_tag"), COMPOUND_TAG_SERIALIZER);
+    }
+
     private static final EntityDataAccessor<String> TRAPPED_ENTITY_TYPE = SynchedEntityData.defineId(EntityStoneStatue.class, EntityDataSerializers.STRING);
-    private static final EntityDataAccessor<CompoundTag> TRAPPED_ENTITY_DATA = SynchedEntityData.defineId(EntityStoneStatue.class, EntityDataSerializers.COMPOUND_TAG);
+    private static final EntityDataAccessor<CompoundTag> TRAPPED_ENTITY_DATA = SynchedEntityData.defineId(EntityStoneStatue.class, COMPOUND_TAG_SERIALIZER);
     private static final EntityDataAccessor<Float> TRAPPED_ENTITY_WIDTH = SynchedEntityData.defineId(EntityStoneStatue.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> TRAPPED_ENTITY_HEIGHT = SynchedEntityData.defineId(EntityStoneStatue.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> TRAPPED_ENTITY_SCALE = SynchedEntityData.defineId(EntityStoneStatue.class, EntityDataSerializers.FLOAT);
@@ -45,11 +74,15 @@ public class EntityStoneStatue extends LivingEntity implements IBlacklistedFromS
     }
 
     public static EntityStoneStatue buildStatueEntity(LivingEntity parent) {
-        EntityStoneStatue statue = IafEntityRegistry.STONE_STATUE.get().create(parent.level());
+        // Port: EntityType#create needs a spawn reason (LOAD = plain construction, like 1.20.1 create(level))
+        EntityStoneStatue statue = IafEntityRegistry.STONE_STATUE.get().create(parent.level(), EntitySpawnReason.LOAD);
         CompoundTag entityTag = new CompoundTag();
         try {
             if (!(parent instanceof Player)) {
-                parent.saveWithoutId(entityTag);
+                // Port: entities save through ValueOutput in 26.3
+                TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, parent.registryAccess());
+                parent.saveWithoutId(output);
+                entityTag = output.buildResult();
             }
         } catch (Exception e) {
             IceAndFire.LOGGER.debug("Encountered issue creating stone statue from {}", parent);
@@ -85,7 +118,9 @@ public class EntityStoneStatue extends LivingEntity implements IBlacklistedFromS
 
     public EntityType getTrappedEntityType() {
         String str = getTrappedEntityTypeString();
-        return EntityType.byString(str).orElse(EntityType.PIG);
+        // Port: EntityType#byString was removed (it was ENTITY_TYPE.getOptional(tryParse(str)))
+        Identifier id = Identifier.tryParse(str);
+        return (id == null ? java.util.Optional.<EntityType<?>>empty() : BuiltInRegistries.ENTITY_TYPE.getOptional(id)).orElse(EntityTypes.PIG);
     }
 
     public String getTrappedEntityTypeString() {
@@ -136,7 +171,7 @@ public class EntityStoneStatue extends LivingEntity implements IBlacklistedFromS
         tag.putFloat("StatueHeight", this.getTrappedHeight());
         tag.putFloat("StatueScale", this.getTrappedScale());
         tag.putString("StatueEntityType", this.getTrappedEntityTypeString());
-        tag.put("StatueEntityTag", this.getTrappedTag());
+        tag.store("StatueEntityTag", CompoundTag.CODEC, this.getTrappedTag());
     }
 
     // Port: LivingEntity#getScale is final in 26.3 (scale attribute); the size scale override is getAgeScale
@@ -153,10 +188,10 @@ public class EntityStoneStatue extends LivingEntity implements IBlacklistedFromS
         this.setTrappedHeight(tag.getFloatOr("StatueHeight", 0.0F));
         this.setTrappedScale(tag.getFloatOr("StatueScale", 0.0F));
         this.setTrappedEntityTypeString(tag.getStringOr("StatueEntityType", ""));
-        if (tag.contains("StatueEntityTag")) {
-            this.setTrappedTag(tag.getCompoundOrEmpty("StatueEntityTag"));
+        tag.read("StatueEntityTag", CompoundTag.CODEC).ifPresent(trappedTag -> {
+            this.setTrappedTag(trappedTag);
 
-        }
+        });
     }
 
     @Override
@@ -164,8 +199,9 @@ public class EntityStoneStatue extends LivingEntity implements IBlacklistedFromS
         return true;
     }
 
+    // Port: LivingEntity#getDimensions is final in 26.3; getDefaultDimensions is the override point
     @Override
-    public @NotNull EntityDimensions getDimensions(@NotNull Pose poseIn) {
+    protected @NotNull EntityDimensions getDefaultDimensions(@NotNull Pose poseIn) {
         return stoneStatueSize;
     }
 
@@ -184,14 +220,12 @@ public class EntityStoneStatue extends LivingEntity implements IBlacklistedFromS
     }
 
     @Override
-    public void kill() {
+    public void kill(@NotNull ServerLevel level) {
         this.remove(RemovalReason.KILLED);
     }
 
-    @Override
-    public @NotNull Iterable<ItemStack> getArmorSlots() {
-        return ImmutableList.of();
-    }
+    // Port: LivingEntity#getArmorSlots was removed in 26.3; it returned an empty list and the
+    // getItemBySlot/setItemSlot overrides below still keep the statue without equipment
 
     @Override
     public @NotNull ItemStack getItemBySlot(@NotNull EquipmentSlot slotIn) {

@@ -194,9 +194,12 @@ public class EntityGorgon extends Monster implements IAnimatedEntity, IVillagerF
             }
         }
         if (this.deathTime >= 200) {
-            if (!this.level().isClientSide() && (this.isAlwaysExperienceDropper() || this.lastHurtByPlayerTime > 0 && this.shouldDropExperience() && this.level().getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS))) {
-                int i = this.getExperienceReward();
-                i = net.minecraftforge.event.ForgeEventFactory.getExperienceDrop(this, this.lastHurtByPlayer, i);
+            // Port: lastHurtByPlayerTime -> lastHurtByPlayerMemoryTime, RULE_DOENTITYDROPS -> ENTITY_DROPS (server only)
+            if (this.level() instanceof ServerLevel serverLevel && (this.isAlwaysExperienceDropper() || this.lastHurtByPlayerMemoryTime > 0 && this.shouldDropExperience() && serverLevel.getGameRules().get(GameRules.ENTITY_DROPS))) {
+                // Port: no killer passed, 1.20.1 getExperienceReward() did not apply enchantment based experience
+                int i = this.getExperienceReward(serverLevel, null);
+                // Port: Forge LivingExperienceDropEvent has no Fabric equivalent
+                // i = net.minecraftforge.event.ForgeEventFactory.getExperienceDrop(this, this.lastHurtByPlayer, i);
                 while (i > 0) {
                     int j = ExperienceOrb.getExperienceValue(i);
                     i -= j;
