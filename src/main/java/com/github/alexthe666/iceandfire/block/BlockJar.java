@@ -1,5 +1,7 @@
 package com.github.alexthe666.iceandfire.block;
 
+import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
+
 import com.github.alexthe666.iceandfire.entity.tile.TileEntityJar;
 import com.github.alexthe666.iceandfire.item.IafItemRegistry;
 import com.github.alexthe666.iceandfire.misc.IafSoundRegistry;
@@ -42,8 +44,7 @@ public class BlockJar extends BaseEntityBlock {
     public BlockJar(int pixieType) {
         super(
             pixieType != -1 ?
-                Properties
-                    .of()
+                RegistrationContext.blockProps()
                     .mapColor(MapColor.NONE)
                     .instrument(NoteBlockInstrument.HAT)
                     .noOcclusion()
@@ -51,9 +52,8 @@ public class BlockJar extends BaseEntityBlock {
                     .strength(1, 2)
                     .sound(SoundType.GLASS)
                     .lightLevel((state) -> pixieType == -1 ? 0 : 10)
-                    .dropsLike(IafBlockRegistry.JAR_EMPTY.get())
-				: Properties
-                .of()
+                    .overrideLootTable(IafBlockRegistry.JAR_EMPTY.get().getLootTable()) // Port: dropsLike(JAR_EMPTY)
+				: RegistrationContext.blockProps()
                 .mapColor(MapColor.NONE)
                 .instrument(NoteBlockInstrument.HAT)
                 .noOcclusion()
@@ -83,11 +83,15 @@ public class BlockJar extends BaseEntityBlock {
     }
 
 
+    // Port: onRemove no longer exists and the block entity is gone before affectNeighborsAfterRemoval runs;
+    // TileEntityJar#preRemoveSideEffects calls dropPixie instead.
+    /*
     @Override
     public void onRemove(@NotNull BlockState state, @NotNull Level worldIn, @NotNull BlockPos pos, @NotNull BlockState newState, boolean isMoving) {
         dropPixie(worldIn, pos);
         super.onRemove(state, worldIn, pos, newState, isMoving);
     }
+    */
 
     public void dropPixie(Level world, BlockPos pos) {
         if (world.getBlockEntity(pos) != null && world.getBlockEntity(pos) instanceof TileEntityJar && ((TileEntityJar) world.getBlockEntity(pos)).hasPixie) {
@@ -96,7 +100,8 @@ public class BlockJar extends BaseEntityBlock {
     }
 
     @Override
-    public @NotNull InteractionResult use(@NotNull BlockState state, @NotNull Level world, @NotNull BlockPos pos, @NotNull Player player, @NotNull InteractionHand handIn, @NotNull BlockHitResult resultIn) {
+    // Port: use(...) -> useItemOn(...) (called for both hands like the old use)
+    public @NotNull InteractionResult useItemOn(@NotNull ItemStack heldItemStack, @NotNull BlockState state, @NotNull Level world, @NotNull BlockPos pos, @NotNull Player player, @NotNull InteractionHand handIn, @NotNull BlockHitResult resultIn) {
         if (!empty && world.getBlockEntity(pos) != null && world.getBlockEntity(pos) instanceof TileEntityJar && ((TileEntityJar) world.getBlockEntity(pos)).hasPixie && ((TileEntityJar) world.getBlockEntity(pos)).hasProduced) {
             ((TileEntityJar) world.getBlockEntity(pos)).hasProduced = false;
             ItemEntity item = new ItemEntity(world, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D, new ItemStack(IafItemRegistry.PIXIE_DUST.get()));

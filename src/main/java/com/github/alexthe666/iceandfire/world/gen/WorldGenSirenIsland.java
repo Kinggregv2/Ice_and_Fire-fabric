@@ -1,11 +1,13 @@
 package com.github.alexthe666.iceandfire.world.gen;
 
+import com.github.alexthe666.iceandfire.world.IafWorldRegistry;
 import com.github.alexthe666.iceandfire.IafConfig;
 import com.github.alexthe666.iceandfire.entity.EntitySiren;
 import com.github.alexthe666.iceandfire.entity.IafEntityRegistry;
 import com.github.alexthe666.iceandfire.util.WorldUtil;
 import com.github.alexthe666.iceandfire.world.IafWorldData;
-import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -13,19 +15,15 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.feature.Feature;
-import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
-import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 
-public class WorldGenSirenIsland extends Feature<NoneFeatureConfiguration> implements TypedFeature {
+public class WorldGenSirenIsland implements IafFeature, TypedFeature {
 
     private final int MAX_ISLAND_RADIUS = 10;
-    public WorldGenSirenIsland(final Codec<NoneFeatureConfiguration> configuration) {
-        super(configuration);
+    public WorldGenSirenIsland() {
     }
 
     @Override
-    public boolean place(final FeaturePlaceContext<NoneFeatureConfiguration> context) {
+    public boolean place(final FeaturePlaceContext context) {
         if (!WorldUtil.canGenerate(IafConfig.generateSirenChance, context.level(), context.random(), context.origin(), getId(), false)) {
             return false;
         }
@@ -35,7 +33,7 @@ public class WorldGenSirenIsland extends Feature<NoneFeatureConfiguration> imple
         int layer = 0;
         int sirens = 1 + context.random().nextInt(3);
 
-        while (!context.level().getBlockState(center).canOcclude() && center.getY() >= context.level().getMinBuildHeight()) {
+        while (!context.level().getBlockState(center).canOcclude() && center.getY() >= context.level().getMinY()) {
             layer++;
 
             for (float i = 0; i < getRadius(layer, up); i += 0.5f) {
@@ -92,7 +90,7 @@ public class WorldGenSirenIsland extends Feature<NoneFeatureConfiguration> imple
         siren.setSinging(true);
         siren.setHairColor(rand.nextInt(2));
         siren.setSingingPose(rand.nextInt(2));
-        siren.absMoveTo(position.getX() + 0.5D, position.getY() + 1, position.getZ() + 0.5D, rand.nextFloat() * 360, 0);
+        siren.absSnapTo(position.getX() + 0.5D, position.getY() + 1, position.getZ() + 0.5D, rand.nextFloat() * 360, 0);
         worldIn.addFreshEntity(siren);
     }
 
@@ -104,5 +102,10 @@ public class WorldGenSirenIsland extends Feature<NoneFeatureConfiguration> imple
     @Override
     public String getId() {
         return "siren_island";
+    }
+
+    @Override
+    public MapCodec<? extends Feature> codec() {
+        return IafWorldRegistry.SIREN_ISLAND.get();
     }
 }

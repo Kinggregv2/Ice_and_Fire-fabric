@@ -1,5 +1,8 @@
 package com.github.alexthe666.iceandfire.block;
 
+import net.minecraft.world.item.ItemStack;
+import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
+
 import com.github.alexthe666.iceandfire.IceAndFire;
 import com.github.alexthe666.iceandfire.entity.DragonType;
 import com.github.alexthe666.iceandfire.entity.tile.TileEntityDragonforge;
@@ -22,6 +25,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
+import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.BlockHitResult;
@@ -37,8 +41,8 @@ public class BlockDragonforgeInput extends BaseEntityBlock implements IDragonPro
 
     public BlockDragonforgeInput(int dragonType) {
         super(
-            Properties
-                .of()
+            RegistrationContext.blockProps()
+                .pushReaction(PushReaction.IMMOVEABLE) // Port: was getPistonPushReaction() -> BLOCK
                 .mapColor(MapColor.STONE)
                 .instrument(NoteBlockInstrument.BASEDRUM)
                 .dynamicShape()
@@ -55,13 +59,10 @@ public class BlockDragonforgeInput extends BaseEntityBlock implements IDragonPro
     }
 
 
-    @Override
-    public @NotNull PushReaction getPistonPushReaction(@NotNull BlockState state) {
-        return PushReaction.BLOCK;
-    }
 
     @Override
-    public @NotNull InteractionResult use(@NotNull BlockState state, @NotNull Level worldIn, @NotNull BlockPos pos, @NotNull Player player, @NotNull InteractionHand handIn, BlockHitResult resultIn) {
+    // Port: use(...) -> useItemOn(...) (called for both hands like the old use)
+    public @NotNull InteractionResult useItemOn(@NotNull ItemStack heldItemStack, @NotNull BlockState state, @NotNull Level worldIn, @NotNull BlockPos pos, @NotNull Player player, @NotNull InteractionHand handIn, BlockHitResult resultIn) {
         if (this.getConnectedTileEntity(worldIn, resultIn.getBlockPos()) != null) {
             TileEntityDragonforge forge = this.getConnectedTileEntity(worldIn, resultIn.getBlockPos());
             if (forge != null && forge.fireType == dragonType) {
@@ -107,7 +108,7 @@ public class BlockDragonforgeInput extends BaseEntityBlock implements IDragonPro
     }
 
     @Override
-    public void neighborChanged(@NotNull BlockState state, Level worldIn, @NotNull BlockPos pos, @NotNull Block blockIn, @NotNull BlockPos fromPos, boolean isMoving) {
+    public void neighborChanged(@NotNull BlockState state, Level worldIn, @NotNull BlockPos pos, @NotNull Block blockIn, @Nullable Orientation orientation, boolean isMoving) {
         if (worldIn.getBlockEntity(pos) instanceof TileEntityDragonforgeInput) {
             ((TileEntityDragonforgeInput) worldIn.getBlockEntity(pos)).resetCore();
         }

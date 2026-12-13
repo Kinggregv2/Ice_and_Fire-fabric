@@ -1,10 +1,12 @@
 package com.github.alexthe666.iceandfire.block;
 
+import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
+
 import com.github.alexthe666.iceandfire.IceAndFire;
 import com.github.alexthe666.iceandfire.enums.EnumParticles;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.SoundType;
@@ -18,8 +20,9 @@ public class BlockDreadTorchWall extends WallTorchBlock implements IDreadBlock {
 
     public BlockDreadTorchWall() {
         super(
-            Properties
-                .of()
+            // Port: the particle type comes first and must be a SimpleParticleType (DustParticleOptions.REDSTONE before; animateTick is overridden so it is never used)
+            ParticleTypes.FLAME,
+            RegistrationContext.blockProps()
                 .mapColor(MapColor.WOOD)
                 .instrument(NoteBlockInstrument.BASS)
                 .ignitedByLava()
@@ -27,9 +30,10 @@ public class BlockDreadTorchWall extends WallTorchBlock implements IDreadBlock {
                 .sound(SoundType.STONE)
                 .noOcclusion()
                 .dynamicShape()
-                .noCollission()
-                .dropsLike(IafBlockRegistry.DREAD_TORCH.get()),
-            DustParticleOptions.REDSTONE
+                .noCollision()
+                // Port: dropsLike(DREAD_TORCH); 1.20 WallTorchBlock also used the standing torch name
+                .overrideLootTable(IafBlockRegistry.DREAD_TORCH.get().getLootTable())
+                .overrideDescription(IafBlockRegistry.DREAD_TORCH.get().getDescriptionId())
         );
     }
 

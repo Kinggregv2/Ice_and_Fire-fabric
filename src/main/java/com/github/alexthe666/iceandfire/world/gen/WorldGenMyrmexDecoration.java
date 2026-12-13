@@ -1,5 +1,7 @@
 package com.github.alexthe666.iceandfire.world.gen;
 
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import com.github.alexthe666.iceandfire.block.BlockGoldPile;
 import com.github.alexthe666.iceandfire.block.IafBlockRegistry;
 import com.github.alexthe666.iceandfire.entity.util.MyrmexHive;
@@ -96,7 +98,7 @@ public class WorldGenMyrmexDecoration {
 
             if (worldIn.getBlockEntity(blockpos) != null && worldIn.getBlockEntity(blockpos) instanceof RandomizableContainerBlockEntity) {
                 BlockEntity tileentity1 = worldIn.getBlockEntity(blockpos);
-                ((RandomizableContainerBlockEntity) tileentity1).setLootTable(lootTable, rand.nextLong());
+                ((RandomizableContainerBlockEntity) tileentity1).setLootTable(ResourceKey.create(Registries.LOOT_TABLE, lootTable), rand.nextLong());
 
             }
         }
@@ -127,7 +129,7 @@ public class WorldGenMyrmexDecoration {
                 if (worldIn.getBlockState(blockpos.above()).getBlock() instanceof ChestBlock) {
                     BlockEntity tileentity1 = worldIn.getBlockEntity(blockpos.above());
                     if (tileentity1 instanceof ChestBlockEntity) {
-                        ((ChestBlockEntity) tileentity1).setLootTable(MYRMEX_GOLD_CHEST, rand.nextLong());
+                        ((ChestBlockEntity) tileentity1).setLootTable(ResourceKey.create(Registries.LOOT_TABLE, MYRMEX_GOLD_CHEST), rand.nextLong());
                     }
                 }
             }

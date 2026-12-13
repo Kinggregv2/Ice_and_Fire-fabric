@@ -1,5 +1,7 @@
 package com.github.alexthe666.iceandfire.block;
 
+import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
+
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
@@ -9,8 +11,7 @@ public class BlockDreadWoodLog extends RotatedPillarBlock implements IDragonProo
 
     public BlockDreadWoodLog() {
         super(
-    		Properties
-				.of()
+    		RegistrationContext.blockProps()
 				.mapColor(MapColor.WOOD)
 				.instrument(NoteBlockInstrument.BASS)
 				.ignitedByLava()

@@ -9,13 +9,14 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessor;
-import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorType;
+import net.minecraft.world.level.levelgen.structure.templatesystem.BlockRotProcessor;
+import com.mojang.serialization.MapCodec;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import org.jetbrains.annotations.NotNull;
 
 import org.jspecify.annotations.Nullable;
 
-public class DreadPortalProcessor extends StructureProcessor {
+public class DreadPortalProcessor implements StructureProcessor {
 
     private final float integrity = 1.0F;
 
@@ -33,9 +34,10 @@ public class DreadPortalProcessor extends StructureProcessor {
         }
     }
 
-    @Nullable
     @Override
-    public StructureTemplate.StructureBlockInfo process(@NotNull LevelReader world, @NotNull BlockPos pos, @NotNull BlockPos p_230386_3_, StructureTemplate.@NotNull StructureBlockInfo blockInfoIn, StructureTemplate.@NotNull StructureBlockInfo p_230386_5_, StructurePlaceSettings settings, @Nullable StructureTemplate template) {
+    public StructureTemplate.@Nullable StructureBlockInfo processBlock(@NotNull LevelReader world, @NotNull BlockPos pos, @NotNull BlockPos p_230386_3_, @NotNull BlockPos templateRelativePos, StructureTemplate.@NotNull StructureBlockInfo p_230386_5_, StructurePlaceSettings settings) {
+        // Port: the raw template block info is no longer passed to processors, rebuild it from its template position
+        StructureTemplate.StructureBlockInfo blockInfoIn = new StructureTemplate.StructureBlockInfo(templateRelativePos, p_230386_5_.state(), p_230386_5_.nbt());
         RandomSource random = settings.getRandom(pos);
         if (random.nextFloat() <= integrity) {
             if (blockInfoIn.state().getBlock() == Blocks.DIAMOND_BLOCK) {
@@ -52,8 +54,9 @@ public class DreadPortalProcessor extends StructureProcessor {
     }
 
     @Override
-    protected @NotNull StructureProcessorType getType() {
-        return StructureProcessorType.BLOCK_ROT;
+    public @NotNull MapCodec<? extends StructureProcessor> codec() {
+        // Port: was StructureProcessorType.BLOCK_ROT
+        return BlockRotProcessor.MAP_CODEC;
     }
 
 }

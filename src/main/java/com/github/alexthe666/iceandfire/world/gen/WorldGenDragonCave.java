@@ -1,5 +1,9 @@
 package com.github.alexthe666.iceandfire.world.gen;
 
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntitySpawnRequest;
 import com.github.alexthe666.iceandfire.IafConfig;
 import com.github.alexthe666.iceandfire.block.BlockGoldPile;
 import com.github.alexthe666.iceandfire.datagen.tags.IafBlockTags;
@@ -8,7 +12,8 @@ import com.github.alexthe666.iceandfire.entity.util.HomePosition;
 import com.github.alexthe666.iceandfire.util.ShapeBuilder;
 import com.github.alexthe666.iceandfire.world.IafWorldData;
 import com.github.alexthe666.iceandfire.world.IafWorldRegistry;
-import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
@@ -27,11 +32,10 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.levelgen.feature.Feature;
-import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
-import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.tags.ITagManager;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
+import net.minecraft.core.Holder;
+import java.util.stream.StreamSupport;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -39,7 +43,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-public abstract class WorldGenDragonCave extends Feature<NoneFeatureConfiguration> implements TypedFeature {
+public abstract class WorldGenDragonCave implements IafFeature, TypedFeature {
     public Identifier DRAGON_CHEST;
     public Identifier DRAGON_MALE_CHEST;
     public WorldGenCaveStalactites CEILING_DECO;
@@ -50,12 +54,11 @@ public abstract class WorldGenDragonCave extends Feature<NoneFeatureConfiguratio
     private static final Direction[] HORIZONTALS = new Direction[]{Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
     public boolean isMale;
 
-    protected WorldGenDragonCave(Codec<NoneFeatureConfiguration> codec) {
-        super(codec);
+    protected WorldGenDragonCave() {
     }
 
     @Override
-    public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
+    public boolean place(FeaturePlaceContext context) {
         WorldGenLevel worldIn = context.level();
         RandomSource rand = context.random();
         BlockPos position = context.origin();
@@ -79,11 +82,11 @@ public abstract class WorldGenDragonCave extends Feature<NoneFeatureConfiguratio
         j -= rand.nextInt(30);
 
         // If the cave generation point is too low
-        if (j < worldIn.getMinBuildHeight() + 20) {
+        if (j < worldIn.getMinY() + 20) {
             return false;
         }
         // Center the position at the "middle" of the chunk
-        position = new BlockPos((chunkPos.x << 4) + 8, j, (chunkPos.z << 4) + 8);
+        position = new BlockPos((chunkPos.x() << 4) + 8, j, (chunkPos.z() << 4) + 8);
         int dragonAge = 75 + rand.nextInt(50);
         int radius = (int) (dragonAge * 0.2F) + rand.nextInt(4);
         generateCave(worldIn, radius, 3, position, rand);
@@ -121,7 +124,8 @@ public abstract class WorldGenDragonCave extends Feature<NoneFeatureConfiguratio
     }
 
     public void createShell(LevelAccessor worldIn, RandomSource rand, Set<BlockPos> positions) {
-        ITagManager<Block> tagManager = ForgeRegistries.BLOCKS.tags();
+        // Port: Forge ITagManager -> vanilla registry tag lookup
+        Registry<Block> tagManager = BuiltInRegistries.BLOCK;
 
         List<Block> rareOres = getBlockList(tagManager, IafBlockTags.DRAGON_CAVE_RARE_ORES);
         List<Block> uncommonOres = getBlockList(tagManager, IafBlockTags.DRAGON_CAVE_UNCOMMON_ORES);
@@ -161,12 +165,12 @@ public abstract class WorldGenDragonCave extends Feature<NoneFeatureConfiguratio
         });
     }
 
-    private List<Block> getBlockList(final ITagManager<Block> tagManager, final TagKey<Block> tagKey) {
+    private List<Block> getBlockList(final Registry<Block> tagManager, final TagKey<Block> tagKey) {
         if (tagManager == null) {
             return List.of();
         }
 
-        return tagManager.getTag(tagKey).stream().toList();
+        return StreamSupport.stream(tagManager.getTagOrEmpty(tagKey).spliterator(), false).map(Holder::value).toList();
     }
 
     public void hollowOut(LevelAccessor worldIn, Set<BlockPos> positions) {
@@ -212,7 +216,7 @@ public abstract class WorldGenDragonCave extends Feature<NoneFeatureConfiguratio
                     BlockEntity blockEntity = world.getBlockEntity(pos);
 
                     if (blockEntity instanceof ChestBlockEntity chestBlockEntity) {
-                        chestBlockEntity.setLootTable(isMale ? DRAGON_MALE_CHEST : DRAGON_CHEST, rand.nextLong());
+                        chestBlockEntity.setLootTable(ResourceKey.create(Registries.LOOT_TABLE, isMale ? DRAGON_MALE_CHEST : DRAGON_CHEST), rand.nextLong());
                     }
                 }
             }
@@ -220,13 +224,13 @@ public abstract class WorldGenDragonCave extends Feature<NoneFeatureConfiguratio
     }
 
     private EntityDragonBase createDragon(final WorldGenLevel worldGen, final RandomSource random, final BlockPos position, int dragonAge) {
-        EntityDragonBase dragon = getDragonType().create(worldGen.getLevel());
+        EntityDragonBase dragon = getDragonType().create(worldGen.getLevel(), new EntitySpawnRequest(EntitySpawnReason.CHUNK_GENERATION, true));
         dragon.setGender(isMale);
         dragon.growDragon(dragonAge);
         dragon.setAgingDisabled(true);
         dragon.setHealth(dragon.getMaxHealth());
         dragon.setVariant(random.nextInt(4));
-        dragon.absMoveTo(position.getX() + 0.5, position.getY() + 0.5, position.getZ() + 0.5, random.nextFloat() * 360, 0);
+        dragon.absSnapTo(position.getX() + 0.5, position.getY() + 0.5, position.getZ() + 0.5, random.nextFloat() * 360, 0);
         dragon.setInSittingPose(true);
         dragon.homePos = new HomePosition(position, worldGen.getLevel());
         dragon.setHunger(50);

@@ -1,9 +1,13 @@
 package com.github.alexthe666.iceandfire.block;
 
+import net.minecraft.core.Direction;
+import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
+
 import com.github.alexthe666.iceandfire.IceAndFire;
 import com.github.alexthe666.iceandfire.entity.DragonType;
 import com.github.alexthe666.iceandfire.entity.tile.TileEntityDragonforge;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -35,8 +39,8 @@ public class BlockDragonforgeCore extends BaseEntityBlock implements IDragonProo
 
     public BlockDragonforgeCore(int isFire, boolean activated) {
         super(
-            Properties
-                .of()
+            RegistrationContext.blockProps()
+                .pushReaction(PushReaction.IMMOVEABLE) // Port: was getPistonPushReaction() -> BLOCK
                 .mapColor(MapColor.METAL)
                 .dynamicShape()
                 .strength(40, 500)
@@ -88,13 +92,10 @@ public class BlockDragonforgeCore extends BaseEntityBlock implements IDragonProo
         }
     }
 
-    @Override
-    public @NotNull PushReaction getPistonPushReaction(@NotNull BlockState state) {
-        return PushReaction.BLOCK;
-    }
 
     @Override
-    public @NotNull InteractionResult use(@NotNull BlockState state, @NotNull Level worldIn, @NotNull BlockPos pos, Player player, @NotNull InteractionHand handIn, @NotNull BlockHitResult hit) {
+    // Port: use(...) -> useItemOn(...) (called for both hands like the old use)
+    public @NotNull InteractionResult useItemOn(@NotNull ItemStack heldItemStack, @NotNull BlockState state, @NotNull Level worldIn, @NotNull BlockPos pos, Player player, @NotNull InteractionHand handIn, @NotNull BlockHitResult hit) {
         if (!player.isShiftKeyDown()) {
             if (worldIn.isClientSide()) {
                 IceAndFire.PROXY.setRefrencedTE(worldIn.getBlockEntity(pos));
@@ -127,7 +128,9 @@ public class BlockDragonforgeCore extends BaseEntityBlock implements IDragonProo
         return RenderShape.MODEL;
     }
 
-    @Override
+    // Port: onRemove was split. The contents are dropped by TileEntityDragonforge#preRemoveSideEffects (vanilla
+    // default for containers) and the block entity is removed by the chunk; the comparator update stays here.
+    /*
     public void onRemove(@NotNull BlockState state, Level worldIn, @NotNull BlockPos pos, @NotNull BlockState newState, boolean isMoving) {
         BlockEntity tileentity = worldIn.getBlockEntity(pos);
         if (tileentity instanceof TileEntityDragonforge) {
@@ -136,9 +139,14 @@ public class BlockDragonforgeCore extends BaseEntityBlock implements IDragonProo
             worldIn.removeBlockEntity(pos);
         }
     }
+    */
+    @Override
+    protected void affectNeighborsAfterRemoval(@NotNull BlockState state, @NotNull ServerLevel worldIn, @NotNull BlockPos pos, boolean isMoving) {
+        worldIn.updateNeighbourForOutputSignal(pos, this);
+    }
 
     @Override
-    public int getAnalogOutputSignal(@NotNull BlockState blockState, Level worldIn, @NotNull BlockPos pos) {
+    public int getAnalogOutputSignal(@NotNull BlockState blockState, Level worldIn, @NotNull BlockPos pos, @NotNull Direction direction) {
         return AbstractContainerMenu.getRedstoneSignalFromBlockEntity(worldIn.getBlockEntity(pos));
     }
 

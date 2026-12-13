@@ -9,7 +9,13 @@ import com.github.alexthe666.iceandfire.message.MessageUpdatePixieHouse;
 import com.github.alexthe666.iceandfire.message.MessageUpdatePixieHouseModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.EntityReference;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import com.github.alexthe666.iceandfire.block.BlockPixieHouse;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.ContainerHelper;
@@ -70,13 +76,13 @@ public class TileEntityPixieHouse extends BlockEntity {
     }
 
     @Override
-    public void saveAdditional(CompoundTag compound) {
+    public void saveAdditional(ValueOutput compound) {
         compound.putInt("HouseType", houseType);
         compound.putBoolean("HasPixie", hasPixie);
         compound.putInt("PixieType", pixieType);
         compound.putBoolean("TamedPixie", tamedPixie);
         if (pixieOwnerUUID != null) {
-            compound.putUUID("PixieOwnerUUID", pixieOwnerUUID);
+            compound.store("PixieOwnerUUID", UUIDUtil.CODEC, pixieOwnerUUID);
         }
         ContainerHelper.saveAllItems(compound, this.pixieItems);
     }
@@ -86,6 +92,9 @@ public class TileEntityPixieHouse extends BlockEntity {
         return ClientboundBlockEntityDataPacket.create(this);
     }
 
+    // Port: Forge onDataPacket. Vanilla now loads the packet tag itself; the message below was never sent because
+    // the packet is only handled on the client.
+    /*
     @Override
     public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket packet) {
         load(packet.getTag());
@@ -94,29 +103,28 @@ public class TileEntityPixieHouse extends BlockEntity {
                 new MessageUpdatePixieHouseModel(worldPosition.asLong(), packet.getTag().getIntOr("HouseType", 0)));
         }
     }
+    */
 
     @Override
-    public @NotNull CompoundTag getUpdateTag() {
-        return this.saveWithFullMetadata();
+    public @NotNull CompoundTag getUpdateTag(HolderLookup.@NotNull Provider registries) {
+        return this.saveWithFullMetadata(registries);
     }
 
     @Override
-    public void load(CompoundTag compound) {
+    public void loadAdditional(ValueInput compound) {
         houseType = compound.getIntOr("HouseType", 0);
         hasPixie = compound.getBooleanOr("HasPixie", false);
         pixieType = compound.getIntOr("PixieType", 0);
         tamedPixie = compound.getBooleanOr("TamedPixie", false);
-        if (compound.hasUUID("PixieOwnerUUID")) {
-            pixieOwnerUUID = compound.getUUID("PixieOwnerUUID");
-        }
+        compound.read("PixieOwnerUUID", UUIDUtil.CODEC).ifPresent(uuid -> pixieOwnerUUID = uuid);
         this.pixieItems = NonNullList.withSize(1, ItemStack.EMPTY);
         ContainerHelper.loadAllItems(compound, pixieItems);
-        super.load(compound);
+        super.loadAdditional(compound);
     }
 
     public void releasePixie() {
         EntityPixie pixie = new EntityPixie(IafEntityRegistry.PIXIE.get(), this.level);
-        pixie.absMoveTo(this.worldPosition.getX() + 0.5F, this.worldPosition.getY() + 1F, this.worldPosition.getZ() + 0.5F,
+        pixie.absSnapTo(this.worldPosition.getX() + 0.5F, this.worldPosition.getY() + 1F, this.worldPosition.getZ() + 0.5F,
             ThreadLocalRandom.current().nextInt(360), 0);
         pixie.setItemInHand(InteractionHand.MAIN_HAND, pixieItems.get(0));
         pixie.setColor(this.pixieType);
@@ -126,10 +134,19 @@ public class TileEntityPixieHouse extends BlockEntity {
         this.hasPixie = false;
         this.pixieType = 0;
         pixie.ticksUntilHouseAI = 500;
-        pixie.setTame(this.tamedPixie);
-        pixie.setOwnerUUID(this.pixieOwnerUUID);
+        pixie.setTame(this.tamedPixie, true); // Port: second argument applies the old reassessTameGoals side effects
+        pixie.setOwnerReference(this.pixieOwnerUUID == null ? null : EntityReference.of(this.pixieOwnerUUID)); // Port: setOwnerUUID
         if (!level.isClientSide()) {
             IceAndFire.sendMSGToAll(new MessageUpdatePixieHouse(worldPosition.asLong(), false, 0));
+        }
+    }
+
+    // Port: BlockPixieHouse#onRemove released the pixie; the block entity is already gone when the block's removal
+    // hooks run now, so it happens here (server side, before the block entity is removed, like onRemove)
+    @Override
+    public void preRemoveSideEffects(@NotNull BlockPos pos, @NotNull BlockState state) {
+        if (state.getBlock() instanceof BlockPixieHouse house) {
+            house.onRemoveBlockEntity(this.level, pos);
         }
     }
 }

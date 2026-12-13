@@ -9,7 +9,10 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraft.world.level.storage.DimensionDataStorage;
+import net.minecraft.world.level.storage.SavedDataStorage;
+import net.minecraft.world.level.saveddata.SavedDataType;
+import net.minecraft.resources.Identifier;
+import java.util.Locale;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Iterator;
@@ -19,6 +22,10 @@ import java.util.UUID;
 public class MyrmexWorldData extends SavedData {
 
     private static final String IDENTIFIER = "iceandfire_myrmex";
+    // Port: SavedData is now (de)serialized through a SavedDataType codec; the CompoundTag load/save methods are kept
+    // (file: data/iceandfire/<identifier>.dat, identifiers must be lower case now)
+    private static final SavedDataType<MyrmexWorldData> TYPE = new SavedDataType<>(Identifier.fromNamespaceAndPath(IceAndFire.MODID, IDENTIFIER.toLowerCase(Locale.ROOT)), MyrmexWorldData::new,
+            CompoundTag.CODEC.xmap(MyrmexWorldData::new, data -> data.save(new CompoundTag())), null);
     private final List<BlockPos> villagerPositionsList = Lists.newArrayList();
     private final List<MyrmexHive> hiveList = Lists.newArrayList();
     private Level world;
@@ -40,8 +47,8 @@ public class MyrmexWorldData extends SavedData {
         if (world instanceof ServerLevel) {
             ServerLevel overworld = world.getServer().getLevel(world.dimension());
 
-            DimensionDataStorage storage = overworld.getDataStorage();
-            MyrmexWorldData data = storage.computeIfAbsent(MyrmexWorldData::new, MyrmexWorldData::new, IDENTIFIER);
+            SavedDataStorage storage = overworld.getDataStorage();
+            MyrmexWorldData data = storage.computeIfAbsent(TYPE);
             if (data != null) {
                 data.world = world;
                 data.setDirty();
@@ -137,7 +144,6 @@ public class MyrmexWorldData extends SavedData {
         }
     }
 
-    @Override
     public @NotNull CompoundTag save(CompoundTag compound) {
         compound.putInt("Tick", this.tickCounter);
         ListTag nbttaglist = new ListTag();
