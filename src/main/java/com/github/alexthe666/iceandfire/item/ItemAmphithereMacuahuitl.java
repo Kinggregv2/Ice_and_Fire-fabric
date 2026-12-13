@@ -1,5 +1,7 @@
 package com.github.alexthe666.iceandfire.item;
 
+import net.minecraft.world.item.component.Weapon;
+import net.minecraft.core.component.DataComponents;
 import java.util.function.Consumer;
 import net.minecraft.world.item.component.TooltipDisplay;
 import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
@@ -23,14 +25,16 @@ import java.util.Random;
 public class ItemAmphithereMacuahuitl extends TieredSwordItem {
 
     public ItemAmphithereMacuahuitl() {
-        super(IafItemRegistry.AMPHITHERE_SWORD_TOOL_MATERIAL, 3, -2.4F, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/);
+        super(IafItemRegistry.AMPHITHERE_SWORD_TOOL_MATERIAL, 3, -2.4F, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/,
+            // Port: canDisableShield(...) returned true -> the weapon component disables blocking like an axe
+            props -> props.component(DataComponents.WEAPON, new Weapon(1, Weapon.AXE_DISABLES_BLOCKING_FOR_SECONDS)));
     }
 
     @Override
     public void hurtEnemy(ItemStack stack, LivingEntity targetEntity, LivingEntity attacker) {
         targetEntity.playSound(IafSoundRegistry.AMPHITHERE_GUST, 1, 1);
-        targetEntity.playSound(SoundEvents.SHIELD_BLOCK, 1, 1);
-        targetEntity.hasImpulse = true;
+        targetEntity.playSound(SoundEvents.SHIELD_BLOCK.value(), 1, 1);
+        targetEntity.needsSync = true;
         double xRatio = -Mth.sin(attacker.getYRot() * 0.017453292F);
         double zRatio = Mth.cos(attacker.getYRot() * 0.017453292F);
         float strength = -0.6F;
@@ -45,11 +49,6 @@ public class ItemAmphithereMacuahuitl extends TieredSwordItem {
             targetEntity.level().addParticle(ParticleTypes.CLOUD, targetEntity.getX() + (double) (rand.nextFloat() * targetEntity.getBbWidth() * 5.0F) - (double) targetEntity.getBbWidth() - d0 * 10.0D, targetEntity.getY() + (double) (rand.nextFloat() * targetEntity.getBbHeight()) - d1 * 10.0D, targetEntity.getZ() + (double) (rand.nextFloat() * targetEntity.getBbWidth() * 5.0F) - (double) targetEntity.getBbWidth() - d2 * 10.0D, d0, d1, d2);
         }
         super.hurtEnemy(stack, targetEntity, attacker);
-    }
-
-    @Override
-    public boolean canDisableShield(ItemStack stack, ItemStack shield, LivingEntity entity, LivingEntity attacker) {
-        return true;
     }
 
     @Override

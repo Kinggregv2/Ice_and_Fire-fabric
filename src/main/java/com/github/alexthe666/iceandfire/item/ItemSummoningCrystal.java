@@ -1,5 +1,12 @@
 package com.github.alexthe666.iceandfire.item;
 
+import com.github.alexthe666.iceandfire.compat.forge.NbtCompat;
+import net.minecraft.resources.Identifier;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
+import net.minecraft.server.level.TicketType;
+import net.minecraft.world.item.component.SwingAnimation;
+import com.github.alexthe666.iceandfire.compat.forge.ItemNbt;
 import java.util.function.Consumer;
 import net.minecraft.world.item.component.TooltipDisplay;
 import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
@@ -25,7 +32,6 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.common.world.ForgeChunkManager;
 
 import org.jspecify.annotations.Nullable;
 import java.util.HashMap;
@@ -34,6 +40,11 @@ import java.util.Map;
 import java.util.UUID;
 
 public class ItemSummoningCrystal extends Item {
+    /** Port: replaces Forge's mod/entity owned chunk ticket (loads the chunk without simulating it, like ticking=false). */
+    public static final TicketType SUMMONING_TICKET = Registry.register(BuiltInRegistries.TICKET_TYPE,
+        Identifier.fromNamespaceAndPath(IceAndFire.MODID, "summoning_crystal"), new TicketType(TicketType.NO_TIMEOUT, TicketType.FLAG_LOADING));
+    private static final int SUMMONING_TICKET_RADIUS = 2;
+
     public static Map<UUID, ItemSummoningCrystal> DELAYED_SUMMONS = new HashMap<>();
 
     private UUID dragonUuid;
@@ -51,10 +62,10 @@ public class ItemSummoningCrystal extends Item {
     }
 
     private static CompoundTag getDragonTag(ItemStack stack) {
-        if (stack.getItem() instanceof ItemSummoningCrystal && stack.getTag() != null) {
-            for (String tagInfo : stack.getTag().getAllKeys()) {
+        if (stack.getItem() instanceof ItemSummoningCrystal && ItemNbt.getTag(stack) != null) {
+            for (String tagInfo : ItemNbt.getTag(stack).keySet()) {
                 if (tagInfo.contains("Dragon")) {
-                    return stack.getTag().getCompoundOrEmpty(tagInfo);
+                    return ItemNbt.getTag(stack).getCompoundOrEmpty(tagInfo);
                 }
             }
         }
@@ -66,8 +77,8 @@ public class ItemSummoningCrystal extends Item {
     }
 
     @Override
-    public void onCraftedBy(ItemStack itemStack, Level world, Player player) {
-        itemStack.setTag(new CompoundTag());
+    public void onCraftedBy(ItemStack itemStack, Player player) {
+        ItemNbt.setTag(itemStack, new CompoundTag());
     }
 
     public ItemStack onItemUseFinish(Level worldIn, LivingEntity LivingEntity) {
@@ -85,10 +96,10 @@ public class ItemSummoningCrystal extends Item {
         if (stack.getItem() == IafItemRegistry.SUMMONING_CRYSTAL_LIGHTNING.get()) {
             desc = "entity.iceandfire.lightning_dragon";
         }
-        if (stack.getTag() != null) {
-            for (String tagInfo : stack.getTag().getAllKeys()) {
+        if (ItemNbt.getTag(stack) != null) {
+            for (String tagInfo : ItemNbt.getTag(stack).keySet()) {
                 if (tagInfo.contains("Dragon")) {
-                    CompoundTag dragonTag = stack.getTag().getCompoundOrEmpty(tagInfo);
+                    CompoundTag dragonTag = ItemNbt.getTag(stack).getCompoundOrEmpty(tagInfo);
                     String dragonName = I18n.get(desc);
                     if (!dragonTag.getStringOr("CustomName", "").isEmpty()) {
                         dragonName = dragonTag.getStringOr("CustomName", "");
@@ -131,7 +142,7 @@ public class ItemSummoningCrystal extends Item {
             return InteractionResult.PASS;
         }
 
-        this.dragonUuid = dragonTag.getUUID("DragonUUID");
+        this.dragonUuid = NbtCompat.getUUID(dragonTag, "DragonUUID");
 
         IceAndFire.LOGGER.info("Trying to summon dragon {} {}", this.dragonUuid, dragonTag.getStringOr("CustomName", ""));
         Entity entity = serverWorld.getEntity(this.dragonUuid);
@@ -163,11 +174,13 @@ public class ItemSummoningCrystal extends Item {
             return InteractionResult.PASS;
         }
 
-        ChunkPos pos = new ChunkPos(this.dragonOriginPosition);
+        ChunkPos pos = ChunkPos.containing(this.dragonOriginPosition);
         IceAndFire.LOGGER.info("Dragon entity not loaded, loading chunk {}", pos);
 
         // try to load the chunk, and mark the entity to be summoned as soon as it gets added to the world
-        if (ForgeChunkManager.forceChunk(serverWorld, IceAndFire.MODID, this.summoningPlayer, pos.x, pos.z, true, false)) {
+        // Port: ForgeChunkManager.forceChunk(level, modid, player, x, z, true, false) -> a non simulating loading ticket
+        serverWorld.getChunkSource().addTicketWithRadius(SUMMONING_TICKET, pos, SUMMONING_TICKET_RADIUS);
+        if (true) {
             this.summoningTime = serverWorld.getGameTime();
             DELAYED_SUMMONS.put(this.dragonUuid, this);
         } else {
@@ -190,14 +203,14 @@ public class ItemSummoningCrystal extends Item {
         }
         this.summoningPlayer.playSound(SoundEvents.ENDERMAN_TELEPORT, 1, 1);
         this.summoningPlayer.playSound(SoundEvents.GLASS_BREAK, 1, 1);
-        this.summoningPlayer.swing(this.summoningHand);
-        this.summoningPlayer.displayClientMessage(Component.translatable("message.iceandfire.dragonTeleport"), true);
-        stack.setTag(new CompoundTag());
+        this.summoningPlayer.swing(this.summoningHand, SwingAnimation.DEFAULT, false);
+        this.summoningPlayer.sendOverlayMessage(Component.translatable("message.iceandfire.dragonTeleport"));
+        ItemNbt.setTag(stack, new CompoundTag());
     }
 
     public void delayedSummon() {
         DELAYED_SUMMONS.remove(this.dragonUuid);
-        ChunkPos pos = new ChunkPos(this.dragonOriginPosition);
+        ChunkPos pos = ChunkPos.containing(this.dragonOriginPosition);
 
         // make delayed summons expire if for some reason the chunk loading, or entity loading takes too long
         // wouldn't want the dragon to summon minutes later at the original position
@@ -216,7 +229,7 @@ public class ItemSummoningCrystal extends Item {
             }
         }
 
-        ForgeChunkManager.forceChunk(this.serverWorld, IceAndFire.MODID, this.summoningPlayer, pos.x, pos.z, false, false);
+        this.serverWorld.getChunkSource().removeTicketWithRadius(SUMMONING_TICKET, pos, SUMMONING_TICKET_RADIUS);
 
         this.dragonUuid = null;
         this.summoningPlayer = null;
@@ -229,6 +242,6 @@ public class ItemSummoningCrystal extends Item {
     }
 
     private void displayClientError() {
-        summoningPlayer.displayClientMessage(Component.translatable("message.iceandfire.noDragonTeleport"), true);
+        summoningPlayer.sendOverlayMessage(Component.translatable("message.iceandfire.noDragonTeleport"));
     }
 }

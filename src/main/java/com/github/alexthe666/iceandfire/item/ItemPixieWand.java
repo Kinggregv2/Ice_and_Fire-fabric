@@ -1,5 +1,6 @@
 package com.github.alexthe666.iceandfire.item;
 
+import net.minecraft.world.item.component.SwingAnimation;
 import java.util.function.Consumer;
 import net.minecraft.world.item.component.TooltipDisplay;
 import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
@@ -32,10 +33,10 @@ public class ItemPixieWand extends Item {
     @Override
     public InteractionResult use(Level worldIn, Player playerIn, InteractionHand hand) {
         ItemStack itemStackIn = playerIn.getItemInHand(hand);
-        boolean flag = playerIn.isCreative() || EnchantmentHelper.getItemEnchantmentLevel(Enchantments.INFINITY_ARROWS, itemStackIn) > 0;
+        boolean flag = playerIn.isCreative() || IafItemHelper.getEnchantmentLevel(playerIn, Enchantments.INFINITY, itemStackIn) > 0;
         ItemStack itemstack = this.findAmmo(playerIn);
         playerIn.startUsingItem(hand);
-        playerIn.swing(hand);
+        playerIn.swing(hand, SwingAnimation.DEFAULT, false);
         if (!itemstack.isEmpty() || flag) {
             boolean flag1 = playerIn.isCreative() || this.isInfinite(itemstack, itemStackIn, playerIn);
             if (!flag1) {
@@ -58,16 +59,14 @@ public class ItemPixieWand extends Item {
                 worldIn.addFreshEntity(charge);
             }
             playerIn.playSound(IafSoundRegistry.PIXIE_WAND, 1F, 0.75F + 0.5F * playerIn.getRandom().nextFloat());
-            itemstack.hurtAndBreak(1, playerIn, (player) -> {
-                player.broadcastBreakEvent(playerIn.getUsedItemHand());
-            });
-            playerIn.getCooldowns().addCooldown(this, 5);
+            itemstack.hurtAndBreak(1, playerIn, playerIn.getUsedItemHand());
+            playerIn.getCooldowns().addCooldown(this.getDefaultInstance(), 5);
         }
         return InteractionResult.PASS;
     }
 
     public boolean isInfinite(ItemStack stack, ItemStack bow, net.minecraft.world.entity.player.Player player) {
-        int enchant = net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(Enchantments.INFINITY_ARROWS, bow);
+        int enchant = IafItemHelper.getEnchantmentLevel(player, Enchantments.INFINITY, bow);
         return enchant > 0 && stack.getItem() == IafItemRegistry.PIXIE_DUST.get();
     }
 

@@ -1,5 +1,7 @@
 package com.github.alexthe666.iceandfire.item;
 
+import com.github.alexthe666.iceandfire.compat.forge.ItemNbt;
+import net.minecraft.core.component.DataComponents;
 import java.util.function.Consumer;
 import net.minecraft.world.item.component.TooltipDisplay;
 import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
@@ -36,7 +38,7 @@ public class ItemMyrmexEgg extends Item {
                 ItemStack stack = new ItemStack(this);
                 CompoundTag tag = new CompoundTag();
                 tag.putInt("EggOrdinal", i);
-                stack.setTag(tag);
+                ItemNbt.setTag(stack, tag);
                 items.add(stack);
             }
         }
@@ -46,7 +48,7 @@ public class ItemMyrmexEgg extends Item {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flagIn) {
         String caste;
-        CompoundTag tag = stack.getTag();
+        CompoundTag tag = ItemNbt.getTag(stack);
         int eggOrdinal = 0;
         if (tag != null) {
             eggOrdinal = tag.getIntOr("EggOrdinal", 0);
@@ -79,7 +81,7 @@ public class ItemMyrmexEgg extends Item {
         ItemStack itemstack = context.getPlayer().getItemInHand(context.getHand());
         BlockPos offset = context.getClickedPos().relative(context.getClickedFace());
         EntityMyrmexEgg egg = new EntityMyrmexEgg(IafEntityRegistry.MYRMEX_EGG.get(), context.getLevel());
-        CompoundTag tag = itemstack.getTag();
+        CompoundTag tag = ItemNbt.getTag(itemstack);
         int eggOrdinal = 0;
         if (tag != null) {
             eggOrdinal = tag.getIntOr("EggOrdinal", 0);
@@ -88,7 +90,7 @@ public class ItemMyrmexEgg extends Item {
         egg.setMyrmexCaste(eggOrdinal);
         egg.snapTo(offset.getX() + 0.5, offset.getY(), offset.getZ() + 0.5, 0, 0);
         egg.onPlayerPlace(context.getPlayer());
-        if (itemstack.hasCustomHoverName()) {
+        if (itemstack.has(DataComponents.CUSTOM_NAME)) {
             egg.setCustomName(itemstack.getHoverName());
         }
         if (!context.getLevel().isClientSide()) {
@@ -100,7 +102,7 @@ public class ItemMyrmexEgg extends Item {
 
     @Override
     public boolean isFoil(ItemStack stack) {
-        CompoundTag tag = stack.getTag();
+        CompoundTag tag = ItemNbt.getTag(stack);
         int eggOrdinal = 0;
         if (tag != null) {
             eggOrdinal = tag.getIntOr("EggOrdinal", 0);

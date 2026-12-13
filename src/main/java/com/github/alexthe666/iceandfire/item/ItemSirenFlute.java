@@ -39,7 +39,7 @@ public class ItemSirenFlute extends Item {
     public InteractionResult use(Level worldIn, Player player, InteractionHand hand) {
         ItemStack itemStackIn = player.getItemInHand(hand);
         player.startUsingItem(hand);
-        player.getCooldowns().addCooldown(this, 900);
+        player.getCooldowns().addCooldown(this.getDefaultInstance(), 900);
 
         double dist = 32;
         Vec3 Vector3d = player.getEyePosition(1.0F);
@@ -70,7 +70,7 @@ public class ItemSirenFlute extends Item {
             } else if (raytraceresult.isPresent()) {
                 double d3 = Vector3d.distanceTo(raytraceresult.get());
                 if (d3 < d2 || d2 == 0.0D) {
-                    if (entity1.getRootVehicle() == player.getRootVehicle() && !player.canRiderInteract()) {
+                    if (entity1.getRootVehicle() == player.getRootVehicle() && !false /* Port: IForgeEntity#canRiderInteract() default */) {
                         if (d2 == 0.0D) {
                             pointedEntity = entity1;
                         }

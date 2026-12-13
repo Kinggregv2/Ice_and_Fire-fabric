@@ -1,5 +1,7 @@
 package com.github.alexthe666.iceandfire.item;
 
+import com.github.alexthe666.iceandfire.compat.forge.ItemNbt;
+import net.minecraft.core.component.DataComponents;
 import java.util.function.Consumer;
 import net.minecraft.world.item.component.TooltipDisplay;
 import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
@@ -25,18 +27,14 @@ public class ItemDragonEgg extends Item {
     public EnumDragonEgg type;
 
     public ItemDragonEgg(EnumDragonEgg type) {
-        super(RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/.stacksTo(1));
+        // Port: getDescriptionId() is final now
+        super(RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/.stacksTo(1).overrideDescription("item.iceandfire.dragonegg"));
         this.type = type;
     }
 
     @Override
-    public String getDescriptionId() {
-        return "item.iceandfire.dragonegg";
-    }
-
-    @Override
-    public void onCraftedBy(ItemStack itemStack, Level world, Player player) {
-        itemStack.setTag(new CompoundTag());
+    public void onCraftedBy(ItemStack itemStack, Player player) {
+        ItemNbt.setTag(itemStack, new CompoundTag());
     }
 
     @Override
@@ -52,7 +50,7 @@ public class ItemDragonEgg extends Item {
         egg.setEggType(type);
         egg.snapTo(offset.getX() + 0.5, offset.getY(), offset.getZ() + 0.5, 0, 0);
         egg.onPlayerPlace(context.getPlayer());
-        if (itemstack.hasCustomHoverName()) {
+        if (itemstack.has(DataComponents.CUSTOM_NAME)) {
             egg.setCustomName(itemstack.getHoverName());
         }
         if (!context.getLevel().isClientSide()) {

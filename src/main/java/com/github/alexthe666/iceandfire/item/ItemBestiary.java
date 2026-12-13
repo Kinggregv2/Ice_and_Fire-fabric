@@ -1,5 +1,8 @@
 package com.github.alexthe666.iceandfire.item;
 
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.server.level.ServerLevel;
+import com.github.alexthe666.iceandfire.compat.forge.ItemNbt;
 import java.util.function.Consumer;
 import net.minecraft.world.item.component.TooltipDisplay;
 import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
@@ -30,9 +33,9 @@ public class ItemBestiary extends Item {
     }
 
     @Override
-    public void onCraftedBy(ItemStack stack, Level worldIn, Player playerIn) {
-        stack.setTag(new CompoundTag());
-        stack.getTag().putIntArray("Pages", new int[]{0});
+    public void onCraftedBy(ItemStack stack, Player playerIn) {
+        ItemNbt.setTag(stack, new CompoundTag());
+        ItemNbt.update(stack, t -> t.putIntArray("Pages", new int[]{0}));
 
     }
 
@@ -41,12 +44,12 @@ public class ItemBestiary extends Item {
         if (this.allowdedIn(group)) {
             items.add(new ItemStack(this));
             ItemStack stack = new ItemStack(IafItemRegistry.BESTIARY.get());
-            stack.setTag(new CompoundTag());
+            ItemNbt.setTag(stack, new CompoundTag());
             int[] pages = new int[EnumBestiaryPages.values().length];
             for (int i = 0; i < EnumBestiaryPages.values().length; i++) {
                 pages[i] = i;
             }
-            stack.getTag().putIntArray("Pages", pages);
+            ItemNbt.update(stack, t -> t.putIntArray("Pages", pages));
             items.add(stack);
         }
     }*/
@@ -61,21 +64,27 @@ public class ItemBestiary extends Item {
     }
 
     @Override
-    public void inventoryTick(ItemStack stack, Level worldIn, Entity entityIn, int itemSlot, boolean isSelected) {
-        if (stack.getTag() == null) {
-            stack.setTag(new CompoundTag());
-            stack.getTag().putIntArray("Pages", new int[]{EnumBestiaryPages.INTRODUCTION.ordinal()});
+    public void inventoryTick(ItemStack stack, ServerLevel worldIn, Entity entityIn, @Nullable EquipmentSlot equipmentSlot) {
+        // Port: 1.20.1 only ticked player inventories and passed the compartment index / selected flag
+        if (!LegacyInventoryTick.isTicked(entityIn)) {
+            return;
+        }
+        int itemSlot = LegacyInventoryTick.itemSlot(entityIn, stack, equipmentSlot);
+        boolean isSelected = LegacyInventoryTick.isSelected(equipmentSlot);
+        if (ItemNbt.getTag(stack) == null) {
+            ItemNbt.setTag(stack, new CompoundTag());
+            ItemNbt.update(stack, t -> t.putIntArray("Pages", new int[]{EnumBestiaryPages.INTRODUCTION.ordinal()}));
 
         }
     }
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flagIn) {
-        if (stack.getTag() != null) {
+        if (ItemNbt.getTag(stack) != null) {
             if (IceAndFire.PROXY.shouldSeeBestiaryContents()) {
                 tooltip.accept(Component.translatable("bestiary.contains").withStyle(ChatFormatting.GRAY));
                 final Set<EnumBestiaryPages> pages = EnumBestiaryPages
-                    .containedPages(Ints.asList(stack.getTag().getIntArray("Pages").orElse(new int[0])));
+                    .containedPages(Ints.asList(ItemNbt.getTag(stack).getIntArray("Pages").orElse(new int[0])));
                 for (EnumBestiaryPages page : pages) {
                     tooltip.accept(Component.literal(ChatFormatting.WHITE + "-").append(Component.translatable("bestiary." + EnumBestiaryPages.values()[page.ordinal()].toString().toLowerCase())).withStyle(ChatFormatting.GRAY));
                 }

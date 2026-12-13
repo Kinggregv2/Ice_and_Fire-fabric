@@ -1,5 +1,6 @@
 package com.github.alexthe666.iceandfire.item;
 
+import java.util.function.UnaryOperator;
 import com.github.alexthe666.iceandfire.citadel.server.item.CustomToolMaterial;
 import net.minecraft.world.item.Item;
 
@@ -12,7 +13,12 @@ public class TieredSwordItem extends Item implements ITieredItem {
     private final float attackDamage;
 
     public TieredSwordItem(CustomToolMaterial tier, int attackDamageModifier, float attackSpeedModifier, Item.Properties properties) {
-        super(ITieredItem.applyTier(tier, properties.sword(tier.toToolMaterial(), attackDamageModifier, attackSpeedModifier)));
+        this(tier, attackDamageModifier, attackSpeedModifier, properties, UnaryOperator.identity());
+    }
+
+    /** @param afterSword changes applied after the sword components (e.g. a different {@code minecraft:weapon}) */
+    public TieredSwordItem(CustomToolMaterial tier, int attackDamageModifier, float attackSpeedModifier, Item.Properties properties, UnaryOperator<Item.Properties> afterSword) {
+        super(afterSword.apply(ITieredItem.applyTier(tier, properties.sword(tier.toToolMaterial(), attackDamageModifier, attackSpeedModifier))));
         this.tier = tier;
         this.attackDamage = (float) attackDamageModifier + tier.getAttackDamageBonus();
     }

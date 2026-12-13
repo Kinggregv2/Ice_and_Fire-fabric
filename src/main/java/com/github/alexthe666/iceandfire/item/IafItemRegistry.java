@@ -354,6 +354,8 @@ public class IafItemRegistry {
         EnumSkullType.initItems();
         EnumTroll.initArmors();
         registerItems();
+        // Port: Forge item hooks without a Fabric equivalent on the item are registered as callbacks
+        ItemTrollWeapon.registerCallbacks();
     }
 
     public static Item.Properties defaultBuilder() {

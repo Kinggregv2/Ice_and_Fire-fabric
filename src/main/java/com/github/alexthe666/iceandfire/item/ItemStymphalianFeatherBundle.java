@@ -30,7 +30,7 @@ public class ItemStymphalianFeatherBundle extends Item {
     public InteractionResult use(Level worldIn, Player player, InteractionHand hand) {
         ItemStack itemStackIn = player.getItemInHand(hand);
         player.startUsingItem(hand);
-        player.getCooldowns().addCooldown(this, 15);
+        player.getCooldowns().addCooldown(this.getDefaultInstance(), 15);
         player.playSound(SoundEvents.EGG_THROW, 1, 1);
         float rotation = player.yHeadRot;
         for (int i = 0; i < 8; i++) {

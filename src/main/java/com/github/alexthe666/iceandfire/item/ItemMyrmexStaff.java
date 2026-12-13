@@ -1,5 +1,11 @@
 package com.github.alexthe666.iceandfire.item;
 
+import org.jspecify.annotations.Nullable;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.server.level.ServerLevel;
+import com.github.alexthe666.iceandfire.compat.forge.NbtCompat;
+import com.github.alexthe666.iceandfire.compat.forge.ItemNbt;
+import net.minecraft.world.item.component.SwingAnimation;
 import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
 import com.github.alexthe666.iceandfire.IceAndFire;
 import com.github.alexthe666.iceandfire.entity.util.MyrmexHive;
@@ -25,15 +31,21 @@ public class ItemMyrmexStaff extends Item {
     }
 
     @Override
-    public void onCraftedBy(ItemStack itemStack, Level world, Player player) {
-        itemStack.setTag(new CompoundTag());
+    public void onCraftedBy(ItemStack itemStack, Player player) {
+        ItemNbt.setTag(itemStack, new CompoundTag());
     }
 
     @Override
-    public void inventoryTick(ItemStack stack, Level world, Entity entity, int itemSlot, boolean isSelected) {
-        if (stack.getTag() == null) {
-            stack.setTag(new CompoundTag());
-            stack.getTag().putUUID("HiveUUID", new UUID(0, 0));
+    public void inventoryTick(ItemStack stack, ServerLevel world, Entity entity, @Nullable EquipmentSlot equipmentSlot) {
+        // Port: 1.20.1 only ticked player inventories and passed the compartment index / selected flag
+        if (!LegacyInventoryTick.isTicked(entity)) {
+            return;
+        }
+        int itemSlot = LegacyInventoryTick.itemSlot(entity, stack, equipmentSlot);
+        boolean isSelected = LegacyInventoryTick.isSelected(equipmentSlot);
+        if (ItemNbt.getTag(stack) == null) {
+            ItemNbt.setTag(stack, new CompoundTag());
+            ItemNbt.update(stack, t -> NbtCompat.putUUID(t, "HiveUUID", new UUID(0, 0)));
         }
     }
 
@@ -43,8 +55,8 @@ public class ItemMyrmexStaff extends Item {
         if (playerIn.isShiftKeyDown()) {
             return super.use(worldIn, playerIn, hand);
         }
-        if (itemStackIn.getTag() != null && itemStackIn.getTag().hasUUID("HiveUUID")) {
-            UUID id = itemStackIn.getTag().getUUID("HiveUUID");
+        if (ItemNbt.getTag(itemStackIn) != null && NbtCompat.hasUUID(ItemNbt.getTag(itemStackIn), "HiveUUID")) {
+            UUID id = NbtCompat.getUUID(ItemNbt.getTag(itemStackIn), "HiveUUID");
             if (!worldIn.isClientSide()) {
                 MyrmexHive hive = MyrmexWorldData.get(worldIn).getHiveFromUUID(id);
                 MyrmexWorldData.addHive(worldIn, new MyrmexHive());
@@ -57,7 +69,7 @@ public class ItemMyrmexStaff extends Item {
                 IceAndFire.PROXY.openMyrmexStaffGui(itemStackIn);
             }
         }
-        playerIn.swing(hand);
+        playerIn.swing(hand, SwingAnimation.DEFAULT, false);
         return InteractionResult.PASS;
     }
 
@@ -66,9 +78,9 @@ public class ItemMyrmexStaff extends Item {
         if (!context.getPlayer().isShiftKeyDown()) {
             return super.useOn(context);
         } else {
-            CompoundTag tag = context.getPlayer().getItemInHand(context.getHand()).getTag();
-            if (tag != null && tag.hasUUID("HiveUUID")) {
-                UUID id = tag.getUUID("HiveUUID");
+            CompoundTag tag = ItemNbt.getTag(context.getPlayer().getItemInHand(context.getHand()));
+            if (tag != null && NbtCompat.hasUUID(tag, "HiveUUID")) {
+                UUID id = NbtCompat.getUUID(tag, "HiveUUID");
                 if (!context.getLevel().isClientSide()) {
                     MyrmexHive hive = MyrmexWorldData.get(context.getLevel()).getHiveFromUUID(id);
                     if (hive != null) {
@@ -80,7 +92,7 @@ public class ItemMyrmexStaff extends Item {
                     IceAndFire.PROXY.openMyrmexAddRoomGui(context.getPlayer().getItemInHand(context.getHand()), context.getClickedPos(), context.getPlayer().getDirection());
                 }
             }
-            context.getPlayer().swing(context.getHand());
+            context.getPlayer().swing(context.getHand(), SwingAnimation.DEFAULT, false);
             return InteractionResult.SUCCESS;
         }
     }

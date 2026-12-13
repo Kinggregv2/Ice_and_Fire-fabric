@@ -1,5 +1,11 @@
 package com.github.alexthe666.iceandfire.item;
 
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.server.level.ServerLevel;
+import com.github.alexthe666.iceandfire.compat.forge.ItemNbt;
 import java.util.function.Consumer;
 import net.minecraft.world.item.component.TooltipDisplay;
 import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
@@ -28,15 +34,22 @@ public class ItemCyclopsEye extends Item {
         super(RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/.durability(500));
     }
 
+    // Port: Forge shouldCauseReequipAnimation -> FabricItem#allowComponentsUpdateAnimation
     @Override
-    public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
+    public boolean allowComponentsUpdateAnimation(Player player, InteractionHand hand, ItemStack oldStack, ItemStack newStack) {
         return !ItemStack.isSameItem(oldStack, newStack);
     }
 
     @Override
-    public void inventoryTick(ItemStack stack, Level world, Entity entity, int itemSlot, boolean isSelected) {
-        if (stack.getTag() == null) {
-            stack.setTag(new CompoundTag());
+    public void inventoryTick(ItemStack stack, ServerLevel world, Entity entity, @Nullable EquipmentSlot equipmentSlot) {
+        // Port: 1.20.1 only ticked player inventories and passed the compartment index / selected flag
+        if (!LegacyInventoryTick.isTicked(entity)) {
+            return;
+        }
+        int itemSlot = LegacyInventoryTick.itemSlot(entity, stack, equipmentSlot);
+        boolean isSelected = LegacyInventoryTick.isSelected(equipmentSlot);
+        if (ItemNbt.getTag(stack) == null) {
+            ItemNbt.setTag(stack, new CompoundTag());
         } else {
             if (entity instanceof LivingEntity) {
                 LivingEntity living = (LivingEntity) entity;
@@ -50,13 +63,13 @@ public class ItemCyclopsEye extends Item {
                         }
                     }
                     if (inflictedDamage) {
-                        stack.getTag().putInt("HurtingTicks", stack.getTag().getIntOr("HurtingTicks", 0) + 1);
+                        ItemNbt.update(stack, t -> t.putInt("HurtingTicks", t.getIntOr("HurtingTicks", 0) + 1));
                     }
                 }
-                if (stack.getTag().getIntOr("HurtingTicks", 0) > 120) {
-                    stack.hurtAndBreak(1, (LivingEntity) entity, (p_220017_1_) -> {
+                if (ItemNbt.getTag(stack).getIntOr("HurtingTicks", 0) > 120) {
+                    stack.hurtAndBreak(1, world, entity instanceof ServerPlayer serverPlayer ? serverPlayer : null, (p_220017_1_) -> {
                     });
-                    stack.getTag().putInt("HurtingTicks", 0);
+                    ItemNbt.update(stack, t -> t.putInt("HurtingTicks", 0));
                 }
             }
 

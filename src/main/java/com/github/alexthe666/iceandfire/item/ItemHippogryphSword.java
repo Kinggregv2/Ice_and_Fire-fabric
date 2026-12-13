@@ -1,5 +1,7 @@
 package com.github.alexthe666.iceandfire.item;
 
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
 import java.util.function.Consumer;
 import net.minecraft.world.item.component.TooltipDisplay;
 import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
@@ -29,7 +31,8 @@ public class ItemHippogryphSword extends TieredSwordItem {
     @Override
     public void hurtEnemy(ItemStack stack, LivingEntity targetEntity, LivingEntity attacker) {
         float f = (float) attacker.getAttribute(Attributes.ATTACK_DAMAGE).getValue();
-        float f3 = 1.0F + EnchantmentHelper.getSweepingDamageRatio(attacker) * f;
+        // Port: the sweeping edge ratio is the sweeping_damage_ratio attribute now
+        float f3 = 1.0F + (attacker.getAttributes().hasAttribute(Attributes.SWEEPING_DAMAGE_RATIO) ? (float) attacker.getAttributeValue(Attributes.SWEEPING_DAMAGE_RATIO) : 0.0F) * f;
         if (attacker instanceof Player) {
             Player player = (Player) attacker;
             for (LivingEntity LivingEntity : attacker.level().getEntitiesOfClass(LivingEntity.class, targetEntity.getBoundingBox().inflate(1.0D, 0.25D, 1.0D))) {
@@ -39,7 +42,12 @@ public class ItemHippogryphSword extends TieredSwordItem {
                 }
             }
             player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, player.getSoundSource(), 1.0F, 1.0F);
-            player.sweepAttack();
+            // Port: Player#sweepAttack() (particles only) is private now
+            double d0 = -Mth.sin(player.getYRot() * ((float) Math.PI / 180F));
+            double d1 = Mth.cos(player.getYRot() * ((float) Math.PI / 180F));
+            if (player.level() instanceof ServerLevel serverLevel) {
+                serverLevel.sendParticles(ParticleTypes.SWEEP_ATTACK, player.getX() + d0, player.getY(0.5D), player.getZ() + d1, 0, d0, 0.0D, d1, 0.0D);
+            }
         }
         super.hurtEnemy(stack, targetEntity, attacker);
     }

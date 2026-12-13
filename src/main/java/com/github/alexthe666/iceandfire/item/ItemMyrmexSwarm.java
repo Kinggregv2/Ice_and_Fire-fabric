@@ -1,5 +1,6 @@
 package com.github.alexthe666.iceandfire.item;
 
+import net.minecraft.world.item.component.SwingAnimation;
 import java.util.function.Consumer;
 import net.minecraft.world.item.component.TooltipDisplay;
 import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
@@ -31,10 +32,10 @@ public class ItemMyrmexSwarm extends Item {
     public InteractionResult use(Level worldIn, Player playerIn, InteractionHand hand) {
         ItemStack itemStackIn = playerIn.getItemInHand(hand);
         playerIn.startUsingItem(hand);
-        playerIn.swing(hand);
+        playerIn.swing(hand, SwingAnimation.DEFAULT, false);
         if (!playerIn.isCreative()) {
             itemStackIn.shrink(1);
-            playerIn.getCooldowns().addCooldown(this, 20);
+            playerIn.getCooldowns().addCooldown(this.getDefaultInstance(), 20);
         }
         for (int i = 0; i < 5; i++) {
             EntityMyrmexSwarmer myrmex = new EntityMyrmexSwarmer(IafEntityRegistry.MYRMEX_SWARMER.get(), worldIn);
@@ -46,7 +47,7 @@ public class ItemMyrmexSwarm extends Item {
                 worldIn.addFreshEntity(myrmex);
             }
         }
-        playerIn.getCooldowns().addCooldown(this, 1800);
+        playerIn.getCooldowns().addCooldown(this.getDefaultInstance(), 1800);
         return InteractionResult.PASS;
     }
 

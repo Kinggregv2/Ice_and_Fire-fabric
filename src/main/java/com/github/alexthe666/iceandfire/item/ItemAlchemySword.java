@@ -1,5 +1,6 @@
 package com.github.alexthe666.iceandfire.item;
 
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EntitySpawnReason;
 import com.github.alexthe666.iceandfire.citadel.server.item.CustomToolMaterial;
 import java.util.function.Consumer;
@@ -53,14 +54,14 @@ public class ItemAlchemySword extends TieredSwordItem {
         if (this == IafItemRegistry.DRAGONBONE_SWORD_LIGHTNING.get() && IafConfig.dragonWeaponLightningAbility) {
             boolean flag = true;
             if (attacker instanceof Player) {
-                if (attacker.attackAnim > 0.2) {
+                if (attacker.getSwingAnimation(1.0F) > 0.2) {
                     flag = false;
                 }
             }
             if (!attacker.level().isClientSide() && flag) {
-                LightningBolt lightningboltentity = EntityType.LIGHTNING_BOLT.create(target.level(), EntitySpawnReason.TRIGGERED);
-                lightningboltentity.getTags().add(ServerEvents.BOLT_DONT_DESTROY_LOOT);
-                lightningboltentity.getTags().add(attacker.getStringUUID());
+                LightningBolt lightningboltentity = EntityTypes.LIGHTNING_BOLT.create(target.level(), EntitySpawnReason.TRIGGERED);
+                lightningboltentity.entityTags().add(ServerEvents.BOLT_DONT_DESTROY_LOOT);
+                lightningboltentity.entityTags().add(attacker.getStringUUID());
                 lightningboltentity.snapTo(target.position());
                 if (!target.level().isClientSide()) {
                     target.level().addFreshEntity(lightningboltentity);

@@ -1,12 +1,11 @@
 package com.github.alexthe666.iceandfire.item;
 
+import net.minecraft.world.InteractionResult;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.world.item.component.TooltipDisplay;
 import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
-import com.github.alexthe666.iceandfire.client.render.tile.RenderTrollWeapon;
 import com.github.alexthe666.iceandfire.enums.EnumTroll;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -15,8 +14,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.client.extensions.common.IClientItemExtensions;
-import net.minecraftforge.common.util.NonNullLazy;
 
 import org.jspecify.annotations.Nullable;
 
@@ -32,43 +29,51 @@ public class ItemTrollWeapon extends TieredSwordItem {
         this.weapon = weapon;
     }
 
-    @Override
-    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+    // Port: the BEWLR (RenderTrollWeapon) is a client "special" item model now, see
+    // assets/iceandfire/items/troll_weapon_*.json (type iceandfire:troll_weapon)
 
-        consumer.accept(new IClientItemExtensions() {
-            static final NonNullLazy<BlockEntityWithoutLevelRenderer> renderer = NonNullLazy.of(() -> new RenderTrollWeapon(Minecraft.getInstance().getBlockEntityRenderDispatcher(), Minecraft.getInstance().getEntityModels()));
-
-            @Override
-            public BlockEntityWithoutLevelRenderer getCustomRenderer() {
-                return renderer.get();
-            }
-        });
-    }
-
-    @Override
+    /**
+     * Port: Forge IForgeItem#onLeftClickEntity (true cancels the attack). Called from a Fabric
+     * AttackEntityCallback registered in {@link #registerCallbacks()}.
+     */
     public boolean onLeftClickEntity(ItemStack stack, Player player, Entity entity) {
-        return player.getAttackStrengthScale(0) < 0.95 || player.attackAnim != 0;
+        return player.getAttackStrengthScale(0) < 0.95 || player.getSwingAnimation(1.0F) != 0;
     }
 
+    // TODO(port): Forge IForgeItem#onEntitySwing (true cancels the swing) has no Fabric hook and LivingEntity#swingTime
+    //  was replaced by a private SwingState; needs a mixin into LivingEntity#swing calling this. Original:
+    //  if (player.getAttackStrengthScale(0) < 1 && player.attackAnim > 0) return true; else player.swingTime = -1;
     public boolean onEntitySwing(LivingEntity LivingEntity, ItemStack stack) {
         if (LivingEntity instanceof Player) {
             Player player = (Player) LivingEntity;
-            if (player.getAttackStrengthScale(0) < 1 && player.attackAnim > 0) {
+            if (player.getAttackStrengthScale(0) < 1 && player.getSwingAnimation(1.0F) > 0) {
                 return true;
             } else {
-                player.swingTime = -1;
+                // player.swingTime = -1;
             }
         }
         return false;
     }
 
+    // Port: never called in 1.20.1 either (not an override); swingTime no longer exists
     public void onUpdate(ItemStack stack, Level worldIn, Entity entityIn, int itemSlot, boolean isSelected) {
         if (entityIn instanceof Player && isSelected) {
             Player player = (Player) entityIn;
-            if (player.getAttackStrengthScale(0) < 0.95 && player.attackAnim > 0) {
-                player.swingTime--;
+            if (player.getAttackStrengthScale(0) < 0.95 && player.getSwingAnimation(1.0F) > 0) {
+                // player.swingTime--;
             }
         }
+    }
+
+    /** Port: hooks Forge's onLeftClickEntity; called from IafItemRegistry's static initializer. */
+    public static void registerCallbacks() {
+        AttackEntityCallback.EVENT.register((player, level, hand, entity, hitResult) -> {
+            ItemStack stack = player.getItemInHand(hand);
+            if (stack.getItem() instanceof ItemTrollWeapon weapon && weapon.onLeftClickEntity(stack, player, entity)) {
+                return InteractionResult.FAIL;
+            }
+            return InteractionResult.PASS;
+        });
     }
 
     @Override

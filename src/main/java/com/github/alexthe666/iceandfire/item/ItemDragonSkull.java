@@ -1,5 +1,10 @@
 package com.github.alexthe666.iceandfire.item;
 
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.server.level.ServerLevel;
+import com.github.alexthe666.iceandfire.compat.forge.ItemNbt;
+import net.minecraft.core.component.DataComponents;
 import java.util.function.Consumer;
 import net.minecraft.world.item.component.TooltipDisplay;
 import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
@@ -46,16 +51,22 @@ public class ItemDragonSkull extends Item {
     }
 
     @Override
-    public void onCraftedBy(ItemStack itemStack, Level world, Player player) {
-        itemStack.setTag(new CompoundTag());
+    public void onCraftedBy(ItemStack itemStack, Player player) {
+        ItemNbt.setTag(itemStack, new CompoundTag());
     }
 
     @Override
-    public void inventoryTick(ItemStack stack, Level worldIn, Entity entityIn, int itemSlot, boolean isSelected) {
-        if (stack.getTag() == null) {
-            stack.setTag(new CompoundTag());
-            stack.getTag().putInt("Stage", 4);
-            stack.getTag().putInt("DragonAge", 75);
+    public void inventoryTick(ItemStack stack, ServerLevel worldIn, Entity entityIn, @Nullable EquipmentSlot equipmentSlot) {
+        // Port: 1.20.1 only ticked player inventories and passed the compartment index / selected flag
+        if (!LegacyInventoryTick.isTicked(entityIn)) {
+            return;
+        }
+        int itemSlot = LegacyInventoryTick.itemSlot(entityIn, stack, equipmentSlot);
+        boolean isSelected = LegacyInventoryTick.isSelected(equipmentSlot);
+        if (ItemNbt.getTag(stack) == null) {
+            ItemNbt.setTag(stack, new CompoundTag());
+            ItemNbt.update(stack, t -> t.putInt("Stage", 4));
+            ItemNbt.update(stack, t -> t.putInt("DragonAge", 75));
         }
     }
 
@@ -63,8 +74,8 @@ public class ItemDragonSkull extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flagIn) {
         String iceorfire = "dragon." + getType(dragonType);
         tooltip.accept(Component.translatable(iceorfire).withStyle(ChatFormatting.GRAY));
-        if (stack.getTag() != null) {
-            tooltip.accept(Component.translatable("dragon.stage").withStyle(ChatFormatting.GRAY).append(Component.literal(" " + stack.getTag().getIntOr("Stage", 0))));
+        if (ItemNbt.getTag(stack) != null) {
+            tooltip.accept(Component.translatable("dragon.stage").withStyle(ChatFormatting.GRAY).append(Component.literal(" " + ItemNbt.getTag(stack).getIntOr("Stage", 0))));
         }
     }
 
@@ -76,11 +87,11 @@ public class ItemDragonSkull extends Item {
          * egg.setPosition(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() +
          * 0.5); if(!worldIn.isRemote){ worldIn.spawnEntityInWorld(egg); }
          */
-        if (stack.getTag() != null) {
+        if (ItemNbt.getTag(stack) != null) {
             EntityDragonSkull skull = new EntityDragonSkull(IafEntityRegistry.DRAGON_SKULL.get(), context.getLevel());
             skull.setDragonType(dragonType);
-            skull.setStage(stack.getTag().getIntOr("Stage", 0));
-            skull.setDragonAge(stack.getTag().getIntOr("DragonAge", 0));
+            skull.setStage(ItemNbt.getTag(stack).getIntOr("Stage", 0));
+            skull.setDragonAge(ItemNbt.getTag(stack).getIntOr("DragonAge", 0));
             BlockPos offset = context.getClickedPos().relative(context.getClickedFace(), 1);
             skull.snapTo(offset.getX() + 0.5, offset.getY(), offset.getZ() + 0.5, 0, 0);
             float yaw = context.getPlayer().getYRot();
@@ -88,7 +99,7 @@ public class ItemDragonSkull extends Item {
                 yaw = context.getPlayer().getDirection().toYRot();
             }
             skull.setYaw(yaw);
-            if (stack.hasCustomHoverName()) {
+            if (stack.has(DataComponents.CUSTOM_NAME)) {
                 skull.setCustomName(stack.getHoverName());
             }
             if (!context.getLevel().isClientSide()) {
