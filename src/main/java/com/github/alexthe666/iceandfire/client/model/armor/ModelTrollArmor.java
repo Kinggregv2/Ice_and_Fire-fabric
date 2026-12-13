@@ -29,7 +29,9 @@ public class ModelTrollArmor extends ArmorModelBase {
     }
 
     public static ModelPart getBakedModel(boolean inner) {
-        return inner ? INNER_MODEL : OUTER_MODEL;
+        // Port: bake a fresh copy; 26.3 rendering is deferred, so every equipment slot needs its own ModelPart tree
+        // (part visibility is per slot)
+        return createMesh(CubeDeformation.NONE.extend(inner ? INNER_MODEL_OFFSET : OUTER_MODEL_OFFSET), 0.0F).getRoot().bake(64, 64);
     }
 
 }

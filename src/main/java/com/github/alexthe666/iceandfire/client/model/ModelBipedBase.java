@@ -8,7 +8,7 @@ import com.github.alexthe666.iceandfire.client.model.util.HideableModelRenderer;
 import com.google.common.collect.ImmutableList;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.model.ArmedModel;
+import com.github.alexthe666.iceandfire.client.render.compat.ArmedModel;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -62,7 +62,9 @@ public abstract class ModelBipedBase<T extends LivingEntity> extends AdvancedEnt
         if (entityIn instanceof LivingEntity) {
             LivingEntity LivingEntity = (LivingEntity) entityIn;
             HumanoidArm Handside = LivingEntity.getMainArm();
-            return LivingEntity.swingingArm == InteractionHand.MAIN_HAND ? Handside : Handside.getOpposite();
+            // Port: LivingEntity.swingingArm -> the hand of the current swing
+            InteractionHand swingingArm = LivingEntity.getCurrentSwing() != null ? LivingEntity.getCurrentSwing().hand() : InteractionHand.MAIN_HAND;
+            return swingingArm == InteractionHand.MAIN_HAND ? Handside : Handside.getOpposite();
         } else {
             return HumanoidArm.RIGHT;
         }
@@ -152,19 +154,8 @@ public abstract class ModelBipedBase<T extends LivingEntity> extends AdvancedEnt
         copyFrom(modelIn.legLeft, this.legLeft);
     }
 
-    public void setModelAttributes(HumanoidModel<T> modelIn) {
-        super.copyPropertiesTo(modelIn);
-        modelIn.leftArmPose = this.leftArmPose;
-        modelIn.rightArmPose = this.rightArmPose;
-        modelIn.crouching = this.isSneak;
-        copyFrom(modelIn.head, this.head);
-        copyFrom(modelIn.hat, this.headware);
-        copyFrom(modelIn.body, this.body);
-        copyFrom(modelIn.rightArm, this.armRight);
-        copyFrom(modelIn.leftArm, this.armLeft);
-        copyFrom(modelIn.rightLeg, this.legRight);
-        copyFrom(modelIn.leftLeg, this.legLeft);
-    }
+    // Port: setModelAttributes(HumanoidModel<T>) was never called; the 26.3 HumanoidModel is render state based and
+    // has no arm pose / crouching fields any more, so the overload was dropped.
 
     public void setVisible(boolean visible) {
         this.head.invisible = !visible;

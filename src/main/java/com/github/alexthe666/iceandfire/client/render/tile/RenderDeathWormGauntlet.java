@@ -1,13 +1,14 @@
 package com.github.alexthe666.iceandfire.client.render.tile;
 
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import com.github.alexthe666.iceandfire.client.model.ModelDeathWormGauntlet;
 import com.github.alexthe666.iceandfire.client.render.entity.RenderDeathWorm;
 import com.github.alexthe666.iceandfire.item.IafItemRegistry;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.EntityModelSet;
-import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
+import com.github.alexthe666.iceandfire.client.render.compat.BlockEntityWithoutLevelRenderer;
+import com.github.alexthe666.iceandfire.client.render.compat.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -26,17 +27,17 @@ public class RenderDeathWormGauntlet extends BlockEntityWithoutLevelRenderer {
         RenderType texture;
 
         if (stack.getItem() == IafItemRegistry.DEATHWORM_GAUNTLET_RED.get()) {
-            texture = RenderType.entityCutout(RenderDeathWorm.TEXTURE_RED);
+            texture = RenderTypes.entityCutoutCull(RenderDeathWorm.TEXTURE_RED);
         } else if (stack.getItem() == IafItemRegistry.DEATHWORM_GAUNTLET_WHITE.get()) {
-            texture = RenderType.entityCutout(RenderDeathWorm.TEXTURE_WHITE);
+            texture = RenderTypes.entityCutoutCull(RenderDeathWorm.TEXTURE_WHITE);
         } else {
-            texture = RenderType.entityCutout(RenderDeathWorm.TEXTURE_YELLOW);
+            texture = RenderTypes.entityCutoutCull(RenderDeathWorm.TEXTURE_YELLOW);
         }
         stackIn.pushPose();
         stackIn.translate(0.5F, 0.5F, 0.5F);
         stackIn.pushPose();
         stackIn.pushPose();
-        MODEL.animate(stack, Minecraft.getInstance().getFrameTime());
+        MODEL.animate(stack, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
         MODEL.renderToBuffer(stackIn, bufferIn.getBuffer(texture), combinedLightIn, combinedOverlayIn, 1.0F, 1.0F, 1.0F, 1.0F);
         stackIn.popPose();
         stackIn.popPose();

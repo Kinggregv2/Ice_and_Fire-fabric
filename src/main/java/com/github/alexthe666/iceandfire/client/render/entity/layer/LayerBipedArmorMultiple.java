@@ -3,7 +3,7 @@ package com.github.alexthe666.iceandfire.client.render.entity.layer;
 import com.github.alexthe666.iceandfire.citadel.animation.IAnimatedEntity;
 import com.github.alexthe666.iceandfire.client.model.ModelBipedBase;
 import com.github.alexthe666.iceandfire.entity.util.IHasArmorVariant;
-import net.minecraft.client.renderer.entity.MobRenderer;
+import com.github.alexthe666.iceandfire.client.render.compat.MobRenderer;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;

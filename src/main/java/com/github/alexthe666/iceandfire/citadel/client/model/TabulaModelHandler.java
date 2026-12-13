@@ -2,11 +2,8 @@ package com.github.alexthe666.iceandfire.citadel.client.model;
 
 import com.github.alexthe666.iceandfire.citadel.client.model.container.TabulaCubeContainer;
 import com.github.alexthe666.iceandfire.citadel.client.model.container.TabulaCubeGroupContainer;
-import com.github.alexthe666.iceandfire.citadel.client.model.container.TabulaModelBlock;
 import com.github.alexthe666.iceandfire.citadel.client.model.container.TabulaModelContainer;
 import com.google.gson.*;
-import net.minecraft.client.resources.model.cuboid.ItemTransform;
-import net.minecraft.client.resources.model.cuboid.ItemTransforms;
 import net.minecraft.server.packs.resources.ResourceManager;
 
 import java.io.IOException;
@@ -25,9 +22,10 @@ import java.util.zip.ZipInputStream;
 public enum TabulaModelHandler implements JsonDeserializationContext {
     INSTANCE;
 
-    private final Gson gson = new GsonBuilder().registerTypeAdapter(ItemTransform.class, new ItemTransform.Deserializer()).registerTypeAdapter(ItemTransforms.class, new ItemTransforms.Deserializer()).create();
+    // Port: the ItemTransform(s) type adapters and the TabulaModelBlock deserializer only served Citadel's (disabled)
+    // Tabula block model loader, which Ice and Fire never used; the block model classes were not ported.
+    private final Gson gson = new GsonBuilder().create();
     private final JsonParser parser = new JsonParser();
-    private final TabulaModelBlock.Deserializer TabulaModelBlockDeserializer = new TabulaModelBlock.Deserializer();
     private ResourceManager manager;
     private final Set<String> enabledDomains = new HashSet<>();
 

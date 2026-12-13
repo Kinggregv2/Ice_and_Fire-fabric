@@ -1,14 +1,15 @@
 package com.github.alexthe666.iceandfire.client.render.tile;
 
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import com.github.alexthe666.iceandfire.block.BlockLectern;
 import com.github.alexthe666.iceandfire.entity.tile.TileEntityLectern;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.model.object.book.BookModel;
 import net.minecraft.client.model.geom.ModelLayers;
-import net.minecraft.client.renderer.MultiBufferSource;
+import com.github.alexthe666.iceandfire.client.render.compat.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import com.github.alexthe666.iceandfire.client.render.compat.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
@@ -16,7 +17,7 @@ import org.jetbrains.annotations.NotNull;
 
 public class RenderLectern<T extends TileEntityLectern> implements BlockEntityRenderer<T> {
 
-    private static final RenderType ENCHANTMENT_TABLE_BOOK_TEXTURE = RenderType.entityCutoutNoCull(Identifier.parse("iceandfire:textures/models/lectern_book.png"));
+    private static final RenderType ENCHANTMENT_TABLE_BOOK_TEXTURE = RenderTypes.entityCutout(Identifier.parse("iceandfire:textures/models/lectern_book.png"));
     private final BookModel bookModel;
 
     public RenderLectern(BlockEntityRendererProvider.Context context) {
@@ -29,9 +30,9 @@ public class RenderLectern<T extends TileEntityLectern> implements BlockEntityRe
         matrixStackIn.pushPose();
         matrixStackIn.translate(0.5F, 1.1F, 0.5F);
         matrixStackIn.scale(0.8F, 0.8F, 0.8F);
-        matrixStackIn.mulPose(Axis.YP.rotationDegrees(this.getRotation(lectern)));
-        matrixStackIn.mulPose(Axis.XP.rotationDegrees(112.0F));
-        matrixStackIn.mulPose(Axis.YP.rotationDegrees(90.0F));
+        matrixStackIn.rotate(Axis.YP.rotationDegrees(this.getRotation(lectern)));
+        matrixStackIn.rotate(Axis.XP.rotationDegrees(112.0F));
+        matrixStackIn.rotate(Axis.YP.rotationDegrees(90.0F));
         float f4 = lectern.pageFlipPrev + (lectern.pageFlip - lectern.pageFlipPrev) * partialTicks + 0.25F;
         float f5 = lectern.pageFlipPrev + (lectern.pageFlip - lectern.pageFlipPrev) * partialTicks + 0.75F;
         f4 = (f4 - Mth.floor(f4)) * 1.6F - 0.3F;

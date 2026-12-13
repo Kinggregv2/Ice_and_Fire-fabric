@@ -233,15 +233,15 @@ public class AdvancedModelBox extends BasicModelPart {
     public void translateAndRotate(PoseStack matrixStackIn) {
         matrixStackIn.translate(this.rotationPointX / 16.0F, this.rotationPointY / 16.0F, (double) (this.rotationPointZ / 16.0F));
         if (this.rotateAngleZ != 0.0F) {
-            matrixStackIn.mulPose(Axis.ZP.rotation(this.rotateAngleZ));
+            matrixStackIn.rotate(Axis.ZP.rotation(this.rotateAngleZ));
         }
 
         if (this.rotateAngleY != 0.0F) {
-            matrixStackIn.mulPose(Axis.YP.rotation(this.rotateAngleY));
+            matrixStackIn.rotate(Axis.YP.rotation(this.rotateAngleY));
         }
 
         if (this.rotateAngleX != 0.0F) {
-            matrixStackIn.mulPose(Axis.XP.rotation(this.rotateAngleX));
+            matrixStackIn.rotate(Axis.XP.rotation(this.rotateAngleX));
         }
 
         matrixStackIn.scale(this.scaleX, this.scaleY, this.scaleZ);
@@ -293,7 +293,7 @@ public class AdvancedModelBox extends BasicModelPart {
                     float lvt_25_1_ = lvt_22_1_.position.z() / 16.0F;
                     Vector4f lvt_26_1_ = new Vector4f(lvt_23_1_, lvt_24_1_, lvt_25_1_, 1.0F);
                     lvt_26_1_.mul(lvt_9_1_);
-                    p_228306_2_.vertex(lvt_26_1_.x(), lvt_26_1_.y(), lvt_26_1_.z(), p_228306_5_, p_228306_6_, p_228306_7_, p_228306_8_, lvt_22_1_.textureU, lvt_22_1_.textureV, p_228306_4_, p_228306_3_, lvt_18_1_, lvt_19_1_, lvt_20_1_);
+                    p_228306_2_.addVertex(lvt_26_1_.x(), lvt_26_1_.y(), lvt_26_1_.z(), com.github.alexthe666.iceandfire.client.render.compat.EntityModel.color(p_228306_5_, p_228306_6_, p_228306_7_, p_228306_8_), lvt_22_1_.textureU, lvt_22_1_.textureV, p_228306_4_, p_228306_3_, lvt_18_1_, lvt_19_1_, lvt_20_1_);
                 }
             }
         }

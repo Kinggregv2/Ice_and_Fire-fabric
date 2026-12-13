@@ -1,12 +1,13 @@
 package com.github.alexthe666.iceandfire.client.render.tile;
 
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import com.github.alexthe666.iceandfire.client.model.ModelTrollWeapon;
 import com.github.alexthe666.iceandfire.enums.EnumTroll;
 import com.github.alexthe666.iceandfire.item.ItemTrollWeapon;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.geom.EntityModelSet;
-import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
+import com.github.alexthe666.iceandfire.client.render.compat.BlockEntityWithoutLevelRenderer;
+import com.github.alexthe666.iceandfire.client.render.compat.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -28,7 +29,7 @@ public class RenderTrollWeapon extends BlockEntityWithoutLevelRenderer {
 
         stackIn.pushPose();
         stackIn.translate(0.5F, -0.75F, 0.5F);
-        MODEL.renderToBuffer(stackIn, bufferIn.getBuffer(RenderType.entityCutout(weapon.TEXTURE)), combinedLightIn, combinedOverlayIn, 1.0F, 1.0F, 1.0F, 1.0F);
+        MODEL.renderToBuffer(stackIn, bufferIn.getBuffer(RenderTypes.entityCutoutCull(weapon.TEXTURE)), combinedLightIn, combinedOverlayIn, 1.0F, 1.0F, 1.0F, 1.0F);
         stackIn.popPose();
     }
 }

@@ -1,10 +1,10 @@
 package com.github.alexthe666.iceandfire.client.model.util;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.model.EntityModel;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.entity.RenderLayerParent;
-import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import com.github.alexthe666.iceandfire.client.render.compat.EntityModel;
+import com.github.alexthe666.iceandfire.client.render.compat.MultiBufferSource;
+import com.github.alexthe666.iceandfire.client.render.compat.RenderLayerParent;
+import com.github.alexthe666.iceandfire.client.render.compat.RenderLayer;
 import net.minecraft.world.entity.Entity;
 import org.jetbrains.annotations.NotNull;
 

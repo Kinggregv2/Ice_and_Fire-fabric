@@ -1,10 +1,11 @@
 package com.github.alexthe666.iceandfire.client.render.entity;
 
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import com.github.alexthe666.iceandfire.IceAndFire;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
-import net.minecraft.client.renderer.MultiBufferSource;
+import com.github.alexthe666.iceandfire.client.render.compat.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
@@ -47,8 +48,8 @@ public class RenderChain {
         vector3d2 = vector3d2.normalize();
         float f5 = (float) Math.acos(vector3d2.y);
         float f6 = (float) Math.atan2(vector3d2.z, vector3d2.x);
-        matrixStackIn.mulPose(Axis.YP.rotation((float) Math.PI / 2.0F - f6));
-        matrixStackIn.mulPose(Axis.XP.rotation(f5));
+        matrixStackIn.rotate(Axis.YP.rotation((float) Math.PI / 2.0F - f6));
+        matrixStackIn.rotate(Axis.XP.rotation(f5));
         float f7 = -1.0F;
         int j = 255;
         int k = 255;
@@ -66,7 +67,7 @@ public class RenderChain {
         float f32 = 0.75F;
         float f31 = f4 + f32;
 
-        VertexConsumer ivertexbuilder = bufferIn.getBuffer(RenderType.entityCutoutNoCull(getTexture()));
+        VertexConsumer ivertexbuilder = bufferIn.getBuffer(RenderTypes.entityCutout(getTexture()));
         PoseStack.Pose matrixstack$entry = matrixStackIn.last();
         Matrix4f matrix4f = matrixstack$entry.pose();
         Matrix3f matrix3f = matrixstack$entry.normal();

@@ -5,7 +5,7 @@ import com.github.alexthe666.iceandfire.client.render.entity.layer.LayerTrollEye
 import com.github.alexthe666.iceandfire.client.render.entity.layer.LayerTrollWeapon;
 import com.github.alexthe666.iceandfire.entity.EntityTroll;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.MobRenderer;
+import com.github.alexthe666.iceandfire.client.render.compat.MobRenderer;
 import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 

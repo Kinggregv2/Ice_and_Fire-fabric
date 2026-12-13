@@ -1,20 +1,23 @@
 package com.github.alexthe666.iceandfire.citadel.client.model.basic;
 
+import com.github.alexthe666.iceandfire.client.render.compat.EntityModel;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 
 import java.util.function.Function;
 
+// Port: extends the entity based compat EntityModel (1.20.1 API) instead of the 26.3 render state based EntityModel
 public abstract class BasicEntityModel<T extends Entity> extends EntityModel<T> {
     public int textureWidth = 64;
     public int textureHeight = 32;
 
     protected BasicEntityModel() {
-        this(RenderType::entityCutoutNoCull);
+        // Port: RenderType::entityCutoutNoCull
+        this(RenderTypes::entityCutout);
     }
 
     protected BasicEntityModel(Function<Identifier, RenderType> p_102613_) {

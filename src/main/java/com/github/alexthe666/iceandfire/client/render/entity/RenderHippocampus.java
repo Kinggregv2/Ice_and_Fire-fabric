@@ -1,15 +1,16 @@
 package com.github.alexthe666.iceandfire.client.render.entity;
 
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import com.github.alexthe666.iceandfire.client.model.ModelHippocampus;
 import com.github.alexthe666.iceandfire.entity.EntityHippocampus;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.renderer.MultiBufferSource;
+import com.github.alexthe666.iceandfire.client.render.compat.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.LivingEntityRenderer;
-import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import com.github.alexthe666.iceandfire.client.render.compat.LivingEntityRenderer;
+import com.github.alexthe666.iceandfire.client.render.compat.MobRenderer;
+import com.github.alexthe666.iceandfire.client.render.compat.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.animal.sheep.Sheep;
@@ -64,12 +65,12 @@ public class RenderHippocampus extends MobRenderer<EntityHippocampus, ModelHippo
 
     private class LayerHippocampusSaddle extends RenderLayer<EntityHippocampus, ModelHippocampus> {
         private final RenderHippocampus renderer;
-        private final RenderType SADDLE_TEXTURE = RenderType.entityNoOutline(Identifier.parse("iceandfire:textures/models/hippocampus/saddle.png"));
-        private final RenderType BRIDLE = RenderType.entityNoOutline(Identifier.parse("iceandfire:textures/models/hippocampus/bridle.png"));
-        private final RenderType CHEST = RenderType.entityTranslucent(Identifier.parse("iceandfire:textures/models/hippocampus/chest.png"));
-        private final RenderType TEXTURE_DIAMOND = RenderType.entityCutout(Identifier.parse("iceandfire:textures/models/hippocampus/armor_diamond.png"));
-        private final RenderType TEXTURE_GOLD = RenderType.entityCutout(Identifier.parse("iceandfire:textures/models/hippocampus/armor_gold.png"));
-        private final RenderType TEXTURE_IRON = RenderType.entityCutout(Identifier.parse("iceandfire:textures/models/hippocampus/armor_iron.png"));
+        private final RenderType SADDLE_TEXTURE = RenderTypes.entityTranslucent(Identifier.parse("iceandfire:textures/models/hippocampus/saddle.png"), false);
+        private final RenderType BRIDLE = RenderTypes.entityTranslucent(Identifier.parse("iceandfire:textures/models/hippocampus/bridle.png"), false);
+        private final RenderType CHEST = RenderTypes.entityTranslucent(Identifier.parse("iceandfire:textures/models/hippocampus/chest.png"));
+        private final RenderType TEXTURE_DIAMOND = RenderTypes.entityCutoutCull(Identifier.parse("iceandfire:textures/models/hippocampus/armor_diamond.png"));
+        private final RenderType TEXTURE_GOLD = RenderTypes.entityCutoutCull(Identifier.parse("iceandfire:textures/models/hippocampus/armor_gold.png"));
+        private final RenderType TEXTURE_IRON = RenderTypes.entityCutoutCull(Identifier.parse("iceandfire:textures/models/hippocampus/armor_iron.png"));
 
         public LayerHippocampusSaddle(RenderHippocampus renderer) {
             super(renderer);
@@ -112,8 +113,8 @@ public class RenderHippocampus extends MobRenderer<EntityHippocampus, ModelHippo
 
     private class LayerHippocampusRainbow extends RenderLayer<EntityHippocampus, ModelHippocampus> {
         private final RenderHippocampus renderer;
-        private final RenderType TEXTURE = RenderType.entityNoOutline(Identifier.parse("iceandfire:textures/models/hippocampus/rainbow.png"));
-        private final RenderType TEXTURE_BLINK = RenderType.entityNoOutline(Identifier.parse("iceandfire:textures/models/hippocampus/rainbow_blink.png"));
+        private final RenderType TEXTURE = RenderTypes.entityTranslucent(Identifier.parse("iceandfire:textures/models/hippocampus/rainbow.png"), false);
+        private final RenderType TEXTURE_BLINK = RenderTypes.entityTranslucent(Identifier.parse("iceandfire:textures/models/hippocampus/rainbow_blink.png"), false);
 
         public LayerHippocampusRainbow(RenderHippocampus renderer) {
             super(renderer);

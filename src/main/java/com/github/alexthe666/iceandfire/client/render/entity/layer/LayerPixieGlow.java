@@ -1,13 +1,14 @@
 package com.github.alexthe666.iceandfire.client.render.entity.layer;
 
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import com.github.alexthe666.iceandfire.client.model.ModelPixie;
 import com.github.alexthe666.iceandfire.client.render.entity.RenderPixie;
 import com.github.alexthe666.iceandfire.entity.EntityPixie;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.renderer.MultiBufferSource;
+import com.github.alexthe666.iceandfire.client.render.compat.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import com.github.alexthe666.iceandfire.client.render.compat.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
@@ -44,7 +45,7 @@ public class LayerPixieGlow extends RenderLayer<EntityPixie, ModelPixie> {
                 texture = RenderPixie.TEXTURE_5;
                 break;
         }
-        RenderType eyes = RenderType.eyes(texture);
+        RenderType eyes = RenderTypes.eyes(texture);
         VertexConsumer ivertexbuilder = bufferIn.getBuffer(eyes);
         this.getParentModel().renderToBuffer(matrixStackIn, ivertexbuilder, packedLightIn, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
     }

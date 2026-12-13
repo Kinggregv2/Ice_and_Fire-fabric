@@ -1,31 +1,32 @@
 package com.github.alexthe666.iceandfire.client.render.tile;
 
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import com.github.alexthe666.iceandfire.client.model.ModelPixie;
 import com.github.alexthe666.iceandfire.client.render.entity.RenderPixie;
 import com.github.alexthe666.iceandfire.entity.tile.TileEntityJar;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
-import net.minecraft.client.renderer.MultiBufferSource;
+import com.github.alexthe666.iceandfire.client.render.compat.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import com.github.alexthe666.iceandfire.client.render.compat.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import org.jetbrains.annotations.NotNull;
 
 public class RenderJar<T extends TileEntityJar> implements BlockEntityRenderer<T> {
 
-    public static final RenderType TEXTURE_0 = RenderType.entityCutoutNoCull(RenderPixie.TEXTURE_0, false);
-    public static final RenderType TEXTURE_1 = RenderType.entityCutoutNoCull(RenderPixie.TEXTURE_1, false);
-    public static final RenderType TEXTURE_2 = RenderType.entityCutoutNoCull(RenderPixie.TEXTURE_2, false);
-    public static final RenderType TEXTURE_3 = RenderType.entityCutoutNoCull(RenderPixie.TEXTURE_3, false);
-    public static final RenderType TEXTURE_4 = RenderType.entityCutoutNoCull(RenderPixie.TEXTURE_4, false);
-    public static final RenderType TEXTURE_5 = RenderType.entityCutoutNoCull(RenderPixie.TEXTURE_5, false);
-    public static final RenderType TEXTURE_0_GLO = RenderType.eyes(RenderPixie.TEXTURE_0);
-    public static final RenderType TEXTURE_1_GLO = RenderType.eyes(RenderPixie.TEXTURE_1);
-    public static final RenderType TEXTURE_2_GLO = RenderType.eyes(RenderPixie.TEXTURE_2);
-    public static final RenderType TEXTURE_3_GLO = RenderType.eyes(RenderPixie.TEXTURE_3);
-    public static final RenderType TEXTURE_4_GLO = RenderType.eyes(RenderPixie.TEXTURE_4);
-    public static final RenderType TEXTURE_5_GLO = RenderType.eyes(RenderPixie.TEXTURE_5);
+    public static final RenderType TEXTURE_0 = RenderTypes.entityCutout(RenderPixie.TEXTURE_0, false);
+    public static final RenderType TEXTURE_1 = RenderTypes.entityCutout(RenderPixie.TEXTURE_1, false);
+    public static final RenderType TEXTURE_2 = RenderTypes.entityCutout(RenderPixie.TEXTURE_2, false);
+    public static final RenderType TEXTURE_3 = RenderTypes.entityCutout(RenderPixie.TEXTURE_3, false);
+    public static final RenderType TEXTURE_4 = RenderTypes.entityCutout(RenderPixie.TEXTURE_4, false);
+    public static final RenderType TEXTURE_5 = RenderTypes.entityCutout(RenderPixie.TEXTURE_5, false);
+    public static final RenderType TEXTURE_0_GLO = RenderTypes.eyes(RenderPixie.TEXTURE_0);
+    public static final RenderType TEXTURE_1_GLO = RenderTypes.eyes(RenderPixie.TEXTURE_1);
+    public static final RenderType TEXTURE_2_GLO = RenderTypes.eyes(RenderPixie.TEXTURE_2);
+    public static final RenderType TEXTURE_3_GLO = RenderTypes.eyes(RenderPixie.TEXTURE_3);
+    public static final RenderType TEXTURE_4_GLO = RenderTypes.eyes(RenderPixie.TEXTURE_4);
+    public static final RenderType TEXTURE_5_GLO = RenderTypes.eyes(RenderPixie.TEXTURE_5);
     private static ModelPixie MODEL_PIXIE;
 
     public RenderJar(BlockEntityRendererProvider.Context context) {
@@ -46,7 +47,7 @@ public class RenderJar<T extends TileEntityJar> implements BlockEntityRenderer<T
         if (hasPixie) {
             matrixStackIn.pushPose();
             matrixStackIn.translate(0.5F, 1.501F, 0.5F);
-            matrixStackIn.mulPose(Axis.XP.rotationDegrees(180.0F));
+            matrixStackIn.rotate(Axis.XP.rotationDegrees(180.0F));
             matrixStackIn.pushPose();
             RenderType type = TEXTURE_0;
             RenderType typeGlow = TEXTURE_0_GLO;
@@ -80,7 +81,7 @@ public class RenderJar<T extends TileEntityJar> implements BlockEntityRenderer<T
                 } else {
                     matrixStackIn.translate(0F, 0.60F, 0F);
                 }
-                matrixStackIn.mulPose(Axis.YP.rotationDegrees(this.interpolateRotation(entity.prevRotationYaw, entity.rotationYaw, partialTicks)));
+                matrixStackIn.rotate(Axis.YP.rotationDegrees(this.interpolateRotation(entity.prevRotationYaw, entity.rotationYaw, partialTicks)));
                 matrixStackIn.scale(0.50F, 0.50F, 0.50F);
                 MODEL_PIXIE.animateInJar(entity.hasProduced, entity, 0);
                 MODEL_PIXIE.renderToBuffer(matrixStackIn, ivertexbuilder, combinedLightIn, combinedOverlayIn, 1.0F, 1.0F, 1.0F, 1.0F);

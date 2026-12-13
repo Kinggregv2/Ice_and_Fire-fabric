@@ -1,5 +1,6 @@
 package com.github.alexthe666.iceandfire.client.render.tile;
 
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import com.github.alexthe666.iceandfire.citadel.client.model.AdvancedEntityModel;
 import com.github.alexthe666.iceandfire.client.model.ModelGorgonHead;
 import com.github.alexthe666.iceandfire.client.model.ModelGorgonHeadActive;
@@ -7,8 +8,8 @@ import com.github.alexthe666.iceandfire.item.IafItemRegistry;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.model.geom.EntityModelSet;
-import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
+import com.github.alexthe666.iceandfire.client.render.compat.BlockEntityWithoutLevelRenderer;
+import com.github.alexthe666.iceandfire.client.render.compat.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
 import net.minecraft.resources.Identifier;
@@ -18,8 +19,8 @@ import org.jetbrains.annotations.NotNull;
 
 public class RenderGorgonHead extends BlockEntityWithoutLevelRenderer {
 
-    private static final RenderType ACTIVE_TEXTURE = RenderType.entityCutoutNoCull(Identifier.parse("iceandfire:textures/models/gorgon/head_active.png"), false);
-    private static final RenderType INACTIVE_TEXTURE = RenderType.entityCutoutNoCull(Identifier.parse("iceandfire:textures/models/gorgon/head_inactive.png"), false);
+    private static final RenderType ACTIVE_TEXTURE = RenderTypes.entityCutout(Identifier.parse("iceandfire:textures/models/gorgon/head_active.png"), false);
+    private static final RenderType INACTIVE_TEXTURE = RenderTypes.entityCutout(Identifier.parse("iceandfire:textures/models/gorgon/head_inactive.png"), false);
     private static final AdvancedEntityModel ACTIVE_MODEL = new ModelGorgonHeadActive();
     private static final AdvancedEntityModel INACTIVE_MODEL = new ModelGorgonHead();
 

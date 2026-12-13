@@ -5,7 +5,7 @@ import com.github.alexthe666.iceandfire.citadel.client.model.ModelAnimator;
 import com.github.alexthe666.iceandfire.client.model.util.HideableModelRenderer;
 import com.github.alexthe666.iceandfire.entity.EntityDreadLich;
 import com.github.alexthe666.iceandfire.entity.EntityDreadThrall;
-import net.minecraft.client.model.ArmedModel;
+import com.github.alexthe666.iceandfire.client.render.compat.ArmedModel;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;

@@ -108,7 +108,7 @@ public class ModelDeathWormGauntlet extends ModelDragonBase {
 
     public void animate(ItemStack stack, float partialTick) {
         this.resetToDefaultPose();
-        CompoundTag tag = stack.getOrCreateTag();
+        CompoundTag tag = com.github.alexthe666.iceandfire.compat.forge.ItemNbt.getOrEmpty(stack);
         Entity holder = Minecraft.getInstance().level.getEntity(tag.getIntOr("HolderID", 0));
 
         if (!(holder instanceof LivingEntity)) {

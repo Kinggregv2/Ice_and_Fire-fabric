@@ -2,11 +2,12 @@ package com.github.alexthe666.iceandfire.client.model;
 
 import com.github.alexthe666.iceandfire.citadel.client.model.basic.BasicModelPart;
 import com.google.common.collect.ImmutableList;
-import net.minecraft.client.model.ListModel;
+import com.github.alexthe666.iceandfire.citadel.client.model.basic.BasicEntityModel;
 import net.minecraft.world.entity.Entity;
 import org.jetbrains.annotations.NotNull;
 
-public class ModelBanner extends ListModel {
+// Port: ListModel no longer exists, BasicEntityModel renders the same parts list
+public class ModelBanner extends BasicEntityModel<Entity> {
     public final BasicModelPart flag = getModelRender();
     public final BasicModelPart pole = new BasicModelPart(64, 64, 44, 0);
     public final BasicModelPart bar;

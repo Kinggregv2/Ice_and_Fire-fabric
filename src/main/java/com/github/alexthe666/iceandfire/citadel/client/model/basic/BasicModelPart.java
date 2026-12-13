@@ -137,15 +137,15 @@ public class BasicModelPart {
     public void translateRotate(PoseStack matrixStackIn) {
         matrixStackIn.translate(this.rotationPointX / 16.0F, this.rotationPointY / 16.0F, (double) (this.rotationPointZ / 16.0F));
         if (this.rotateAngleZ != 0.0F) {
-            matrixStackIn.mulPose(Axis.ZP.rotation(this.rotateAngleZ));
+            matrixStackIn.rotate(Axis.ZP.rotation(this.rotateAngleZ));
         }
 
         if (this.rotateAngleY != 0.0F) {
-            matrixStackIn.mulPose(Axis.YP.rotation(this.rotateAngleY));
+            matrixStackIn.rotate(Axis.YP.rotation(this.rotateAngleY));
         }
 
         if (this.rotateAngleX != 0.0F) {
-            matrixStackIn.mulPose(Axis.XP.rotation(this.rotateAngleX));
+            matrixStackIn.rotate(Axis.XP.rotation(this.rotateAngleX));
         }
 
     }
@@ -169,7 +169,7 @@ public class BasicModelPart {
                     float f5 = BasicModelPart$positiontexturevertex.position.z() / 16.0F;
                     Vector4f vector4f = new Vector4f(f3, f4, f5, 1.0F);
                     vector4f.mul(matrix4f);
-                    bufferIn.vertex(vector4f.x(), vector4f.y(), vector4f.z(), red, green, blue, alpha, BasicModelPart$positiontexturevertex.textureU, BasicModelPart$positiontexturevertex.textureV, packedOverlayIn, packedLightIn, f, f1, f2);
+                    bufferIn.addVertex(vector4f.x(), vector4f.y(), vector4f.z(), com.github.alexthe666.iceandfire.client.render.compat.EntityModel.color(red, green, blue, alpha), BasicModelPart$positiontexturevertex.textureU, BasicModelPart$positiontexturevertex.textureV, packedOverlayIn, packedLightIn, f, f1, f2);
                 }
             }
         }

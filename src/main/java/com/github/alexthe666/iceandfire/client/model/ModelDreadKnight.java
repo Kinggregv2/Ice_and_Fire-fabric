@@ -4,7 +4,7 @@ import com.github.alexthe666.iceandfire.citadel.animation.Animation;
 import com.github.alexthe666.iceandfire.citadel.client.model.ModelAnimator;
 import com.github.alexthe666.iceandfire.client.model.util.HideableModelRenderer;
 import com.github.alexthe666.iceandfire.entity.EntityDreadKnight;
-import net.minecraft.client.model.EntityModel;
+import com.github.alexthe666.iceandfire.client.render.compat.EntityModel;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
@@ -94,7 +94,7 @@ public class ModelDreadKnight extends ModelDreadBase<EntityDreadKnight> {
         this.leftArmPose = HumanoidModel.ArmPose.EMPTY;
         ItemStack itemstack = livingEntityIn.getItemInHand(InteractionHand.MAIN_HAND);
 
-        if (itemstack.getItem() == Items.BOW && livingEntityIn.swinging) {
+        if (itemstack.getItem() == Items.BOW && livingEntityIn.isSwinging()) {
             if (livingEntityIn.getMainArm() == HumanoidArm.RIGHT) {
                 this.rightArmPose = HumanoidModel.ArmPose.BOW_AND_ARROW;
             } else {
@@ -122,11 +122,11 @@ public class ModelDreadKnight extends ModelDreadBase<EntityDreadKnight> {
     @Override
     public void copyPropertiesTo(@NotNull EntityModel<EntityDreadKnight> p_217111_1_) {
         super.copyPropertiesTo(p_217111_1_);
-        if (p_217111_1_ instanceof HumanoidModel) {
-            HumanoidModel modelbiped = (HumanoidModel) p_217111_1_;
+        // Port: the target can never be a vanilla HumanoidModel any more (those are render state based)
+        if (p_217111_1_ instanceof ModelBipedBase<EntityDreadKnight> modelbiped) {
             modelbiped.leftArmPose = this.leftArmPose;
             modelbiped.rightArmPose = this.rightArmPose;
-            modelbiped.crouching = this.isSneak;
+            modelbiped.isSneak = this.isSneak;
         }
     }
 

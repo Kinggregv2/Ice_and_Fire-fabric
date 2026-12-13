@@ -13,7 +13,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.MobRenderer;
+import com.github.alexthe666.iceandfire.client.render.compat.MobRenderer;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
@@ -48,7 +48,7 @@ public class RenderDragonBase extends MobRenderer<EntityDragonBase, AdvancedEnti
     protected void scale(EntityDragonBase entity, PoseStack matrixStackIn, float partialTickTime) {
         this.shadowRadius = entity.getRenderSize() / 3;
         float f7 = entity.prevDragonPitch + (entity.getDragonPitch() - entity.prevDragonPitch) * partialTickTime;
-        matrixStackIn.mulPose(Axis.XP.rotationDegrees(f7));
+        matrixStackIn.rotate(Axis.XP.rotationDegrees(f7));
         matrixStackIn.scale(shadowRadius, shadowRadius, shadowRadius);
     }
 
