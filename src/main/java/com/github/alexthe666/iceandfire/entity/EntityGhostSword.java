@@ -46,7 +46,7 @@ public class EntityGhostSword extends AbstractArrow {
     public EntityGhostSword(EntityType<? extends AbstractArrow> type, Level worldIn, LivingEntity shooter,
                             double dmg) {
         // Port: arrows now carry a pickup item stack; the sword has none (getPickupItem returned EMPTY)
-        super(type, shooter, worldIn, ItemStack.EMPTY, null);
+        super(type, shooter, worldIn, saveStack(), null);
         this.setBaseDamage(dmg);
     }
 
@@ -155,7 +155,7 @@ public class EntityGhostSword extends AbstractArrow {
     // Port: new abstract method in 26.3
     @Override
     protected @NotNull ItemStack getDefaultPickupItem() {
-        return ItemStack.EMPTY;
+        return saveStack();
     }
 
     // Port: NetworkHooks.getEntitySpawningPacket is not needed on Fabric (vanilla spawn packet)
@@ -250,5 +250,13 @@ public class EntityGhostSword extends AbstractArrow {
             }
         }
 
+    }
+
+    /**
+     * Port: 26.3 always saves an arrow's pickup stack and rejects an empty one (the entity then failed to save). This
+     * projectile never drops anything ({@link #getPickupItem()} stays empty, as in 1.20.1), so an inert stack is stored.
+     */
+    private static ItemStack saveStack() {
+        return new ItemStack(net.minecraft.world.item.Items.ARROW);
     }
 }
