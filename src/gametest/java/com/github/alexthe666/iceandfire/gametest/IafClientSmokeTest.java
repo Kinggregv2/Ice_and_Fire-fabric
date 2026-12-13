@@ -39,6 +39,13 @@ public class IafClientSmokeTest implements FabricClientGameTest {
             singleplayer.getServer().runCommand("gamerule spawn_mobs false");
             context.takeScreenshot("iaf_world");
 
+            String[] eggs = {"fire_dragon", "ice_dragon", "lightning_dragon", "hippogryph", "pixie", "sea_serpent", "dread_knight", "myrmex_queen", "ghost"};
+            for (int i = 0; i < eggs.length; i++) {
+                singleplayer.getServer().runCommand("item replace entity @p hotbar.%d with iceandfire:spawn_egg_%s".formatted(i, eggs[i]));
+            }
+            context.waitTicks(5);
+            context.takeScreenshot("iaf_spawn_eggs");
+
             BlockPos origin = context.computeOnClient(client -> client.player.blockPosition());
 
             // Every block of the mod, in a grid on a stone floor (exercises block entities and their renderers).
