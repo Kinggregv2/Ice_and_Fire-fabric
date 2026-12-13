@@ -74,7 +74,7 @@ public class EntityIceDragon extends EntityDragonBase {
     @Override
     protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.@NotNull Builder builder) {
         super.defineSynchedData(builder);
-        builder.define(SWIMMING, Boolean.FALSE);
+        // Port: SWIMMING is now defined in EntityDragonBase
     }
 
     @Override

@@ -129,6 +129,8 @@ public class EntityHippogryph extends TamableAnimal implements ISyncMount, IAnim
 
     public static AttributeSupplier.Builder bakeAttributes() {
         return Mob.createMobAttributes()
+                // Port: 26.3 TemptGoal reads its range from this attribute (it was a fixed 10 blocks in 1.20.1)
+                .add(Attributes.TEMPT_RANGE, 10.0D)
                 .add(Attributes.MAX_HEALTH, 40.0D)
                 .add(Attributes.MOVEMENT_SPEED, 0.3D)
                 .add(Attributes.FLYING_SPEED, IafConfig.hippogryphFlightSpeedMod)

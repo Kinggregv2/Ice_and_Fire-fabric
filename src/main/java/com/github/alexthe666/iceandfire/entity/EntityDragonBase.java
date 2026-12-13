@@ -273,6 +273,8 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
 
     public static AttributeSupplier.Builder bakeAttributes() {
         return Mob.createMobAttributes()
+                // Port: 26.3 TemptGoal reads its range from this attribute (it was a fixed 10 blocks in 1.20.1)
+                .add(Attributes.TEMPT_RANGE, 10.0D)
                 //HEALTH
                 .add(Attributes.MAX_HEALTH, 20.0D)
                 //SPEED
@@ -619,6 +621,9 @@ public abstract class EntityDragonBase extends TamableAnimal implements IPassabi
     @Override
     protected void defineSynchedData(SynchedEntityData.@NotNull Builder builder) {
         super.defineSynchedData(builder);
+        // Port: 26.3 requires every synched data id of the class hierarchy to be defined. SWIMMING belongs to this
+        // class but was only defined by EntityIceDragon (unused by fire/lightning dragons), so it is defined here.
+        builder.define(SWIMMING, Boolean.FALSE);
         builder.define(HUNGER, 0);
         builder.define(AGE_TICKS, 0);
         builder.define(GENDER, false);
