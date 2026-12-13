@@ -77,7 +77,7 @@ public class HippogryphAIAttackMelee extends Goal {
             return false;
         } else if (!this.longMemory) {
             return !this.attacker.getNavigation().isDone();
-        } else if (!this.attacker.isWithinRestriction(LivingEntity.blockPosition())) {
+        } else if (!this.attacker.isWithinHome(LivingEntity.blockPosition())) {
             return false;
         } else {
             return !(LivingEntity instanceof Player) || !LivingEntity.isSpectator() && !((Player) LivingEntity).isCreative();
@@ -158,8 +158,8 @@ public class HippogryphAIAttackMelee extends Goal {
 
         if (distToEnemySqr <= d0) {
             this.attackTick = 20;
-            this.attacker.swing(InteractionHand.MAIN_HAND);
-            this.attacker.doHurtTarget(enemy);
+            this.attacker.swingForAttack(InteractionHand.MAIN_HAND);
+            this.attacker.doHurtTarget(getServerLevel(this.attacker), enemy);
         }
     }
 

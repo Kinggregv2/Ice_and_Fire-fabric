@@ -1,5 +1,6 @@
 package com.github.alexthe666.iceandfire.entity;
 
+import net.minecraft.network.syncher.SynchedEntityData;
 import com.google.common.collect.Lists;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import net.minecraft.core.particles.ParticleTypes;
@@ -13,6 +14,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
@@ -22,8 +24,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.network.NetworkHooks;
-import net.minecraftforge.network.PlayMessages;
+import com.github.alexthe666.iceandfire.mixin.AbstractArrowBaseDamageAccessor;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
@@ -44,13 +45,15 @@ public class EntityGhostSword extends AbstractArrow {
 
     public EntityGhostSword(EntityType<? extends AbstractArrow> type, Level worldIn, LivingEntity shooter,
                             double dmg) {
-        super(type, shooter, worldIn);
+        // Port: arrows now carry a pickup item stack; the sword has none (getPickupItem returned EMPTY)
+        super(type, shooter, worldIn, ItemStack.EMPTY, null);
         this.setBaseDamage(dmg);
     }
 
-    public EntityGhostSword(PlayMessages.SpawnEntity spawnEntity, Level worldIn) {
-        this(IafEntityRegistry.GHOST_SWORD.get(), worldIn);
-    }
+    // Port: the Forge custom client factory constructor (PlayMessages.SpawnEntity) is not needed on Fabric
+    // public EntityGhostSword(PlayMessages.SpawnEntity spawnEntity, Level worldIn) {
+    //     this(IafEntityRegistry.GHOST_SWORD.get(), worldIn);
+    // }
 
     @Override
     public boolean isInWater() {
@@ -58,8 +61,8 @@ public class EntityGhostSword extends AbstractArrow {
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
     }
 
     @Override
@@ -107,12 +110,13 @@ public class EntityGhostSword extends AbstractArrow {
                 }
             }
 
-            if (raytraceresult != null && raytraceresult.getType() != HitResult.Type.MISS && !net.minecraftforge.event.ForgeEventFactory.onProjectileImpact(this, raytraceresult)) {
+            // Port: Forge ProjectileImpactEvent hook removed (no Fabric equivalent)
+            if (raytraceresult != null && raytraceresult.getType() != HitResult.Type.MISS) {
                 if (raytraceresult.getType() != HitResult.Type.BLOCK) {
                     this.onHit(raytraceresult);
 
                 }
-                this.hasImpulse = true;
+                this.needsSync = true;
             }
 
             if (entityraytraceresult == null || this.getPierceLevel() <= 0) {
@@ -148,16 +152,19 @@ public class EntityGhostSword extends AbstractArrow {
         return ItemStack.EMPTY;
     }
 
+    // Port: new abstract method in 26.3
     @Override
-    public @NotNull Packet<ClientGamePacketListener> getAddEntityPacket() {
-        return NetworkHooks.getEntitySpawningPacket(this);
+    protected @NotNull ItemStack getDefaultPickupItem() {
+        return ItemStack.EMPTY;
     }
+
+    // Port: NetworkHooks.getEntitySpawningPacket is not needed on Fabric (vanilla spawn packet)
 
     private IntOpenHashSet piercedEntities;
     private List<Entity> hitEntities;
     private int knockbackStrength;
 
-    @Override
+    // Port: AbstractArrow#setKnockback was removed in 26.3 (knockback is enchantment driven); kept for callers
     public void setKnockback(int knockbackStrengthIn) {
         this.knockbackStrength = knockbackStrengthIn;
     }
@@ -166,7 +173,7 @@ public class EntityGhostSword extends AbstractArrow {
     protected void onHitEntity(EntityHitResult result) {
         Entity entity = result.getEntity();
         float f = (float) this.getDeltaMovement().length();
-        int i = Mth.ceil(Math.max(f * this.getBaseDamage(), 0.0D));
+        int i = Mth.ceil(Math.max(f * ((AbstractArrowBaseDamageAccessor) this).iceandfire$getBaseDamage(), 0.0D));
         if (this.getPierceLevel() > 0) {
             if (this.piercedEntities == null) {
                 this.piercedEntities = new IntOpenHashSet(5);
@@ -198,13 +205,13 @@ public class EntityGhostSword extends AbstractArrow {
             }
         }
 
-        boolean flag = entity.getType() == EntityType.ENDERMAN;
+        boolean flag = entity.getType() == EntityTypes.ENDERMAN;
         int j = entity.getRemainingFireTicks();
         if (this.isOnFire() && !flag) {
-            entity.setSecondsOnFire(5);
+            entity.igniteForSeconds(5);
         }
 
-        if (entity.hurt(damagesource, i)) {
+        if (entity.hurtOrSimulate(damagesource, i)) {
             if (flag) {
                 return;
             }
@@ -222,7 +229,7 @@ public class EntityGhostSword extends AbstractArrow {
 
                 this.doPostHurtEffects(livingentity);
                 if (entity1 != null && livingentity != entity1 && livingentity instanceof Player && entity1 instanceof ServerPlayer) {
-                    ((ServerPlayer) entity1).connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.ARROW_HIT_PLAYER, 0.0F));
+                    ((ServerPlayer) entity1).connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.PLAY_ARROW_HIT_SOUND, 0.0F));
                 }
 
                 if (!entity.isAlive() && this.hitEntities != null) {

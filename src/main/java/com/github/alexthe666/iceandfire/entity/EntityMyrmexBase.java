@@ -40,7 +40,19 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.animal.Animal;
-import net.minecraft.world.item.trading.VillagerTrades;
+import com.github.alexthe666.iceandfire.compat.forge.ItemNbt;
+import com.github.alexthe666.iceandfire.compat.forge.NbtCompat;
+import com.github.alexthe666.iceandfire.entity.util.MyrmexTrades;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.component.SwingAnimation;
+import net.minecraft.world.level.portal.TeleportTransition;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import java.util.Optional;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -111,7 +123,7 @@ public abstract class EntityMyrmexBase extends Animal implements IAnimatedEntity
     }
 
     public static boolean isEdibleBlock(BlockState blockState) {
-        return blockState.is(BlockTags.create(IafTagRegistry.MYRMEX_HARVESTABLES));
+        return blockState.is(TagKey.create(Registries.BLOCK, IafTagRegistry.MYRMEX_HARVESTABLES));
     }
 
     public static int getRandomCaste(Level world, RandomSource random, boolean royal) {
@@ -146,13 +158,13 @@ public abstract class EntityMyrmexBase extends Animal implements IAnimatedEntity
         return this.getGrowthStage() > 1;
     }
 
-    @Override
-    public boolean isBaby() {
+    // Port: AgeableMob#isBaby is final in 26.3; AgeableMobMyrmexBabyMixin makes isBaby() return this
+    public boolean isMyrmexBaby() {
         return this.getGrowthStage() < 2;
     }
 
     @Override
-    protected void customServerAiStep() {
+    protected void customServerAiStep(ServerLevel level) {
         if (!this.hasCustomer() && this.timeUntilReset > 0) {
             --this.timeUntilReset;
             if (this.timeUntilReset <= 0) {
@@ -167,23 +179,23 @@ public abstract class EntityMyrmexBase extends Animal implements IAnimatedEntity
             this.level().broadcastEntityEvent(this, (byte) 14);
             this.getHive().setWorld(this.level());
         }
-        super.customServerAiStep();
+        super.customServerAiStep(level);
     }
 
     @Override
-    public int getExperienceReward() {
-        return (this.getCasteImportance() * 7) + this.level().random.nextInt(3);
+    protected int getBaseExperienceReward(ServerLevel level) {
+        return (this.getCasteImportance() * 7) + this.level().getRandom().nextInt(3);
     }
 
     @Override
-    public boolean hurt(@NotNull DamageSource dmg, float i) {
+    public boolean hurtServer(ServerLevel level, @NotNull DamageSource dmg, float i) {
         if (dmg == this.level().damageSources().inWall() && this.getGrowthStage() < 2) {
             return false;
         }
         if (this.getGrowthStage() < 2) {
             this.setAnimation(ANIMATION_PUPA_WIGGLE);
         }
-        return super.hurt(dmg, i);
+        return super.hurtServer(level, dmg, i);
     }
 
     @Override
@@ -214,17 +226,18 @@ public abstract class EntityMyrmexBase extends Animal implements IAnimatedEntity
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(CLIMBING, (byte) 0);
-        this.entityData.define(GROWTH_STAGE, 2);
-        this.entityData.define(VARIANT, Boolean.FALSE);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(CLIMBING, (byte) 0);
+        builder.define(GROWTH_STAGE, 2);
+        builder.define(VARIANT, Boolean.FALSE);
     }
 
     @Override
     public void tick() {
         super.tick();
-        this.setMaxUpStep(1);
+        // Port: step height is an attribute in 26.3
+        this.getAttribute(Attributes.STEP_HEIGHT).setBaseValue(1);
         if (level().getDifficulty() == Difficulty.PEACEFUL && this.getTarget() instanceof Player) {
             this.setTarget(null);
         }
@@ -268,47 +281,42 @@ public abstract class EntityMyrmexBase extends Animal implements IAnimatedEntity
     }
 
     @Override
-    public void addAdditionalSaveData(@NotNull CompoundTag tag) {
+    public void addAdditionalSaveData(@NotNull ValueOutput tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("GrowthStage", this.getGrowthStage());
         tag.putInt("GrowthTicks", growthTicks);
         tag.putBoolean("Variant", this.isJungle());
         if (this.getHive() != null) {
-            tag.putUUID("HiveUUID", this.getHive().hiveUUID);
+            tag.store("HiveUUID", UUIDUtil.CODEC, this.getHive().hiveUUID);
         }
         MerchantOffers merchantoffers = this.getOffers();
         if (!merchantoffers.isEmpty()) {
-            tag.put("Offers", merchantoffers.createTag());
+            tag.store("Offers", MerchantOffers.CODEC, merchantoffers);
         }
 
-        ListTag listnbt = new ListTag();
+        ValueOutput.TypedOutputList<ItemStack> listnbt = tag.list("Inventory", ItemStack.CODEC);
 
         for (int i = 0; i < this.villagerInventory.getContainerSize(); ++i) {
             ItemStack itemstack = this.villagerInventory.getItem(i);
             if (!itemstack.isEmpty()) {
-                listnbt.add(itemstack.save(new CompoundTag()));
+                listnbt.add(itemstack);
             }
         }
-        tag.put("Inventory", listnbt);
     }
 
     @Override
-    public void readAdditionalSaveData(@NotNull CompoundTag tag) {
+    public void readAdditionalSaveData(@NotNull ValueInput tag) {
         super.readAdditionalSaveData(tag);
         this.setGrowthStage(tag.getIntOr("GrowthStage", 0));
         this.growthTicks = tag.getIntOr("GrowthTicks", 0);
         this.setJungleVariant(tag.getBooleanOr("Variant", false));
-        if (tag.hasUUID("HiveUUID")) {
-            this.setHive(MyrmexWorldData.get(level()).getHiveFromUUID(tag.getUUID("HiveUUID")));
+        Optional<UUID> hiveUUID = tag.read("HiveUUID", UUIDUtil.CODEC);
+        if (hiveUUID.isPresent()) {
+            this.setHive(MyrmexWorldData.get(level()).getHiveFromUUID(hiveUUID.get()));
         }
-        if (tag.contains("Offers")) {
-            this.offers = new MerchantOffers(tag.getCompoundOrEmpty("Offers"));
-        }
+        tag.read("Offers", MerchantOffers.CODEC).ifPresent(offers -> this.offers = offers);
 
-        ListTag listnbt = tag.getListOrEmpty("Inventory");
-
-        for (int i = 0; i < listnbt.size(); ++i) {
-            ItemStack itemstack = ItemStack.of(listnbt.getCompoundOrEmpty(i));
+        for (ItemStack itemstack : tag.listOrEmpty("Inventory", ItemStack.CODEC)) {
             if (!itemstack.isEmpty()) {
                 this.villagerInventory.addItem(itemstack);
             }
@@ -320,7 +328,7 @@ public abstract class EntityMyrmexBase extends Animal implements IAnimatedEntity
 
     public boolean canAttackTamable(TamableAnimal tameable) {
         if (tameable.getOwner() != null && this.getHive() != null) {
-            return this.getHive().isPlayerReputationLowEnoughToFight(tameable.getOwnerUUID());
+            return this.getHive().isPlayerReputationLowEnoughToFight(tameable.getOwnerReference().getUUID());
         }
         return true;
     }
@@ -353,10 +361,7 @@ public abstract class EntityMyrmexBase extends Animal implements IAnimatedEntity
         this.entityData.set(VARIANT, isJungle);
     }
 
-    @Override
-    public @NotNull MobType getMobType() {
-        return MobType.ARTHROPOD;
-    }
+    // Port: MobType.ARTHROPOD is now the minecraft:arthropod entity type tag (data/minecraft/tags/entity_type/arthropod.json)
 
     public boolean isBesideClimbableBlock() {
         return (this.entityData.get(CLIMBING).byteValue() & 1) != 0;
@@ -458,7 +463,7 @@ public abstract class EntityMyrmexBase extends Animal implements IAnimatedEntity
 
         if (flag2) {
             this.onStaffInteract(player, itemstack);
-            player.swing(hand);
+            player.swing(hand, SwingAnimation.DEFAULT, false);
             return InteractionResult.SUCCESS;
         }
         boolean flag = itemstack.getItem() == Items.NAME_TAG || itemstack.getItem() == Items.LEAD;
@@ -484,10 +489,11 @@ public abstract class EntityMyrmexBase extends Animal implements IAnimatedEntity
     }
 
     public void onStaffInteract(Player player, ItemStack itemstack) {
-        if (itemstack.getTag() == null) {
+        CompoundTag staffTag = ItemNbt.getTag(itemstack);
+        if (staffTag == null) {
             return;
         }
-        UUID staffUUID = itemstack.getTag().hasUUID("HiveUUID") ? itemstack.getTag().getUUID("HiveUUID") : null;
+        UUID staffUUID = NbtCompat.hasUUID(staffTag, "HiveUUID") ? NbtCompat.getUUID(staffTag, "HiveUUID") : null;
         if (level().isClientSide()) {
             return;
         }
@@ -497,21 +503,22 @@ public abstract class EntityMyrmexBase extends Animal implements IAnimatedEntity
             }
         }
         if (this.getHive() == null) {
-            player.displayClientMessage(Component.translatable("myrmex.message.null_hive"), true);
+            player.sendOverlayMessage(Component.translatable("myrmex.message.null_hive"));
 
         } else {
             if (staffUUID != null && staffUUID.equals(this.getHive().hiveUUID)) {
-                player.displayClientMessage(Component.translatable("myrmex.message.staff_already_set"), true);
+                player.sendOverlayMessage(Component.translatable("myrmex.message.staff_already_set"));
             } else {
                 this.getHive().setWorld(this.level());
                 EntityMyrmexQueen queen = this.getHive().getQueen();
                 BlockPos center = this.getHive().getCenterGround();
                 if (queen != null && queen.hasCustomName()) {
-                    player.displayClientMessage(Component.translatable("myrmex.message.staff_set_named", queen.getName(), center.getX(), center.getY(), center.getZ()), true);
+                    player.sendOverlayMessage(Component.translatable("myrmex.message.staff_set_named", queen.getName(), center.getX(), center.getY(), center.getZ()));
                 } else {
-                    player.displayClientMessage(Component.translatable("myrmex.message.staff_set_unnamed", center.getX(), center.getY(), center.getZ()), true);
+                    player.sendOverlayMessage(Component.translatable("myrmex.message.staff_set_unnamed", center.getX(), center.getY(), center.getZ()));
                 }
-                itemstack.getTag().putUUID("HiveUUID", this.getHive().hiveUUID);
+                final UUID hiveUUID = this.getHive().hiveUUID;
+                ItemNbt.update(itemstack, tag -> NbtCompat.putUUID(tag, "HiveUUID", hiveUUID));
             }
 
         }
@@ -520,8 +527,8 @@ public abstract class EntityMyrmexBase extends Animal implements IAnimatedEntity
 
     @Override
     @Nullable
-    public SpawnGroupData finalizeSpawn(@NotNull ServerLevelAccessor worldIn, @NotNull DifficultyInstance difficultyIn, @NotNull EntitySpawnReason reason, @Nullable SpawnGroupData spawnDataIn, @Nullable CompoundTag dataTag) {
-        spawnDataIn = super.finalizeSpawn(worldIn, difficultyIn, reason, spawnDataIn, dataTag);
+    public SpawnGroupData finalizeSpawn(@NotNull ServerLevelAccessor worldIn, @NotNull DifficultyInstance difficultyIn, @NotNull EntitySpawnReason reason, @Nullable SpawnGroupData spawnDataIn) {
+        spawnDataIn = super.finalizeSpawn(worldIn, difficultyIn, reason, spawnDataIn);
         this.setHive(MyrmexWorldData.get(level()).getNearestHive(this.blockPosition(), 400));
         if (this.getHive() != null) {
             this.setJungleVariant(isJungleBiome(level(), this.getHive().getCenter()));
@@ -531,12 +538,38 @@ public abstract class EntityMyrmexBase extends Animal implements IAnimatedEntity
         return spawnDataIn;
     }
 
+    // Port: 1.20.1 Animal#isFood was not abstract (default: wheat)
+    @Override
+    public boolean isFood(@NotNull ItemStack stack) {
+        return stack.is(Items.WHEAT);
+    }
+
+    // Port: Mob#getDefaultLootTable was removed and Mob#getLootTable is final in 26.3. Subclasses keep overriding this
+    // method; dropFromLootTable uses it unless a custom DeathLootTable was set (same as the 1.20.1 Mob#getLootTable).
+    @Nullable
+    protected Identifier getDefaultLootTable() {
+        return this.getType().getDefaultLootTable().map(ResourceKey::identifier).orElse(null);
+    }
+
+    @Override
+    protected void dropFromLootTable(@NotNull ServerLevel level, @NotNull DamageSource source, boolean playerKilled) {
+        if (this.getLootTable().equals(this.getType().getDefaultLootTable())) {
+            Identifier lootTable = this.getDefaultLootTable();
+            if (lootTable != null) {
+                this.dropFromLootTable(level, source, playerKilled, ResourceKey.create(Registries.LOOT_TABLE, lootTable));
+            }
+        } else {
+            super.dropFromLootTable(level, source, playerKilled);
+        }
+    }
+
     public abstract boolean shouldLeaveHive();
 
     public abstract boolean shouldEnterHive();
 
+    // Port: LivingEntity#getScale is final in 26.3 (attribute based); the age scale is getAgeScale
     @Override
-    public float getScale() {
+    public float getAgeScale() {
         return this.getGrowthStage() == 0 ? 0.5F : this.getGrowthStage() == 1 ? 0.75F : 1F;
     }
 
@@ -704,7 +737,7 @@ public abstract class EntityMyrmexBase extends Animal implements IAnimatedEntity
     }
 
     public AABB getAttackBounds() {
-        float size = this.getScale() * 0.65F;
+        float size = this.getAgeScale() * 0.65F;
         return this.getBoundingBox().inflate(1.0F + size, 1.0F + size, 1.0F + size);
     }
 
@@ -735,6 +768,12 @@ public abstract class EntityMyrmexBase extends Animal implements IAnimatedEntity
 
     @Override
     public void overrideOffers(@Nullable MerchantOffers offers) {
+    }
+
+    // Port: new Merchant method in 26.3; same check as the 1.20.1 MerchantMenu#stillValid
+    @Override
+    public boolean stillValid(Player player) {
+        return this.getTradingPlayer() == player;
     }
 
     @Override
@@ -784,11 +823,12 @@ public abstract class EntityMyrmexBase extends Animal implements IAnimatedEntity
         this.setTradingPlayer(null);
     }
 
+    // Port: changeDimension(ServerLevel, ITeleporter) became teleport(TeleportTransition)
     @Override
     @Nullable
-    public Entity changeDimension(@NotNull ServerLevel server, net.minecraftforge.common.util.@NotNull ITeleporter teleporter) {
+    public Entity teleport(@NotNull TeleportTransition transition) {
         this.resetCustomer();
-        return super.changeDimension(server, teleporter);
+        return super.teleport(transition);
     }
 
     public SimpleContainer getVillagerInventory() {
@@ -797,12 +837,13 @@ public abstract class EntityMyrmexBase extends Animal implements IAnimatedEntity
 
 
     @Override
-    public @NotNull ItemStack equipItemIfPossible(@NotNull ItemStack stack) {
-        ItemStack superStack = super.equipItemIfPossible(stack);
+    public @NotNull ItemStack equipItemIfPossible(ServerLevel level, @NotNull ItemStack stack) {
+        ItemStack superStack = super.equipItemIfPossible(level, stack);
         if (ItemStack.isSameItem(superStack, stack) && ItemStack.matches(superStack, stack)) {
             return stack;
         } else {
-            EquipmentSlot inventorySlot = stack.getEquipmentSlot();
+            // Port: ItemStack#getEquipmentSlot (Forge) -> Mob#getEquipmentSlotForItem
+            EquipmentSlot inventorySlot = this.getEquipmentSlotForItem(stack);
             int i = inventorySlot.getIndex() - 300;
             if (i >= 0 && i < this.villagerInventory.getContainerSize()) {
                 this.villagerInventory.setItem(i, stack);
@@ -813,7 +854,8 @@ public abstract class EntityMyrmexBase extends Animal implements IAnimatedEntity
         }
     }
 
-    protected void addTrades(MerchantOffers givenMerchantOffers, VillagerTrades.ItemListing[] newTrades, int maxNumbers) {
+    // Port: MyrmexTrades.ItemListing was removed from vanilla (data driven trades); MyrmexTrades.ItemListing keeps it
+    protected void addTrades(MerchantOffers givenMerchantOffers, MyrmexTrades.ItemListing[] newTrades, int maxNumbers) {
         Set<Integer> set = Sets.newHashSet();
         if (newTrades.length > maxNumbers) {
             while (set.size() < maxNumbers) {
@@ -826,7 +868,7 @@ public abstract class EntityMyrmexBase extends Animal implements IAnimatedEntity
         }
 
         for (Integer integer : set) {
-            VillagerTrades.ItemListing villagertrades$itrade = newTrades[integer];
+            MyrmexTrades.ItemListing villagertrades$itrade = newTrades[integer];
             MerchantOffer merchantoffer = villagertrades$itrade.getOffer(this, this.random);
             if (merchantoffer != null) {
                 givenMerchantOffers.add(merchantoffer);
@@ -839,13 +881,13 @@ public abstract class EntityMyrmexBase extends Animal implements IAnimatedEntity
         this.populateTradeData();
     }
 
-    protected abstract VillagerTrades.ItemListing[] getLevel1Trades();
+    protected abstract MyrmexTrades.ItemListing[] getLevel1Trades();
 
-    protected abstract VillagerTrades.ItemListing[] getLevel2Trades();
+    protected abstract MyrmexTrades.ItemListing[] getLevel2Trades();
 
     protected void populateTradeData() {
-        VillagerTrades.ItemListing[] level1 = getLevel1Trades();
-        VillagerTrades.ItemListing[] level2 = getLevel2Trades();
+        MyrmexTrades.ItemListing[] level1 = getLevel1Trades();
+        MyrmexTrades.ItemListing[] level2 = getLevel2Trades();
         if (level1 != null && level2 != null) {
             MerchantOffers merchantoffers = this.getOffers();
             this.addTrades(merchantoffers, level1, 5);
@@ -862,9 +904,9 @@ public abstract class EntityMyrmexBase extends Animal implements IAnimatedEntity
                 k = this.random.nextInt(level2.length);
                 rolls++;
             }
-            VillagerTrades.ItemListing rareTrade1 = level2[i];
-            VillagerTrades.ItemListing rareTrade2 = level2[j];
-            VillagerTrades.ItemListing rareTrade3 = level2[k];
+            MyrmexTrades.ItemListing rareTrade1 = level2[i];
+            MyrmexTrades.ItemListing rareTrade2 = level2[j];
+            MyrmexTrades.ItemListing rareTrade3 = level2[k];
             MerchantOffer merchantoffer1 = rareTrade1.getOffer(this, this.random);
             if (merchantoffer1 != null) {
                 merchantoffers.add(merchantoffer1);

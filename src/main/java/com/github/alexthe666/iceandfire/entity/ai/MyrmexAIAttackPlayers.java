@@ -4,7 +4,9 @@ import com.github.alexthe666.iceandfire.entity.EntityMyrmexBase;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.player.Player;
 
-import java.util.function.Predicate;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 
 public class MyrmexAIAttackPlayers extends NearestAttackableTargetGoal {
 
@@ -12,10 +14,11 @@ public class MyrmexAIAttackPlayers extends NearestAttackableTargetGoal {
 
     @SuppressWarnings("unchecked")
     public MyrmexAIAttackPlayers(EntityMyrmexBase myrmex) {
-        super(myrmex, Player.class, 10, true, true, new Predicate<Player>() {
+        // Port: 26.3 target selectors are TargetingConditions.Selector (target, level)
+        super(myrmex, Player.class, 10, true, true, new TargetingConditions.Selector() {
 
             @Override
-            public boolean test(Player entity) {
+            public boolean test(LivingEntity entity, ServerLevel level) {
                 return entity != null && (myrmex.getHive() == null
                     || myrmex.getHive().isPlayerReputationLowEnoughToFight(entity.getUUID()));
             }

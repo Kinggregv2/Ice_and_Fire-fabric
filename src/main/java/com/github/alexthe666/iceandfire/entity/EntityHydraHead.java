@@ -1,12 +1,12 @@
 package com.github.alexthe666.iceandfire.entity;
 
+import net.minecraft.server.level.ServerLevel;
 import com.github.alexthe666.iceandfire.IceAndFire;
 import com.github.alexthe666.iceandfire.enums.EnumParticles;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.network.PlayMessages;
 
 public class EntityHydraHead extends EntityMutlipartPart {
     public int headIndex;
@@ -17,9 +17,10 @@ public class EntityHydraHead extends EntityMutlipartPart {
         super(t, world);
     }
 
-    public EntityHydraHead(PlayMessages.SpawnEntity spawnEntity, Level worldIn) {
-        this(IafEntityRegistry.HYDRA_MULTIPART.get(), worldIn);
-    }
+    // Port: the Forge custom client factory constructor (PlayMessages.SpawnEntity) is not needed on Fabric
+    // public EntityHydraHead(PlayMessages.SpawnEntity spawnEntity, Level worldIn) {
+    //     this(IafEntityRegistry.HYDRA_MULTIPART.get(), worldIn);
+    // }
 
     public EntityHydraHead(EntityHydra entity, float radius, float angle, float y, float width, float height, float damageMulti, int headIndex, boolean neck) {
         super(IafEntityRegistry.HYDRA_MULTIPART.get(), entity, radius, angle, y, width, height, damageMulti);
@@ -47,13 +48,13 @@ public class EntityHydraHead extends EntityMutlipartPart {
 
 
     @Override
-    public boolean hurt(DamageSource source, float damage) {
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
         Entity parent = this.getParent();
         if (parent instanceof EntityHydra) {
             ((EntityHydra) parent).onHitHead(damage, headIndex);
-            return parent.hurt(source, damage);
+            return parent.hurtServer(level, source, damage);
         } else {
-            return parent != null && parent.hurt(source, damage);
+            return parent != null && parent.hurtServer(level, source, damage);
         }
     }
 
