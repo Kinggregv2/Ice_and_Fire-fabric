@@ -5,6 +5,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
@@ -40,7 +41,8 @@ public class MiscData {
             }
 
             if (entity instanceof Mob mob) {
-                mob.setLastHurtByPlayer(null);
+                // Port: 1.20.1 setLastHurtByPlayer(null) stored null and set the timer to tickCount
+                mob.setLastHurtByPlayer((Player) null, mob.tickCount);
                 mob.setLastHurtByMob(null);
                 mob.setTarget(null);
                 mob.setAggressive(false);
