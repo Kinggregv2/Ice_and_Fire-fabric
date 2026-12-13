@@ -2,7 +2,8 @@ package com.github.alexthe666.iceandfire.entity.tile;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -19,7 +20,7 @@ public class TileEntityDreadPortal extends BlockEntity {
     }
 
     @Override
-    public void saveAdditional(@NotNull CompoundTag compound) {
+    public void saveAdditional(@NotNull ValueOutput compound) {
         super.saveAdditional(compound);
         compound.putLong("Age", this.age);
 
@@ -33,11 +34,11 @@ public class TileEntityDreadPortal extends BlockEntity {
     }
 
     @Override
-    public void load(@NotNull CompoundTag compound) {
-        super.load(compound);
+    public void loadAdditional(@NotNull ValueInput compound) {
+        super.loadAdditional(compound);
         this.age = compound.getLongOr("Age", 0L);
 
-        if (compound.contains("ExitPortal")) {
+        if (compound.child("ExitPortal").isPresent()) { // Port: contains(key); the original never wrote this compound
             this.exitPortal = BlockPos.ZERO;
         }
 

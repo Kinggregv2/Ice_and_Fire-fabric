@@ -24,7 +24,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.world.entity.ContainerUser;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.NotNull;
 
 import org.jspecify.annotations.Nullable;
@@ -60,8 +63,7 @@ public class TileEntityLectern extends BaseContainerBlockEntity implements World
     public float pageHelp1;
     public float pageHelp2;
     public EnumBestiaryPages[] selectedPages = new EnumBestiaryPages[3];
-    net.minecraftforge.common.util.LazyOptional<? extends net.minecraftforge.items.IItemHandler>[] handlers =
-        net.minecraftforge.items.wrapper.SidedInvWrapper.create(this, Direction.UP, Direction.DOWN);
+    // Port: the Forge SidedInvWrapper handlers (UP and DOWN) are gone; see getSlotsForFace
     private final Random localRand = new Random();
     private NonNullList<ItemStack> stacks = NonNullList.withSize(3, ItemStack.EMPTY);
 
@@ -177,25 +179,35 @@ public class TileEntityLectern extends BaseContainerBlockEntity implements World
     }
 
     @Override
-    public void load(@NotNull CompoundTag compound) {
-        super.load(compound);
+    protected @NotNull NonNullList<ItemStack> getItems() {
+        return this.stacks;
+    }
+
+    @Override
+    protected void setItems(@NotNull NonNullList<ItemStack> items) {
+        this.stacks = items;
+    }
+
+    @Override
+    public void loadAdditional(@NotNull ValueInput compound) {
+        super.loadAdditional(compound);
         this.stacks = NonNullList.withSize(this.getContainerSize(), ItemStack.EMPTY);
         ContainerHelper.loadAllItems(compound, this.stacks);
 
     }
 
     @Override
-    public void saveAdditional(@NotNull CompoundTag compound) {
+    public void saveAdditional(@NotNull ValueOutput compound) {
         super.saveAdditional(compound);
         ContainerHelper.saveAllItems(compound, this.stacks);
     }
 
     @Override
-    public void startOpen(@NotNull Player player) {
+    public void startOpen(@NotNull ContainerUser player) {
     }
 
     @Override
-    public void stopOpen(@NotNull Player player) {
+    public void stopOpen(@NotNull ContainerUser player) {
     }
 
     @Override
@@ -241,7 +253,10 @@ public class TileEntityLectern extends BaseContainerBlockEntity implements World
 
     @Override
     public int @NotNull [] getSlotsForFace(@NotNull Direction side) {
-        return side == Direction.DOWN ? slotsBottom : (side == Direction.UP ? slotsTop : slotsSides);
+        // Port: automation used the Forge capability, which returned the UP wrapper for every side except DOWN,
+        // so the sides behaved like the top. Kept that behaviour now that hoppers use this method directly.
+        // return side == Direction.DOWN ? slotsBottom : (side == Direction.UP ? slotsTop : slotsSides);
+        return side == Direction.DOWN ? slotsBottom : slotsTop;
     }
 
     @Override
@@ -259,14 +274,11 @@ public class TileEntityLectern extends BaseContainerBlockEntity implements World
         return ClientboundBlockEntityDataPacket.create(this);
     }
 
-    @Override
-    public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket packet) {
-        load(packet.getTag());
-    }
+    // Port: Forge onDataPacket(load(tag)) is what vanilla does now when the packet arrives
 
     @Override
-    public @NotNull CompoundTag getUpdateTag() {
-        return this.saveWithFullMetadata();
+    public @NotNull CompoundTag getUpdateTag(HolderLookup.@NotNull Provider registries) {
+        return this.saveWithFullMetadata(registries);
     }
 
     @Override
@@ -289,16 +301,7 @@ public class TileEntityLectern extends BaseContainerBlockEntity implements World
         return true;
     }
 
-    @Override
-    public <T> net.minecraftforge.common.util.@NotNull LazyOptional<T> getCapability(net.minecraftforge.common.capabilities.@NotNull Capability<T> capability, @Nullable Direction facing) {
-        if (!this.remove && facing != null && capability == ForgeCapabilities.ITEM_HANDLER) {
-            if (facing == Direction.DOWN)
-                return handlers[1].cast();
-            else
-                return handlers[0].cast();
-        }
-        return super.getCapability(capability, facing);
-    }
+    // Port: Forge item handler capability removed; hoppers use the WorldlyContainer methods (see getSlotsForFace)
 
     @Nullable
     @Override

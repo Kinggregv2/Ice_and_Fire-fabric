@@ -1,5 +1,7 @@
 package com.github.alexthe666.iceandfire.block;
 
+import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
+
 import com.github.alexthe666.iceandfire.entity.tile.TileEntityPixieHouse;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -14,10 +16,9 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
-import net.minecraftforge.client.extensions.common.IClientBlockExtensions;
 import org.jetbrains.annotations.NotNull;
 
 import org.jspecify.annotations.Nullable;
@@ -27,12 +28,11 @@ import java.util.function.Consumer;
 import static com.github.alexthe666.iceandfire.entity.tile.IafTileEntityRegistry.PIXIE_HOUSE;
 
 public class BlockPixieHouse extends BaseEntityBlock {
-    public static final DirectionProperty FACING = DirectionProperty.create("facing", Direction.Plane.HORIZONTAL);
+    public static final EnumProperty<Direction> FACING = EnumProperty.create("facing", Direction.class, Direction.Plane.HORIZONTAL); // Port: DirectionProperty was removed
 
     public BlockPixieHouse() {
         super(
-            Properties
-                .of()
+            RegistrationContext.blockProps()
                 .mapColor(MapColor.WOOD)
                 .instrument(NoteBlockInstrument.BASS)
                 .ignitedByLava()
@@ -58,11 +58,19 @@ public class BlockPixieHouse extends BaseEntityBlock {
         return this.defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
     }
 
+    // Port: onRemove no longer exists and the block entity is gone before affectNeighborsAfterRemoval runs;
+    // TileEntityPixieHouse#preRemoveSideEffects calls onRemoveBlockEntity instead.
+    /*
     @Override
     public void onRemove(@NotNull BlockState state, @NotNull Level worldIn, @NotNull BlockPos pos, @NotNull BlockState newState, boolean isMoving) {
         dropPixie(worldIn, pos);
         popResource(worldIn, pos, new ItemStack(this, 0));
         super.onRemove(state, worldIn, pos, newState, isMoving);
+    }
+    */
+    public void onRemoveBlockEntity(Level worldIn, BlockPos pos) {
+        dropPixie(worldIn, pos);
+        popResource(worldIn, pos, new ItemStack(this, 0));
     }
 
     public void updateTick(Level worldIn, BlockPos pos, BlockState state, Random rand) {
@@ -79,10 +87,13 @@ public class BlockPixieHouse extends BaseEntityBlock {
         }
     }
 
+    // Port: Forge IClientBlockExtensions hook removed (it only called super)
+    /*
     @Override
     public void initializeClient(@NotNull Consumer<IClientBlockExtensions> consumer) {
         super.initializeClient(consumer);
     }
+    */
 
     @Override
     public @NotNull RenderShape getRenderShape(@NotNull BlockState state) {
