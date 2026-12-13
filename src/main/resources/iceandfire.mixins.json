@@ -28,7 +28,16 @@
     "gen.WorldGenRegionMixin"
   ],
   "client": [
-    "client.MinecraftLeftClickEmptyMixin"
+    "client.CameraMixin",
+    "client.EntityClientMountMixin",
+    "client.EntityRenderDispatcherMixin",
+    "client.EntityRendererMixin",
+    "client.GuiSetScreenMixin",
+    "client.HumanoidMobRendererMixin",
+    "client.LivingEntityClientTickMixin",
+    "client.LivingEntityRendererMixin",
+    "client.MinecraftLeftClickEmptyMixin",
+    "client.SpecialModelWrapperMixin"
   ],
   "injectors": {
     "defaultRequire": 1
