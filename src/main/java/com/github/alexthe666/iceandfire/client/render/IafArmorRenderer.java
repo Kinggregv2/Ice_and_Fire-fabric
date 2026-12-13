@@ -23,16 +23,22 @@ import java.util.function.Function;
  * Like the 1.20.1 HumanoidArmorLayer, the wearer's model pose is copied onto the armor model (inner model for
  * helmet and leggings, outer model for chestplate and boots) and only the parts of the slot are visible.
  * <p>
- * The texture is the item's equipment asset texture ({@code textures/entity/equipment/humanoid(_leggings)/<asset>.png}),
- * which replaces Forge's {@code Item#getArmorTexture} (layer 2 for leggings, layer 1 otherwise).
+ * The texture comes from the item's getArmorTexture (Forge {@code Item#getArmorTexture}); without one, the item's
+ * equipment asset texture ({@code textures/entity/equipment/humanoid(_leggings)/<asset>.png}) is used.
  */
 public class IafArmorRenderer implements ArmorRenderer {
     private final Function<Boolean, ? extends ArmorModelBase> modelFactory;
     // one model per slot: rendering is deferred and visibility is set per slot
     private final Map<EquipmentSlot, ArmorModelBase> models = new EnumMap<>(EquipmentSlot.class);
 
-    public IafArmorRenderer(Function<Boolean, ? extends ArmorModelBase> modelFactory) {
+    private final java.util.function.BiFunction<ItemStack, EquipmentSlot, String> textureFunction;
+
+    /**
+     * @param textureFunction the item's getArmorTexture(stack, entity, slot, type) (Forge Item#getArmorTexture)
+     */
+    public IafArmorRenderer(Function<Boolean, ? extends ArmorModelBase> modelFactory, java.util.function.BiFunction<ItemStack, EquipmentSlot, String> textureFunction) {
         this.modelFactory = modelFactory;
+        this.textureFunction = textureFunction;
     }
 
     private ArmorModelBase getModel(EquipmentSlot slot) {
@@ -86,7 +92,8 @@ public class IafArmorRenderer implements ArmorRenderer {
 
     @Override
     public void render(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, ItemStack stack, HumanoidRenderState humanoidRenderState, EquipmentSlot slot, int light, HumanoidModel<HumanoidRenderState> contextModel) {
-        Identifier texture = getArmorTexture(stack, slot);
+        String path = textureFunction != null ? textureFunction.apply(stack, slot) : null;
+        Identifier texture = path != null ? Identifier.parse(path) : getArmorTexture(stack, slot);
         if (texture == null) {
             return;
         }
