@@ -1,0 +1,36 @@
+{
+  "model": {
+    "type": "minecraft:condition",
+    "property": "minecraft:component",
+    "predicate": "minecraft:custom_data",
+    "value": "{DragonHornEntityID:\"iceandfire:fire_dragon\"}",
+    "on_true": {
+      "type": "minecraft:model",
+      "model": "iceandfire:item/dragon_horn_fire"
+    },
+    "on_false": {
+      "type": "minecraft:condition",
+      "property": "minecraft:component",
+      "predicate": "minecraft:custom_data",
+      "value": "{DragonHornEntityID:\"iceandfire:ice_dragon\"}",
+      "on_true": {
+        "type": "minecraft:model",
+        "model": "iceandfire:item/dragon_horn_ice"
+      },
+      "on_false": {
+        "type": "minecraft:condition",
+        "property": "minecraft:component",
+        "predicate": "minecraft:custom_data",
+        "value": "{DragonHornEntityID:\"iceandfire:lightning_dragon\"}",
+        "on_true": {
+          "type": "minecraft:model",
+          "model": "iceandfire:item/dragon_horn_lightning"
+        },
+        "on_false": {
+          "type": "minecraft:model",
+          "model": "iceandfire:item/dragon_horn"
+        }
+      }
+    }
+  }
+}

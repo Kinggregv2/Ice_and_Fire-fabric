@@ -33,6 +33,6 @@ public class ItemBlindfold extends IafArmorItem {
 
     @Override
     public String getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot, String type) {
-        return "iceandfire:textures/models/armor/blindfold_layer_1.png";
+        return "iceandfire:textures/entity/equipment/humanoid/blindfold.png";
     }
 }

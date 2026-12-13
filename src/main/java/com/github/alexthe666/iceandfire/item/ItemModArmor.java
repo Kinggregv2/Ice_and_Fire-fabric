@@ -39,16 +39,16 @@ public class ItemModArmor extends IafArmorItem {
     @Nullable
     public String getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot, String type) {
         if (this.material == IafItemRegistry.MYRMEX_DESERT_ARMOR_MATERIAL) {
-            return "iceandfire:textures/models/armor/" + (slot == EquipmentSlot.LEGS ? "myrmex_desert_layer_2" : "myrmex_desert_layer_1") + ".png";
+            return (slot == EquipmentSlot.LEGS ? "iceandfire:textures/entity/equipment/humanoid_leggings/myrmex_desert.png" : "iceandfire:textures/entity/equipment/humanoid/myrmex_desert.png");
         }
         if (this.material == IafItemRegistry.MYRMEX_JUNGLE_ARMOR_MATERIAL) {
-            return "iceandfire:textures/models/armor/" + (slot == EquipmentSlot.LEGS ? "myrmex_jungle_layer_2" : "myrmex_jungle_layer_1") + ".png";
+            return (slot == EquipmentSlot.LEGS ? "iceandfire:textures/entity/equipment/humanoid_leggings/myrmex_jungle.png" : "iceandfire:textures/entity/equipment/humanoid/myrmex_jungle.png");
         }
         if (this.material == IafItemRegistry.SHEEP_ARMOR_MATERIAL) {
-            return "iceandfire:textures/models/armor/" + (slot == EquipmentSlot.LEGS ? "sheep_disguise_layer_2" : "sheep_disguise_layer_1") + ".png";
+            return (slot == EquipmentSlot.LEGS ? "iceandfire:textures/entity/equipment/humanoid_leggings/sheep_disguise.png" : "iceandfire:textures/entity/equipment/humanoid/sheep_disguise.png");
         }
         if (this.material == IafItemRegistry.EARPLUGS_ARMOR_MATERIAL) {
-            return "iceandfire:textures/models/armor/earplugs_layer_1.png";
+            return "iceandfire:textures/entity/equipment/humanoid/earplugs.png";
         }
         return null;
     }

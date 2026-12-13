@@ -1,0 +1,16 @@
+{
+  "model": {
+    "type": "minecraft:condition",
+    "property": "minecraft:component",
+    "predicate": "minecraft:custom_data",
+    "value": "{Dragon:{}}",
+    "on_true": {
+      "type": "minecraft:model",
+      "model": "iceandfire:item/summoning_crystal_lightning_active"
+    },
+    "on_false": {
+      "type": "minecraft:model",
+      "model": "iceandfire:item/summoning_crystal_lightning"
+    }
+  }
+}

@@ -49,7 +49,7 @@ public class ItemSeaSerpentArmor extends IafArmorItem {
 
     @Override
     public String getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot, String type) {
-        return "iceandfire:textures/models/armor/armor_tide_" + armor_type.resourceName + (slot == EquipmentSlot.LEGS ? "_legs.png" : ".png");
+        return "iceandfire:textures/entity/equipment/" + (slot == EquipmentSlot.LEGS ? "humanoid_leggings/" : "humanoid/") + "armor_tide_" + armor_type.resourceName + ".png";
     }
 
     // Port: Forge's onArmorTick (players only) -> inventoryTick for the armor slot (server side)

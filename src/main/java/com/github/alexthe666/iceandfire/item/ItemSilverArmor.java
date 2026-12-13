@@ -20,7 +20,7 @@ public class ItemSilverArmor extends IafArmorItem {
     @Override
     @Nullable
     public String getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot, String type) {
-        return "iceandfire:textures/models/armor/" + (slot == EquipmentSlot.LEGS ? "armor_silver_metal_layer_2" : "armor_silver_metal_layer_1") + ".png";
+        return (slot == EquipmentSlot.LEGS ? "iceandfire:textures/entity/equipment/humanoid_leggings/armor_silver_metal.png" : "iceandfire:textures/entity/equipment/humanoid/armor_silver_metal.png");
     }
 
 
