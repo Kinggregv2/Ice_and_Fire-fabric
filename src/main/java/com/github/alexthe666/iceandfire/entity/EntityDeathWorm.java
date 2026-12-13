@@ -1,5 +1,11 @@
 package com.github.alexthe666.iceandfire.entity;
 
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import java.util.Optional;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import com.github.alexthe666.iceandfire.citadel.animation.Animation;
 import com.github.alexthe666.iceandfire.citadel.animation.AnimationHandler;
 import com.github.alexthe666.iceandfire.citadel.animation.IAnimatedEntity;
@@ -16,7 +22,6 @@ import com.github.alexthe666.iceandfire.pathfinding.PathNavigateDeathWormSand;
 import com.google.common.base.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.PositionImpl;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -101,11 +106,12 @@ public class EntityDeathWorm extends TamableAnimal implements ISyncMount, ICusto
         setPathfindingMalus(PathType.WATER, 4.0f);
         setPathfindingMalus(PathType.WATER_BORDER, 4.0f);
         this.lookHelper = new IAFLookHelper(this);
-        this.noCulling = true;
+        // Port: Entity#noCulling was removed; the renderer must disable frustum culling (EntityRenderer#affectedByCulling)
+        // this.noCulling = true;
         if (worldIn.isClientSide()) {
             tail_buffer = new ChainBuffer();
         }
-        this.setMaxUpStep(1F);
+        this.getAttribute(Attributes.STEP_HEIGHT).setBaseValue(1F); // Port: setMaxUpStep -> step height attribute
         this.switchNavigator(false);
     }
 
@@ -202,8 +208,8 @@ public class EntityDeathWorm extends TamableAnimal implements ISyncMount, ICusto
     }
 
     @Override
-    public int getExperienceReward() {
-        return this.getScale() > 3 ? 20 : 10;
+    protected int getBaseExperienceReward(@NotNull ServerLevel level) {
+        return this.getAgeScale() > 3 ? 20 : 10;
     }
 
     public void initSegments(float scale) {
@@ -224,7 +230,10 @@ public class EntityDeathWorm extends TamableAnimal implements ISyncMount, ICusto
     private void clearSegments() {
         for (Entity entity : segments) {
             if (entity != null) {
-                entity.kill();
+                // Port: kill() needs a ServerLevel now
+                if (entity.level() instanceof ServerLevel serverLevel) {
+                    entity.kill(serverLevel);
+                }
                 entity.remove(RemovalReason.KILLED);
             }
         }
@@ -237,14 +246,14 @@ public class EntityDeathWorm extends TamableAnimal implements ISyncMount, ICusto
     }
 
     @Override
-    public boolean doHurtTarget(@NotNull Entity entityIn) {
+    public boolean doHurtTarget(@NotNull ServerLevel level, @NotNull Entity entityIn) {
         if (this.getAnimation() != ANIMATION_BITE) {
             this.setAnimation(ANIMATION_BITE);
-            this.playSound(this.getScale() > 3 ? IafSoundRegistry.DEATHWORM_GIANT_ATTACK : IafSoundRegistry.DEATHWORM_ATTACK, 1, 1);
+            this.playSound(this.getAgeScale() > 3 ? IafSoundRegistry.DEATHWORM_GIANT_ATTACK : IafSoundRegistry.DEATHWORM_ATTACK, 1, 1);
         }
-        if (this.getRandom().nextInt(3) == 0 && this.getScale() > 1 && this.level().getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
+        if (this.getRandom().nextInt(3) == 0 && this.getAgeScale() > 1 && level.getGameRules().get(GameRules.MOB_GRIEFING)) {
             if (!MinecraftForge.EVENT_BUS.post(new GenericGriefEvent(this, entityIn.getX(), entityIn.getY(), entityIn.getZ()))) {
-                BlockLaunchExplosion explosion = new BlockLaunchExplosion(level(), this, entityIn.getX(), entityIn.getY(), entityIn.getZ(), this.getScale());
+                BlockLaunchExplosion explosion = new BlockLaunchExplosion(level(), this, entityIn.getX(), entityIn.getY(), entityIn.getZ(), this.getAgeScale());
                 explosion.explode();
                 explosion.finalizeExplosion(true);
             }
@@ -262,18 +271,42 @@ public class EntityDeathWorm extends TamableAnimal implements ISyncMount, ICusto
     protected void checkFallDamage(double y, boolean onGroundIn, @NotNull BlockState state, @NotNull BlockPos pos) {
     }
 
-    @Override
+    // Port: Mob#getLootTable() is final and EntityType based; the variant loot table is applied in dropFromLootTable
     @Nullable
     protected Identifier getDefaultLootTable() {
         switch (this.getVariant()) {
             case 0:
-                return this.getScale() > 3 ? TAN_GIANT_LOOT : TAN_LOOT;
+                return this.getAgeScale() > 3 ? TAN_GIANT_LOOT : TAN_LOOT;
             case 1:
-                return this.getScale() > 3 ? RED_GIANT_LOOT : RED_LOOT;
+                return this.getAgeScale() > 3 ? RED_GIANT_LOOT : RED_LOOT;
             case 2:
-                return this.getScale() > 3 ? WHITE_GIANT_LOOT : WHITE_LOOT;
+                return this.getAgeScale() > 3 ? WHITE_GIANT_LOOT : WHITE_LOOT;
         }
         return null;
+    }
+
+    // Port: Animal#isFood is abstract now; 1.20.1 default
+    @Override
+    public boolean isFood(@NotNull ItemStack stack) {
+        return stack.is(Items.WHEAT);
+    }
+
+    // Port: 1.20.1 Mob#getLootTable() returned the DeathLootTable if set, otherwise getDefaultLootTable()
+    @Override
+    protected void dropFromLootTable(@NotNull ServerLevel level, @NotNull DamageSource source, boolean playerKilled) {
+        Optional<ResourceKey<LootTable>> current = this.getLootTable();
+        ResourceKey<LootTable> lootTable = null;
+        if (current.isPresent() && !current.equals(this.getType().getDefaultLootTable())) {
+            lootTable = current.get();
+        } else {
+            Identifier id = this.getDefaultLootTable();
+            if (id != null) {
+                lootTable = ResourceKey.create(Registries.LOOT_TABLE, id);
+            }
+        }
+        if (lootTable != null) {
+            this.dropFromLootTable(level, source, playerKilled, lootTable);
+        }
     }
 
     @Nullable
@@ -283,18 +316,18 @@ public class EntityDeathWorm extends TamableAnimal implements ISyncMount, ICusto
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(VARIANT, 0);
-        this.entityData.define(SCALE, 1F);
-        this.entityData.define(CONTROL_STATE, (byte) 0);
-        this.entityData.define(WORM_AGE, 10);
-        this.entityData.define(HOME, BlockPos.ZERO);
-        this.entityData.define(JUMP_TICKS, 0);
+    protected void defineSynchedData(SynchedEntityData.@NotNull Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(VARIANT, 0);
+        builder.define(SCALE, 1F);
+        builder.define(CONTROL_STATE, (byte) 0);
+        builder.define(WORM_AGE, 10);
+        builder.define(HOME, BlockPos.ZERO);
+        builder.define(JUMP_TICKS, 0);
     }
 
     @Override
-    public void addAdditionalSaveData(@NotNull CompoundTag compound) {
+    public void addAdditionalSaveData(@NotNull ValueOutput compound) {
         super.addAdditionalSaveData(compound);
         compound.putInt("Variant", this.getVariant());
         compound.putInt("GrowthCounter", this.growthCounter);
@@ -305,7 +338,7 @@ public class EntityDeathWorm extends TamableAnimal implements ISyncMount, ICusto
     }
 
     @Override
-    public void readAdditionalSaveData(@NotNull CompoundTag compound) {
+    public void readAdditionalSaveData(@NotNull ValueInput compound) {
         super.readAdditionalSaveData(compound);
         this.setVariant(compound.getIntOr("Variant", 0));
         this.growthCounter = compound.getIntOr("GrowthCounter", 0);
@@ -369,8 +402,10 @@ public class EntityDeathWorm extends TamableAnimal implements ISyncMount, ICusto
         this.entityData.set(WORM_AGE, age);
     }
 
+    // Port: 1.20.1 LivingEntity#getScale() (baby scale, used for the dimensions) is LivingEntity#getAgeScale() now;
+    // getScale() is final and returns the scale attribute
     @Override
-    public float getScale() {
+    public float getAgeScale() {
         return Math.min(this.getDeathwormScale() * (this.getWormAge() / 5F), 7F);
     }
 
@@ -390,8 +425,8 @@ public class EntityDeathWorm extends TamableAnimal implements ISyncMount, ICusto
 
     @Override
     @Nullable
-    public SpawnGroupData finalizeSpawn(@NotNull ServerLevelAccessor worldIn, @NotNull DifficultyInstance difficultyIn, @NotNull EntitySpawnReason reason, @Nullable SpawnGroupData spawnDataIn, @Nullable CompoundTag dataTag) {
-        spawnDataIn = super.finalizeSpawn(worldIn, difficultyIn, reason, spawnDataIn, dataTag);
+    public SpawnGroupData finalizeSpawn(@NotNull ServerLevelAccessor worldIn, @NotNull DifficultyInstance difficultyIn, @NotNull EntitySpawnReason reason, @Nullable SpawnGroupData spawnDataIn) {
+        spawnDataIn = super.finalizeSpawn(worldIn, difficultyIn, reason, spawnDataIn);
         this.setVariant(this.getRandom().nextInt(3));
         float size = 0.25F + (float) (Math.random() * 0.35F);
         this.setDeathWormScale(this.getRandom().nextInt(20) == 0 ? size * 4 : size);
@@ -403,7 +438,7 @@ public class EntityDeathWorm extends TamableAnimal implements ISyncMount, ICusto
         super.positionRider(passenger, callback);
         if (this.hasPassenger(passenger)) {
             this.setYBodyRot(passenger.getYRot());
-            float radius = -0.5F * this.getScale();
+            float radius = -0.5F * this.getAgeScale();
             float angle = (0.01745329251F * this.yBodyRot);
             double extraX = radius * Mth.sin((float) (Math.PI + angle));
             double extraZ = radius * Mth.cos(angle);
@@ -445,15 +480,16 @@ public class EntityDeathWorm extends TamableAnimal implements ISyncMount, ICusto
         }
     }
 
+    // Port: hurt -> hurtServer
     @Override
-    public boolean hurt(@NotNull DamageSource source, float amount) {
+    public boolean hurtServer(@NotNull ServerLevel level, @NotNull DamageSource source, float amount) {
         if (source.is(DamageTypes.IN_WALL) || source.is(DamageTypes.FALLING_BLOCK)) {
             return false;
         }
         if (this.isVehicle() && source.getEntity() != null && this.getControllingPassenger() != null && source.getEntity() == this.getControllingPassenger()) {
             return false;
         }
-        return super.hurt(source, amount);
+        return super.hurtServer(level, source, amount);
     }
 
     @Override
@@ -461,10 +497,9 @@ public class EntityDeathWorm extends TamableAnimal implements ISyncMount, ICusto
         super.move(typeIn, pos);
     }
 
-    @Override
-    public @NotNull Vec3 collide(@NotNull Vec3 vec) {
-        return ICustomCollisions.getAllowedMovementForEntity(this, vec);
-    }
+    // Port: Entity#collide is private now; CustomCollisionsEntityMixin routes ICustomCollisions entities through
+    // ICustomCollisions.getAllowedMovementForEntity, which is what this override did:
+    // public Vec3 collide(Vec3 vec) { return ICustomCollisions.getAllowedMovementForEntity(this, vec); }
 
     @Override
     public boolean isInWall() {
@@ -478,7 +513,8 @@ public class EntityDeathWorm extends TamableAnimal implements ISyncMount, ICusto
 
     @Override
     protected void moveTowardsClosestSpace(double x, double y, double z) {
-        PositionImpl blockpos = new PositionImpl(x, y, z);
+        // Port: PositionImpl was removed; it only held x, y, z
+        Vec3 blockpos = new Vec3(x, y, z);
         Vec3i vec3i = new Vec3i((int) Math.round(blockpos.x()), (int) Math.round(blockpos.y()), (int) Math.round(blockpos.z()));
         Vec3 vector3d = new Vec3(x - blockpos.x(), y - blockpos.y(), z - blockpos.z());
         BlockPos.MutableBlockPos blockpos$mutable = new BlockPos.MutableBlockPos();
@@ -511,15 +547,15 @@ public class EntityDeathWorm extends TamableAnimal implements ISyncMount, ICusto
     }
 
     private void updateAttributes() {
-        this.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(Math.min(0.2D, 0.15D * this.getScale()));
-        this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(Math.max(1, IafConfig.deathWormAttackStrength * this.getScale()));
-        this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(Math.max(6, IafConfig.deathWormMaxHealth * this.getScale()));
+        this.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(Math.min(0.2D, 0.15D * this.getAgeScale()));
+        this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(Math.max(1, IafConfig.deathWormAttackStrength * this.getAgeScale()));
+        this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(Math.max(6, IafConfig.deathWormMaxHealth * this.getAgeScale()));
         this.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(IafConfig.deathWormTargetSearchLength);
         this.setHealth((float) this.getAttribute(Attributes.MAX_HEALTH).getBaseValue());
     }
 
     @Override
-    public boolean killedEntity(@NotNull ServerLevel world, @NotNull LivingEntity entity) {
+    public boolean killedEntity(@NotNull ServerLevel world, @NotNull LivingEntity entity, @NotNull DamageSource source) {
         if (this.isTame()) {
             this.heal(14);
             return false;
@@ -528,7 +564,7 @@ public class EntityDeathWorm extends TamableAnimal implements ISyncMount, ICusto
     }
 
     @Override
-    public boolean isAlliedTo(@NotNull Entity entityIn) {
+    protected boolean considersEntityAsAlly(@NotNull Entity entityIn) {
         if (this.isTame()) {
             LivingEntity livingentity = this.getOwner();
             if (entityIn == livingentity) {
@@ -542,7 +578,7 @@ public class EntityDeathWorm extends TamableAnimal implements ISyncMount, ICusto
             }
         }
 
-        return super.isAlliedTo(entityIn);
+        return super.considersEntityAsAlly(entityIn);
     }
 
     @Override
@@ -575,7 +611,7 @@ public class EntityDeathWorm extends TamableAnimal implements ISyncMount, ICusto
             if (this.ticksTillExplosion == 0) {
                 boolean b = !MinecraftForge.EVENT_BUS.post(new GenericGriefEvent(this, this.getX(), this.getY(), this.getZ()));
                 if (b) {
-                    level().explode(this.thrower, this.getX(), this.getY(), this.getZ(), 2.5F * this.getScale(), false, Level.ExplosionInteraction.MOB);
+                    level().explode(this.thrower, this.getX(), this.getY(), this.getZ(), 2.5F * this.getAgeScale(), false, Level.ExplosionInteraction.MOB);
                 }
                 this.thrower = null;
             } else {
@@ -583,7 +619,7 @@ public class EntityDeathWorm extends TamableAnimal implements ISyncMount, ICusto
             }
         }
         if (this.tickCount == 1) {
-            initSegments(this.getScale());
+            initSegments(this.getAgeScale());
         }
         if (isInSandStrict()) {
             this.setDeltaMovement(this.getDeltaMovement().add(0, 0.08D, 0));
@@ -595,7 +631,7 @@ public class EntityDeathWorm extends TamableAnimal implements ISyncMount, ICusto
             this.heal(15);
             this.setDeathWormScale(this.getDeathwormScale());
             if (level().isClientSide()) {
-                for (int i = 0; i < 10 * this.getScale(); i++) {
+                for (int i = 0; i < 10 * this.getAgeScale(); i++) {
                     this.level().addParticle(ParticleTypes.HAPPY_VILLAGER, this.getX() + (double) (this.random.nextFloat() * this.getBbWidth() * 2.0F) - (double) this.getBbWidth(), this.getSurface((int) Math.floor(this.getX()), (int) Math.floor(this.getY()), (int) Math.floor(this.getZ())) + 0.5F, this.getZ() + (double) (this.random.nextFloat() * this.getBbWidth() * 2.0F) - (double) this.getBbWidth(), this.random.nextGaussian() * 0.02D, this.random.nextGaussian() * 0.02D, this.random.nextGaussian() * 0.02D);
                     /*
                     for (int j = 0; j < segments.length; j++) {
@@ -623,7 +659,7 @@ public class EntityDeathWorm extends TamableAnimal implements ISyncMount, ICusto
                 }
                 this.setAnimation(ANIMATION_BITE);
             }*/
-        if (this.getTarget() != null && this.distanceTo(this.getTarget()) < Math.min(4, 4D * getScale()) && this.getAnimation() == ANIMATION_BITE && this.getAnimationTick() == 5) {
+        if (this.getTarget() != null && this.distanceTo(this.getTarget()) < Math.min(4, 4D * getAgeScale()) && this.getAnimation() == ANIMATION_BITE && this.getAnimationTick() == 5) {
             float f = (float) this.getAttribute(Attributes.ATTACK_DAMAGE).getValue();
             this.getTarget().hurt(this.level().damageSources().mobAttack(this), f);
             this.setDeltaMovement(this.getDeltaMovement().add(0, -0.4F, 0));
@@ -652,20 +688,20 @@ public class EntityDeathWorm extends TamableAnimal implements ISyncMount, ICusto
     @Override
     @Nullable
     protected SoundEvent getAmbientSound() {
-        return this.getScale() > 3 ? IafSoundRegistry.DEATHWORM_GIANT_IDLE : IafSoundRegistry.DEATHWORM_IDLE;
+        return this.getAgeScale() > 3 ? IafSoundRegistry.DEATHWORM_GIANT_IDLE : IafSoundRegistry.DEATHWORM_IDLE;
     }
 
 
     @Override
     @Nullable
     protected SoundEvent getHurtSound(@NotNull DamageSource damageSourceIn) {
-        return this.getScale() > 3 ? IafSoundRegistry.DEATHWORM_GIANT_HURT : IafSoundRegistry.DEATHWORM_HURT;
+        return this.getAgeScale() > 3 ? IafSoundRegistry.DEATHWORM_GIANT_HURT : IafSoundRegistry.DEATHWORM_HURT;
     }
 
     @Override
     @Nullable
     protected SoundEvent getDeathSound() {
-        return this.getScale() > 3 ? IafSoundRegistry.DEATHWORM_GIANT_DIE : IafSoundRegistry.DEATHWORM_DIE;
+        return this.getAgeScale() > 3 ? IafSoundRegistry.DEATHWORM_GIANT_DIE : IafSoundRegistry.DEATHWORM_DIE;
     }
 
     @Override
@@ -677,13 +713,13 @@ public class EntityDeathWorm extends TamableAnimal implements ISyncMount, ICusto
             LivingEntity target = DragonUtils.riderLookingAtEntity(this, this.getControllingPassenger(), 3);
             if (this.getAnimation() != ANIMATION_BITE) {
                 this.setAnimation(ANIMATION_BITE);
-                this.playSound(this.getScale() > 3 ? IafSoundRegistry.DEATHWORM_GIANT_ATTACK : IafSoundRegistry.DEATHWORM_ATTACK, 1, 1);
-                if (this.getRandom().nextInt(3) == 0 && this.getScale() > 1) {
-                    float radius = 1.5F * this.getScale();
+                this.playSound(this.getAgeScale() > 3 ? IafSoundRegistry.DEATHWORM_GIANT_ATTACK : IafSoundRegistry.DEATHWORM_ATTACK, 1, 1);
+                if (this.getRandom().nextInt(3) == 0 && this.getAgeScale() > 1) {
+                    float radius = 1.5F * this.getAgeScale();
                     float angle = (0.01745329251F * this.yBodyRot);
                     double extraX = radius * Mth.sin((float) (Math.PI + angle));
                     double extraZ = radius * Mth.cos(angle);
-                    BlockLaunchExplosion explosion = new BlockLaunchExplosion(level(), this, this.getX() + extraX, this.getY() - this.getEyeHeight(), this.getZ() + extraZ, this.getScale() * 0.75F);
+                    BlockLaunchExplosion explosion = new BlockLaunchExplosion(level(), this, this.getX() + extraX, this.getY() - this.getEyeHeight(), this.getZ() + extraZ, this.getAgeScale() * 0.75F);
                     explosion.explode();
                     explosion.finalizeExplosion(true);
                 }
@@ -695,7 +731,7 @@ public class EntityDeathWorm extends TamableAnimal implements ISyncMount, ICusto
         if (this.isInSand()) {
             BlockPos pos = new BlockPos(this.getBlockX(), this.getSurface(this.getBlockX(), this.getBlockY(), this.getBlockZ()), this.getBlockZ()).below();
             BlockState state = level().getBlockState(pos);
-            if (state.isSolidRender(level(), pos)) {
+            if (state.isSolidRender()) {
                 if (level().isClientSide()) {
                     this.level().addParticle(new BlockParticleOption(ParticleTypes.BLOCK, state), this.getX() + (double) (this.random.nextFloat() * this.getBbWidth() * 2.0F) - (double) this.getBbWidth(), this.getSurface((int) Math.floor(this.getX()), (int) Math.floor(this.getY()), (int) Math.floor(this.getZ())) + 0.5F, this.getZ() + (double) (this.random.nextFloat() * this.getBbWidth() * 2.0F) - (double) this.getBbWidth(), this.random.nextGaussian() * 0.02D, this.random.nextGaussian() * 0.02D, this.random.nextGaussian() * 0.02D);
                 }
