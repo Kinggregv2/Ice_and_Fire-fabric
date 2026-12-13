@@ -39,7 +39,7 @@ public class TileEntityGhostChest extends ChestBlockEntity {
             ghost.absSnapTo(this.worldPosition.getX() + 0.5F, this.worldPosition.getY() + 0.5F, this.worldPosition.getZ() + 0.5F,
                 ThreadLocalRandom.current().nextFloat() * 360F, 0);
             if (!this.level.isClientSide()) {
-                ghost.finalizeSpawn((ServerLevel) level, ((ServerLevel) level).getCurrentDifficultyAt(this.worldPosition), EntitySpawnReason.SPAWNER, null, null);
+                ghost.finalizeSpawn((ServerLevel) level, ((ServerLevel) level).getCurrentDifficultyAt(this.worldPosition), EntitySpawnReason.SPAWNER, null);
                 if (!player.isCreative()) {
                     ghost.setTarget(player);
                 }
