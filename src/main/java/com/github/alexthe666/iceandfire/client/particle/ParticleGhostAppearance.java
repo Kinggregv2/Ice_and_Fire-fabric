@@ -19,7 +19,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import org.jetbrains.annotations.NotNull;
 
-public class ParticleGhostAppearance extends Particle {
+public class ParticleGhostAppearance extends IafCustomParticle {
     private final ModelGhost model = new ModelGhost(0.0F);
     private final int ghost;
     private boolean fromLeft = false;
@@ -29,23 +29,18 @@ public class ParticleGhostAppearance extends Particle {
         this.gravity = 0.0F;
         this.lifetime = 15;
         this.ghost = ghost;
-        fromLeft = worldIn.random.nextBoolean();
+        fromLeft = worldIn.getRandom().nextBoolean();
     }
 
     @Override
-    public @NotNull ParticleRenderType getRenderType() {
-        return ParticleRenderType.CUSTOM;
-    }
-
-    @Override
-    public void render(@NotNull VertexConsumer buffer, @NotNull Camera renderInfo, float partialTicks) {
+    public void render(@NotNull MultiBufferSource irendertypebuffer$impl, @NotNull Camera renderInfo, float partialTicks) {
         float f = ((float) this.age + partialTicks) / (float) this.lifetime;
         float f1 = 0.05F + 0.5F * Mth.sin(f * (float) Math.PI);
         Entity entity = level.getEntity(ghost);
         if (entity instanceof EntityGhost && Minecraft.getInstance().options.getCameraType() == CameraType.FIRST_PERSON) {
             EntityGhost ghostEntity = (EntityGhost) entity;
             PoseStack matrixstack = new PoseStack();
-            matrixstack.mulPose(renderInfo.rotation());
+            matrixstack.rotate(renderInfo.rotation());
             if (fromLeft) {
                 matrixstack.rotate(Axis.YN.rotationDegrees(150.0F * f - 60.0F));
                 matrixstack.rotate(Axis.ZN.rotationDegrees(150.0F * f - 60.0F));
@@ -56,12 +51,11 @@ public class ParticleGhostAppearance extends Particle {
             }
             matrixstack.scale(-1.0F, -1.0F, 1.0F);
             matrixstack.translate(0.0D, 0.3F, 1.25D);
-            MultiBufferSource.BufferSource irendertypebuffer$impl = Minecraft.getInstance().renderBuffers().bufferSource();
+            // Port: buffer source supplied by the IafCustomParticle group
 
             VertexConsumer ivertexbuilder = irendertypebuffer$impl.getBuffer(IafRenderType.getGhost(RenderGhost.getGhostOverlayForType(ghostEntity.getColor())));
             this.model.setupAnim(ghostEntity, 0, 0, entity.tickCount + partialTicks, 0, 0);
             this.model.renderToBuffer(matrixstack, ivertexbuilder, 240, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, f1);
-            irendertypebuffer$impl.endBatch();
         }
 
     }

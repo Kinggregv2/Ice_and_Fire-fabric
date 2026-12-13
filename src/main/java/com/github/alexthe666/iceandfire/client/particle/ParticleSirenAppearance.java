@@ -18,8 +18,8 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.NotNull;
 
-public class ParticleSirenAppearance extends Particle {
-    private final Model model = new ModelSiren();
+public class ParticleSirenAppearance extends IafCustomParticle {
+    private final ModelSiren model = new ModelSiren();
     private final int sirenType;
 
     public ParticleSirenAppearance(ClientLevel worldIn, double xCoordIn, double yCoordIn, double zCoordIn, int sirenType) {
@@ -30,23 +30,17 @@ public class ParticleSirenAppearance extends Particle {
     }
 
     @Override
-    public @NotNull ParticleRenderType getRenderType() {
-        return ParticleRenderType.CUSTOM;
-    }
-
-    @Override
-    public void render(@NotNull VertexConsumer buffer, Camera renderInfo, float partialTicks) {
+    public void render(@NotNull MultiBufferSource irendertypebuffer$impl, Camera renderInfo, float partialTicks) {
         float f = ((float) this.age + partialTicks) / (float) this.lifetime;
         float f1 = 0.05F + 0.5F * Mth.sin(f * (float) Math.PI);
         PoseStack matrixstack = new PoseStack();
-        matrixstack.mulPose(renderInfo.rotation());
+        matrixstack.rotate(renderInfo.rotation());
         matrixstack.rotate(Axis.XP.rotationDegrees(150.0F * f - 60.0F));
         matrixstack.scale(-1.0F, -1.0F, 1.0F);
         matrixstack.translate(0.0D, -1.101F, 1.5D);
-        MultiBufferSource.BufferSource irendertypebuffer$impl = Minecraft.getInstance().renderBuffers().bufferSource();
+        // Port: buffer source supplied by the IafCustomParticle group
         VertexConsumer ivertexbuilder = irendertypebuffer$impl.getBuffer(RenderTypes.entityTranslucent(RenderSiren.getSirenOverlayTexture(sirenType)));
         this.model.renderToBuffer(matrixstack, ivertexbuilder, 15728880, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, f1);
-        irendertypebuffer$impl.endBatch();
     }
 }
 
