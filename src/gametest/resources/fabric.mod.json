@@ -7,7 +7,8 @@
   "entrypoints": {
     "fabric-client-gametest": [
       "com.github.alexthe666.iceandfire.gametest.IafClientSmokeTest",
-      "com.github.alexthe666.iceandfire.gametest.IafDragonCaveLocateTest"
+      "com.github.alexthe666.iceandfire.gametest.IafDragonCaveLocateTest",
+      "com.github.alexthe666.iceandfire.gametest.IafGorgonGazeTest"
     ]
   },
   "depends": {
