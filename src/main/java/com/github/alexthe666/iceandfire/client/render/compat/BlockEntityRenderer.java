@@ -35,8 +35,8 @@ public interface BlockEntityRenderer<T extends BlockEntity> extends net.minecraf
         if (state.blockEntity == null) {
             return;
         }
-        SubmitBufferSource buffer = new SubmitBufferSource(submitNodeCollector, poseStack, camera);
+        SubmitBufferSource buffer = new SubmitBufferSource();
         this.render(state.blockEntity, state.partialTick, new PoseStack(), buffer, state.lightCoords, OverlayTexture.NO_OVERLAY);
-        buffer.flush();
+        buffer.flush(submitNodeCollector, poseStack, camera);
     }
 }

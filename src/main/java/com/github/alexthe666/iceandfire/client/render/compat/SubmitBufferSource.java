@@ -8,6 +8,7 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.block.BlockModelRenderState;
 import net.minecraft.client.renderer.block.BlockModelResolver;
 import net.minecraft.client.renderer.block.model.BlockDisplayContext;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
@@ -20,10 +21,14 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -32,33 +37,27 @@ import java.util.Map;
  * <p>
  * The original render code is run with a fresh, identity based {@link PoseStack} ("local" pose stack) and this buffer
  * source. Everything written to {@link #getBuffer(RenderType)} is recorded relative to the pose the renderer received
- * from vanilla ("base" pose) and submitted as custom geometry by {@link #flush()}. Things that have to be submitted
- * through vanilla (items, blocks, entities, text) are submitted directly with the combined base * local pose.
+ * from vanilla ("base" pose). Things that have to go through vanilla (items, blocks, block entities, entities, text) are
+ * resolved immediately (their render state is extracted at call time) and submitted with base * local by
+ * {@link #flush(SubmitNodeCollector, PoseStack, CameraRenderState)}. Because everything is captured at call time, a
+ * buffer source can be filled before the collector exists (see the eager GUI entity rendering).
  */
 public class SubmitBufferSource implements MultiBufferSource {
-    private final SubmitNodeCollector collector;
-    private final @Nullable CameraRenderState camera;
-    private final PoseStack.Pose basePose;
     private final int outlineColor;
     private final Map<RenderType, RecordedGeometry> buffers = new LinkedHashMap<>();
+    private final List<Op> ops = new ArrayList<>();
 
-    public SubmitBufferSource(SubmitNodeCollector collector, PoseStack basePoseStack, @Nullable CameraRenderState camera, int outlineColor) {
-        this.collector = collector;
-        this.camera = camera;
-        this.basePose = basePoseStack.last().copy();
+    @FunctionalInterface
+    private interface Op {
+        void submit(SubmitNodeCollector collector, PoseStack.Pose basePose, CameraRenderState camera);
+    }
+
+    public SubmitBufferSource(int outlineColor) {
         this.outlineColor = outlineColor;
     }
 
-    public SubmitBufferSource(SubmitNodeCollector collector, PoseStack basePoseStack, @Nullable CameraRenderState camera) {
-        this(collector, basePoseStack, camera, 0);
-    }
-
-    public SubmitNodeCollector collector() {
-        return collector;
-    }
-
-    public @Nullable CameraRenderState camera() {
-        return camera;
+    public SubmitBufferSource() {
+        this(0);
     }
 
     public int outlineColor() {
@@ -70,10 +69,16 @@ public class SubmitBufferSource implements MultiBufferSource {
         return buffers.computeIfAbsent(renderType, rt -> new RecordedGeometry());
     }
 
+    public boolean isEmpty() {
+        return ops.isEmpty() && buffers.values().stream().allMatch(RecordedGeometry::isEmpty);
+    }
+
     /**
-     * Submits everything recorded so far (in the order the buffers were first requested).
+     * Submits everything recorded so far (in the order the buffers were first requested), relative to the current
+     * pose of {@code basePoseStack}.
      */
-    public void flush() {
+    public void flush(SubmitNodeCollector collector, PoseStack basePoseStack, @Nullable CameraRenderState camera) {
+        PoseStack.Pose basePose = basePoseStack.last().copy();
         PoseStack base = new PoseStack();
         base.last().set(basePose);
         for (Map.Entry<RenderType, RecordedGeometry> entry : buffers.entrySet()) {
@@ -88,17 +93,16 @@ public class SubmitBufferSource implements MultiBufferSource {
                 collector.submitCustomGeometry(base, type.outline().get(), (pose, buffer) -> geometry.replay(pose, buffer, color));
             }
         }
-        buffers.clear();
+        CameraRenderState cam = camera != null ? camera : new CameraRenderState();
+        for (Op op : ops) {
+            op.submit(collector, basePose, cam);
+        }
     }
 
-    /**
-     * @return a pose stack holding base * local, for submitting things through vanilla.
-     */
-    public PoseStack worldPose(PoseStack local) {
+    private static PoseStack worldPose(PoseStack.Pose basePose, PoseStack.Pose local) {
         PoseStack stack = new PoseStack();
         stack.last().set(basePose);
-        stack.last().mulPose(local.last().pose());
-        // keep the normal matrix exact (mulPose recomputes it from the pose matrix)
+        stack.last().mulPose(local.pose());
         return stack;
     }
 
@@ -113,7 +117,8 @@ public class SubmitBufferSource implements MultiBufferSource {
         }
         ItemStackRenderState state = new ItemStackRenderState();
         Minecraft.getInstance().getItemModelResolver().updateForTopItem(state, stack, context, level, entity, seed);
-        state.submit(worldPose(local), collector, light, overlay, outlineColor);
+        PoseStack.Pose pose = local.last().copy();
+        ops.add((collector, base, camera) -> state.submit(worldPose(base, pose), collector, light, overlay, outlineColor));
     }
 
     /**
@@ -129,7 +134,24 @@ public class SubmitBufferSource implements MultiBufferSource {
     public void renderBlock(BlockState blockState, PoseStack local, int light, int overlay) {
         BlockModelRenderState state = new BlockModelRenderState();
         new BlockModelResolver(Minecraft.getInstance().getModelManager()).update(state, blockState, BlockDisplayContext.create());
-        state.submit(worldPose(local), collector, light, overlay, outlineColor);
+        PoseStack.Pose pose = local.last().copy();
+        ops.add((collector, base, camera) -> state.submit(worldPose(base, pose), collector, light, overlay, outlineColor));
+    }
+
+    /**
+     * Port of {@code BlockEntityRenderDispatcher#renderItem(BlockEntity, PoseStack, MultiBufferSource, int, int)}.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public void renderBlockEntity(BlockEntity blockEntity, PoseStack local, int light, int overlay) {
+        net.minecraft.client.renderer.blockentity.BlockEntityRenderer renderer = Minecraft.getInstance().getBlockEntityRenderDispatcher().getRenderer(blockEntity);
+        if (renderer == null) {
+            return;
+        }
+        BlockEntityRenderState state = (BlockEntityRenderState) renderer.createRenderState();
+        renderer.extractRenderState(blockEntity, state, 0.0F, Vec3.ZERO, null);
+        state.lightCoords = light;
+        PoseStack.Pose pose = local.last().copy();
+        ops.add((collector, base, camera) -> renderer.submit(state, worldPose(base, pose), collector, camera));
     }
 
     /**
@@ -141,11 +163,14 @@ public class SubmitBufferSource implements MultiBufferSource {
         net.minecraft.client.renderer.entity.EntityRenderer renderer = dispatcher.getRenderer(entity);
         EntityRenderState state = renderer.createRenderState(entity, partialTicks);
         state.lightCoords = light;
-        PoseStack world = worldPose(local);
-        world.translate(x, y, z);
-        world.translate(renderer.getRenderOffset(state));
-        CameraRenderState cam = camera != null ? camera : new CameraRenderState();
-        renderer.submit(state, world, collector, cam);
+        Vec3 offset = renderer.getRenderOffset(state);
+        PoseStack.Pose pose = local.last().copy();
+        ops.add((collector, base, camera) -> {
+            PoseStack world = worldPose(base, pose);
+            world.translate(x, y, z);
+            world.translate(offset);
+            renderer.submit(state, world, collector, camera);
+        });
     }
 
     /**
@@ -156,7 +181,8 @@ public class SubmitBufferSource implements MultiBufferSource {
     }
 
     public void drawText(Font font, FormattedCharSequence text, float x, float y, int color, boolean dropShadow, PoseStack local, Font.DisplayMode mode, int backgroundColor, int light) {
-        collector.submitText(worldPose(local), x, y, text, dropShadow, mode, light, color, backgroundColor, 0);
+        PoseStack.Pose pose = local.last().copy();
+        ops.add((collector, base, camera) -> collector.submitText(worldPose(base, pose), x, y, text, dropShadow, mode, light, color, backgroundColor, 0));
     }
 
     /**
@@ -171,20 +197,5 @@ public class SubmitBufferSource implements MultiBufferSource {
      */
     public static void renderSingleBlock(BlockState state, PoseStack poseStack, MultiBufferSource buffer, int light, int overlay) {
         ((SubmitBufferSource) buffer).renderBlock(state, poseStack, light, overlay);
-    }
-
-    /**
-     * Port of {@code BlockEntityRenderDispatcher#renderItem(BlockEntity, PoseStack, MultiBufferSource, int, int)}.
-     */
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    public void renderBlockEntity(net.minecraft.world.level.block.entity.BlockEntity blockEntity, PoseStack local, int light, int overlay) {
-        net.minecraft.client.renderer.blockentity.BlockEntityRenderer renderer = Minecraft.getInstance().getBlockEntityRenderDispatcher().getRenderer(blockEntity);
-        if (renderer == null) {
-            return;
-        }
-        net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState state = (net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState) renderer.createRenderState();
-        renderer.extractRenderState(blockEntity, state, 0.0F, net.minecraft.world.phys.Vec3.ZERO, null);
-        state.lightCoords = light;
-        renderer.submit(state, worldPose(local), collector, camera != null ? camera : new CameraRenderState());
     }
 }

@@ -11,4 +11,5 @@ public class IafRenderState<T extends Entity> extends LivingEntityRenderState {
     public T entity;
     public float partialTick;
     public float entityYaw;
+    public SubmitBufferSource prerecorded;
 }

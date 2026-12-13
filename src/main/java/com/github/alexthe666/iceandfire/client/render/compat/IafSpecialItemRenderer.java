@@ -51,9 +51,9 @@ public class IafSpecialItemRenderer implements SpecialModelRenderer<ItemStack> {
         if (stack == null) {
             return;
         }
-        SubmitBufferSource buffer = new SubmitBufferSource(submitNodeCollector, poseStack, null, outlineColor);
+        SubmitBufferSource buffer = new SubmitBufferSource(outlineColor);
         renderer.renderByItem(stack, context, new PoseStack(), buffer, lightCoords, overlayCoords);
-        buffer.flush();
+        buffer.flush(submitNodeCollector, poseStack, null);
     }
 
     @Override
