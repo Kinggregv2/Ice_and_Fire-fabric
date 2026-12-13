@@ -19,7 +19,8 @@ public class TabulaModelHandlerHelper {
             path = path + ".tbl";
         }
 
-        InputStream stream = TabulaModelHandler.INSTANCE.getClass().getClassLoader().getResourceAsStream(path);
+        // Port: Forge's mod class loader accepted a leading "/" in ClassLoader lookups, Fabric's does not
+        InputStream stream = TabulaModelHandler.INSTANCE.getClass().getClassLoader().getResourceAsStream(path.startsWith("/") ? path.substring(1) : path);
         return TabulaModelHandler.INSTANCE.loadTabulaModel(getModelJsonStream(path, stream));
     }
 
