@@ -3,17 +3,14 @@ package com.github.alexthe666.iceandfire.entity;
 import com.github.alexthe666.iceandfire.item.IafItemRegistry;
 import com.github.alexthe666.iceandfire.misc.IafSoundRegistry;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.network.NetworkHooks;
-import net.minecraftforge.network.PlayMessages;
 import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.Nullable;
 
 public class EntityAmphithereArrow extends AbstractArrow {
 
@@ -29,28 +26,28 @@ public class EntityAmphithereArrow extends AbstractArrow {
         this.setBaseDamage(2.5F);
     }
 
-    public EntityAmphithereArrow(PlayMessages.SpawnEntity spawnEntity, Level world) {
-        this(IafEntityRegistry.AMPHITHERE_ARROW.get(), world);
-    }
+    // Port: the Forge client factory constructor (PlayMessages.SpawnEntity) was removed; the EntityType factory is used
 
     public EntityAmphithereArrow(EntityType type, LivingEntity shooter, Level worldIn) {
-        super(type, shooter, worldIn);
+        this(type, shooter, worldIn, new ItemStack(IafItemRegistry.AMPHITHERE_ARROW.get()), null);
+    }
+
+    // Port: AbstractArrow constructors take the pickup stack and the weapon it was fired from
+    public EntityAmphithereArrow(EntityType type, LivingEntity shooter, Level worldIn, ItemStack pickupItemStack, @Nullable ItemStack firedFromWeapon) {
+        super(type, shooter, worldIn, pickupItemStack, firedFromWeapon);
         this.setBaseDamage(2.5F);
     }
 
 
-    @Override
-    public @NotNull Packet<ClientGamePacketListener> getAddEntityPacket() {
-        return NetworkHooks.getEntitySpawningPacket(this);
-    }
+    // Port: NetworkHooks.getEntitySpawningPacket removed, the vanilla add entity packet is used
 
     @Override
     public void tick() {
         super.tick();
-        if ((tickCount == 1 || this.tickCount % 70 == 0) && !this.inGround && !this.onGround()) {
+        if ((tickCount == 1 || this.tickCount % 70 == 0) && !this.isInGround() && !this.onGround()) {
             this.playSound(IafSoundRegistry.AMPHITHERE_GUST, 1, 1);
         }
-        if (level().isClientSide() && !this.inGround) {
+        if (level().isClientSide() && !this.isInGround()) {
             double d0 = this.random.nextGaussian() * 0.02D;
             double d1 = this.random.nextGaussian() * 0.02D;
             double d2 = this.random.nextGaussian() * 0.02D;
@@ -64,7 +61,7 @@ public class EntityAmphithereArrow extends AbstractArrow {
 
     @Override
     protected void doPostHurtEffects(LivingEntity living) {
-        living.hasImpulse = true;
+        living.needsSync = true; // Port: hasImpulse was renamed to needsSync
         double xRatio = this.getDeltaMovement().x;
         double zRatio = this.getDeltaMovement().z;
         float strength = -1.4F;
@@ -98,6 +95,12 @@ public class EntityAmphithereArrow extends AbstractArrow {
         } else {
             super.handleEntityEvent(id);
         }
+    }
+
+    // Port: AbstractArrow now keeps a pickup stack initialised from getDefaultPickupItem()
+    @Override
+    protected @NotNull ItemStack getDefaultPickupItem() {
+        return new ItemStack(IafItemRegistry.AMPHITHERE_ARROW.get());
     }
 
     @Override

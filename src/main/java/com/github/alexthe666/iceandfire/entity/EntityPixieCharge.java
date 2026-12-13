@@ -4,8 +4,6 @@ import com.github.alexthe666.iceandfire.IceAndFire;
 import com.github.alexthe666.iceandfire.enums.EnumParticles;
 import com.github.alexthe666.iceandfire.item.IafItemRegistry;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -19,8 +17,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.network.NetworkHooks;
-import net.minecraftforge.network.PlayMessages;
+import net.minecraft.server.level.ServerLevel;
 import org.jetbrains.annotations.NotNull;
 
 public class EntityPixieCharge extends Fireball {
@@ -28,19 +25,24 @@ public class EntityPixieCharge extends Fireball {
     public int ticksInAir;
     private final float[] rgb;
 
+    // Port: AbstractHurtingProjectile lost xPower/yPower/zPower (replaced by accelerationPower); this projectile
+    // keeps its own acceleration fields and the 1.20.1 constructor logic
+    public double xPower;
+    public double yPower;
+    public double zPower;
+
     public EntityPixieCharge(EntityType<? extends Fireball> t, Level worldIn) {
         super(t, worldIn);
         rgb = EntityPixie.PARTICLE_RGB[random.nextInt(EntityPixie.PARTICLE_RGB.length - 1)];
     }
 
-
-    public EntityPixieCharge(PlayMessages.SpawnEntity spawnEntity, Level worldIn) {
-        this(IafEntityRegistry.PIXIE_CHARGE.get(), worldIn);
-    }
+    // Port: the Forge client factory constructor (PlayMessages.SpawnEntity) was removed; the EntityType factory is used
 
     public EntityPixieCharge(EntityType<? extends Fireball> t, Level worldIn, double posX, double posY,
                              double posZ, double accelX, double accelY, double accelZ) {
-        super(t, posX, posY, posZ, accelX, accelY, accelZ, worldIn);
+        // Port: was super(t, posX, posY, posZ, accelX, accelY, accelZ, worldIn)
+        super(t, worldIn);
+        initHurtingProjectile(posX, posY, posZ, accelX, accelY, accelZ);
         double d0 = Math.sqrt(accelX * accelX + accelY * accelY + accelZ * accelZ);
         this.xPower = accelX / d0 * 0.07D;
         this.yPower = accelY / d0 * 0.07D;
@@ -50,7 +52,11 @@ public class EntityPixieCharge extends Fireball {
 
     public EntityPixieCharge(EntityType<? extends Fireball> t, Level worldIn, Player shooter,
                              double accelX, double accelY, double accelZ) {
-        super(t, shooter, accelX, accelY, accelZ, worldIn);
+        // Port: was super(t, shooter, accelX, accelY, accelZ, worldIn)
+        super(t, worldIn);
+        initHurtingProjectile(shooter.getX(), shooter.getY(), shooter.getZ(), accelX, accelY, accelZ);
+        this.setOwner(shooter);
+        this.setRot(shooter.getYRot(), shooter.getXRot());
         double d0 = Math.sqrt(accelX * accelX + accelY * accelY + accelZ * accelZ);
         this.xPower = accelX / d0 * 0.07D;
         this.yPower = accelY / d0 * 0.07D;
@@ -58,10 +64,19 @@ public class EntityPixieCharge extends Fireball {
         rgb = EntityPixie.PARTICLE_RGB[random.nextInt(EntityPixie.PARTICLE_RGB.length - 1)];
     }
 
-    @Override
-    public @NotNull Packet<ClientGamePacketListener> getAddEntityPacket() {
-        return NetworkHooks.getEntitySpawningPacket(this);
+    // Port: 1.20.1 AbstractHurtingProjectile(type, x, y, z, accelX, accelY, accelZ, level) constructor body
+    private void initHurtingProjectile(double x, double y, double z, double accelX, double accelY, double accelZ) {
+        this.snapTo(x, y, z, this.getYRot(), this.getXRot());
+        this.reapplyPosition();
+        double d0 = Math.sqrt(accelX * accelX + accelY * accelY + accelZ * accelZ);
+        if (d0 != 0.0D) {
+            this.xPower = accelX / d0 * 0.1D;
+            this.yPower = accelY / d0 * 0.1D;
+            this.zPower = accelZ / d0 * 0.1D;
+        }
     }
+
+    // Port: NetworkHooks.getEntitySpawningPacket removed, the vanilla add entity packet is used
 
     @Override
     protected boolean shouldBurn() {
@@ -88,12 +103,13 @@ public class EntityPixieCharge extends Fireball {
         if (this.level().isClientSide() || (shootingEntity == null || shootingEntity.isAlive()) && this.level().hasChunkAt(this.blockPosition())) {
             this.baseTick();
             if (this.shouldBurn()) {
-                this.setSecondsOnFire(1);
+                this.igniteForSeconds(1);
             }
 
             ++this.ticksInAir;
             HitResult raytraceresult = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
-            if (raytraceresult.getType() != HitResult.Type.MISS && !net.minecraftforge.event.ForgeEventFactory.onProjectileImpact(this, raytraceresult)) {
+            // Port: Forge's ProjectileImpactEvent has no Fabric equivalent
+            if (raytraceresult.getType() != HitResult.Type.MISS) {
                 this.onHit(raytraceresult);
             }
 
@@ -134,7 +150,7 @@ public class EntityPixieCharge extends Fireball {
                     if (entity instanceof LivingEntity) {
                         ((LivingEntity) entity).addEffect(new MobEffectInstance(MobEffects.LEVITATION, 100, 0));
                         ((LivingEntity) entity).addEffect(new MobEffectInstance(MobEffects.GLOWING, 100, 0));
-                        entity.hurt(level().damageSources().indirectMagic(shootingEntity, null), 5.0F);
+                        entity.hurtServer((ServerLevel) this.level(), level().damageSources().indirectMagic(shootingEntity, null), 5.0F);
                     }
                     if (this.level().isClientSide()) {
                         for (int i = 0; i < 20; ++i) {
@@ -143,7 +159,7 @@ public class EntityPixieCharge extends Fireball {
                     }
                     if (shootingEntity == null || !(shootingEntity instanceof Player) || !((Player) shootingEntity).isCreative()) {
                         if (random.nextInt(3) == 0) {
-                            this.spawnAtLocation(new ItemStack(IafItemRegistry.PIXIE_DUST.get(), 1), 0.45F);
+                            this.spawnAtLocation((ServerLevel) this.level(), new ItemStack(IafItemRegistry.PIXIE_DUST.get(), 1), 0.45F);
                         }
                     }
                 }

@@ -2,16 +2,13 @@ package com.github.alexthe666.iceandfire.entity;
 
 import com.github.alexthe666.iceandfire.item.IafItemRegistry;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.network.NetworkHooks;
-import net.minecraftforge.network.PlayMessages;
 import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.Nullable;
 
 public class EntitySeaSerpentArrow extends AbstractArrow {
 
@@ -27,25 +24,25 @@ public class EntitySeaSerpentArrow extends AbstractArrow {
         this.setBaseDamage(3F);
     }
 
-    public EntitySeaSerpentArrow(PlayMessages.SpawnEntity spawnEntity, Level world) {
-        this(IafEntityRegistry.SEA_SERPENT_ARROW.get(), world);
-    }
+    // Port: the Forge client factory constructor (PlayMessages.SpawnEntity) was removed; the EntityType factory is used
 
-    @Override
-    public @NotNull Packet<ClientGamePacketListener> getAddEntityPacket() {
-        return NetworkHooks.getEntitySpawningPacket(this);
-    }
+    // Port: NetworkHooks.getEntitySpawningPacket removed, the vanilla add entity packet is used
 
 
     public EntitySeaSerpentArrow(EntityType t, Level worldIn, LivingEntity shooter) {
-        super(t, shooter, worldIn);
+        this(t, worldIn, shooter, new ItemStack(IafItemRegistry.SEA_SERPENT_ARROW.get()), null);
+    }
+
+    // Port: AbstractArrow constructors take the pickup stack and the weapon it was fired from
+    public EntitySeaSerpentArrow(EntityType t, Level worldIn, LivingEntity shooter, ItemStack pickupItemStack, @Nullable ItemStack firedFromWeapon) {
+        super(t, shooter, worldIn, pickupItemStack, firedFromWeapon);
         this.setBaseDamage(3F);
     }
 
     @Override
     public void tick() {
         super.tick();
-        if (level().isClientSide() && !this.inGround) {
+        if (level().isClientSide() && !this.isInGround()) {
             double d0 = this.random.nextGaussian() * 0.02D;
             double d1 = this.random.nextGaussian() * 0.02D;
             double d2 = this.random.nextGaussian() * 0.02D;
@@ -61,6 +58,12 @@ public class EntitySeaSerpentArrow extends AbstractArrow {
     @Override
     public boolean isInWater() {
         return false;
+    }
+
+    // Port: AbstractArrow now keeps a pickup stack initialised from getDefaultPickupItem()
+    @Override
+    protected @NotNull ItemStack getDefaultPickupItem() {
+        return new ItemStack(IafItemRegistry.SEA_SERPENT_ARROW.get());
     }
 
     @Override
