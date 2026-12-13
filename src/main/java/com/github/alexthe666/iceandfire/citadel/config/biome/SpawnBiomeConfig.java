@@ -5,7 +5,7 @@ import com.google.common.reflect.TypeToken;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import net.minecraft.resources.Identifier;
-import net.minecraftforge.fml.loading.FMLPaths;
+import net.fabricmc.loader.api.FabricLoader;
 import org.apache.commons.io.FileUtils;
 
 import java.io.File;
@@ -40,20 +40,20 @@ public class SpawnBiomeConfig {
             try {
                 FileUtils.write(configFile, GSON.toJson(defaults));
             } catch (IOException e) {
-                Citadel.LOGGER.error("Spawn Biome Config: Could not write " + configFile, e);
+                IceAndFire.LOGGER.error("Spawn Biome Config: Could not write " + configFile, e);
             }
         }
         try {
             return GSON.fromJson(FileUtils.readFileToString(configFile), type);
         } catch (Exception e) {
-            Citadel.LOGGER.error("Spawn Biome Config: Could not load " + configFile, e);
+            IceAndFire.LOGGER.error("Spawn Biome Config: Could not load " + configFile, e);
         }
 
         return defaults;
     }
 
     private File getConfigDirFile() {
-        Path configPath = FMLPaths.CONFIGDIR.get();
+        Path configPath = FabricLoader.getInstance().getConfigDir(); // Port: FMLPaths.CONFIGDIR
         Path jsonPath = Paths.get(configPath.toAbsolutePath().toString(), fileName.getNamespace());
         return jsonPath.toFile();
     }

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "H": "#c:rods/wooden",
+    "M": "#c:ingots/copper"
+  },
+  "pattern": [
+    "MM",
+    "MH",
+    " H"
+  ],
+  "result": {
+    "id": "iceandfire:copper_axe"
+  },
+  "show_notification": true
+}

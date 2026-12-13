@@ -4,8 +4,8 @@ import com.github.alexthe666.iceandfire.entity.util.DragonUtils;
 import com.github.alexthe666.iceandfire.entity.util.IDragonProjectile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import com.mojang.serialization.Codec;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -13,17 +13,24 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.projectile.hurtingprojectile.Fireball;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.network.NetworkHooks;
+import java.util.List;
 import org.jetbrains.annotations.NotNull;
 
 import org.jspecify.annotations.Nullable;
 
 public abstract class EntityDragonCharge extends Fireball implements IDragonProjectile {
-
+    // Port: AbstractHurtingProjectile replaced xPower/yPower/zPower with a single accelerationPower in 1.20.5.
+    // The charges keep their own per-axis acceleration (and the "power" save key) to move exactly like before.
+    public double xPower;
+    public double yPower;
+    public double zPower;
 
     public EntityDragonCharge(EntityType<? extends Fireball> type, Level worldIn) {
         super(type, worldIn);
@@ -31,7 +38,10 @@ public abstract class EntityDragonCharge extends Fireball implements IDragonProj
 
     public EntityDragonCharge(EntityType<? extends Fireball> type, Level worldIn, double posX,
                               double posY, double posZ, double accelX, double accelY, double accelZ) {
-        super(type, posX, posY, posZ, accelX, accelY, accelZ, worldIn);
+        // Port: the 1.20 AbstractHurtingProjectile(type, x, y, z, accelX, accelY, accelZ, level) constructor
+        super(type, worldIn);
+        this.snapTo(posX, posY, posZ, this.getYRot(), this.getXRot());
+        this.reapplyPosition();
         double d0 = Math.sqrt(accelX * accelX + accelY * accelY + accelZ * accelZ);
         this.xPower = accelX / d0 * 0.07D;
         this.yPower = accelY / d0 * 0.07D;
@@ -40,7 +50,10 @@ public abstract class EntityDragonCharge extends Fireball implements IDragonProj
 
     public EntityDragonCharge(EntityType<? extends Fireball> type, Level worldIn,
                               EntityDragonBase shooter, double accelX, double accelY, double accelZ) {
-        super(type, shooter, accelX, accelY, accelZ, worldIn);
+        // Port: the 1.20 AbstractHurtingProjectile(type, shooter, accelX, accelY, accelZ, level) constructor
+        this(type, worldIn, shooter.getX(), shooter.getY(), shooter.getZ(), accelX, accelY, accelZ);
+        this.setOwner(shooter);
+        this.setRot(shooter.getYRot(), shooter.getXRot());
         double d0 = Math.sqrt(accelX * accelX + accelY * accelY + accelZ * accelZ);
         this.xPower = accelX / d0 * 0.07D;
         this.yPower = accelY / d0 * 0.07D;
@@ -55,11 +68,12 @@ public abstract class EntityDragonCharge extends Fireball implements IDragonProj
 
             HitResult raytraceresult = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitMob);
 
-            if (raytraceresult.getType() != HitResult.Type.MISS && !net.minecraftforge.event.ForgeEventFactory.onProjectileImpact(this, raytraceresult)) {
+            // Port: Forge's ProjectileImpactEvent was never canceled by the mod
+            if (raytraceresult.getType() != HitResult.Type.MISS /*&& !ForgeEventFactory.onProjectileImpact(this, raytraceresult)*/) {
                 this.onHit(raytraceresult);
             }
 
-            this.checkInsideBlocks();
+            this.applyEffectsFromBlocks();
             Vec3 vector3d = this.getDeltaMovement();
             double d0 = this.getX() + vector3d.x;
             double d1 = this.getY() + vector3d.y;
@@ -123,7 +137,8 @@ public abstract class EntityDragonCharge extends Fireball implements IDragonProj
                         }
                     }
                     if (shootingEntity instanceof LivingEntity) {
-                        this.doEnchantDamageEffects((LivingEntity) shootingEntity, entity);
+                        // Port: doEnchantDamageEffects(attacker, target)
+                        EnchantmentHelper.doPostAttackEffects((ServerLevel) this.level(), entity, this.damageSources().mobAttack((LivingEntity) shootingEntity));
                     }
                     this.remove(RemovalReason.DISCARDED);
                 }
@@ -155,8 +170,29 @@ public abstract class EntityDragonCharge extends Fireball implements IDragonProj
     }
 
     @Override
-    public boolean hurt(@NotNull DamageSource source, float amount) {
+    public boolean hurtServer(@NotNull ServerLevel level, @NotNull DamageSource source, float amount) {
         return false;
+    }
+
+    // Port: same "power" list as the 1.20 AbstractHurtingProjectile
+    @Override
+    protected void addAdditionalSaveData(@NotNull ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        ValueOutput.TypedOutputList<Double> power = output.list("power", Codec.DOUBLE);
+        power.add(this.xPower);
+        power.add(this.yPower);
+        power.add(this.zPower);
+    }
+
+    @Override
+    protected void readAdditionalSaveData(@NotNull ValueInput input) {
+        super.readAdditionalSaveData(input);
+        List<Double> power = input.listOrEmpty("power", Codec.DOUBLE).stream().toList();
+        if (power.size() == 3) {
+            this.xPower = power.get(0);
+            this.yPower = power.get(1);
+            this.zPower = power.get(2);
+        }
     }
 
     @Override
@@ -164,8 +200,5 @@ public abstract class EntityDragonCharge extends Fireball implements IDragonProj
         return 0F;
     }
 
-    @Override
-    public @NotNull Packet<ClientGamePacketListener> getAddEntityPacket() {
-        return NetworkHooks.getEntitySpawningPacket(this);
-    }
+    // Port: the NetworkHooks spawn packet override is not needed on Fabric
 }

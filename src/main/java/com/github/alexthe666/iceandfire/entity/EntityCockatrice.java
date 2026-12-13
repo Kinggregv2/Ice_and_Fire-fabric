@@ -1,5 +1,8 @@
 package com.github.alexthe666.iceandfire.entity;
 
+import net.minecraft.core.particles.ColorParticleOption;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import com.github.alexthe666.iceandfire.citadel.animation.Animation;
 import com.github.alexthe666.iceandfire.citadel.animation.AnimationHandler;
 import com.github.alexthe666.iceandfire.citadel.animation.IAnimatedEntity;
@@ -38,7 +41,7 @@ import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.OwnerHurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.OwnerHurtTargetGoal;
 import net.minecraft.world.entity.monster.Creeper;
-import net.minecraft.world.entity.monster.EnderMan;
+import net.minecraft.world.entity.monster.Enderman;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.zombie.ZombifiedPiglin;
 import net.minecraft.world.entity.player.Player;
@@ -112,7 +115,7 @@ public class EntityCockatrice extends TamableAnimal implements IAnimatedEntity, 
     }
 
     @Override
-    public int getExperienceReward() {
+    protected int getBaseExperienceReward(@NotNull ServerLevel level) {
         return 10;
     }
 
@@ -145,19 +148,20 @@ public class EntityCockatrice extends TamableAnimal implements IAnimatedEntity, 
                 if (entity instanceof Player) {
                     return !((Player) entity).isCreative() && !entity.isSpectator();
                 } else {
-                    return ((entity instanceof Enemy) && EntityCockatrice.this.isTame() && !(entity instanceof Creeper) && !(entity instanceof ZombifiedPiglin) && !(entity instanceof EnderMan) ||
+                    return ((entity instanceof Enemy) && EntityCockatrice.this.isTame() && !(entity instanceof Creeper) && !(entity instanceof ZombifiedPiglin) && !(entity instanceof Enderman) ||
                         ServerEvents.isCockatriceTarget(entity) && !ServerEvents.isChicken(entity));
                 }
             }
         }));
     }
 
+    // Port: hasRestriction/getRestrictCenter/getRestrictRadius -> hasHome/getHomePosition/getHomeRadius
     @Override
-    public boolean hasRestriction() {
+    public boolean hasHome() {
         return this.hasHomePosition &&
             this.getCommand() == 3 &&
             getHomeDimensionName().equals(DragonUtils.getDimensionName(this.level()))
-            || super.hasRestriction();
+            || super.hasHome();
     }
 
     @Override
@@ -166,13 +170,13 @@ public class EntityCockatrice extends TamableAnimal implements IAnimatedEntity, 
     }
 
     @Override
-    public @NotNull BlockPos getRestrictCenter() {
-        return this.hasHomePosition && this.getCommand() == 3 && homePos != null ? homePos.getPosition() : super.getRestrictCenter();
+    public @NotNull BlockPos getHomePosition() {
+        return this.hasHomePosition && this.getCommand() == 3 && homePos != null ? homePos.getPosition() : super.getHomePosition();
     }
 
     @Override
-    public float getRestrictRadius() {
-        return 30.0F;
+    public int getHomeRadius() {
+        return 30;
     }
 
     public String getHomeDimensionName() {
@@ -180,7 +184,7 @@ public class EntityCockatrice extends TamableAnimal implements IAnimatedEntity, 
     }
 
     @Override
-    public boolean isAlliedTo(@NotNull Entity entityIn) {
+    protected boolean considersEntityAsAlly(@NotNull Entity entityIn) {
         if (ServerEvents.isChicken(entityIn)) {
             return true;
         }
@@ -197,18 +201,19 @@ public class EntityCockatrice extends TamableAnimal implements IAnimatedEntity, 
             }
         }
 
-        return super.isAlliedTo(entityIn);
+        return super.considersEntityAsAlly(entityIn);
     }
 
+    // Port: hurt -> hurtServer
     @Override
-    public boolean hurt(DamageSource source, float damage) {
+    public boolean hurtServer(@NotNull ServerLevel level, @NotNull DamageSource source, float damage) {
         if (source.getEntity() != null && ServerEvents.doesScareCockatrice(source.getEntity())) {
             damage *= 5;
         }
         if (source == this.level().damageSources().inWall()) {
             return false;
         }
-        return super.hurt(source, damage);
+        return super.hurtServer(level, source, damage);
     }
 
     private boolean canUseStareOn(Entity entity) {
@@ -232,7 +237,7 @@ public class EntityCockatrice extends TamableAnimal implements IAnimatedEntity, 
     }
 
     @Override
-    public boolean doHurtTarget(@NotNull Entity entityIn) {
+    public boolean doHurtTarget(@NotNull ServerLevel level, @NotNull Entity entityIn) {
         if (this.isStaring()) {
             return false;
         }
@@ -256,14 +261,14 @@ public class EntityCockatrice extends TamableAnimal implements IAnimatedEntity, 
 
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(HEN, Boolean.FALSE);
-        this.entityData.define(STARING, Boolean.FALSE);
-        this.entityData.define(TARGET_ENTITY, 0);
-        this.entityData.define(TAMING_PLAYER, 0);
-        this.entityData.define(TAMING_LEVEL, 0);
-        this.entityData.define(COMMAND, 0);
+    protected void defineSynchedData(SynchedEntityData.@NotNull Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(HEN, Boolean.FALSE);
+        builder.define(STARING, Boolean.FALSE);
+        builder.define(TARGET_ENTITY, 0);
+        builder.define(TAMING_PLAYER, 0);
+        builder.define(TAMING_LEVEL, 0);
+        builder.define(COMMAND, 0);
     }
 
     public boolean hasTargetedEntity() {
@@ -338,7 +343,7 @@ public class EntityCockatrice extends TamableAnimal implements IAnimatedEntity, 
     }
 
     @Override
-    public void addAdditionalSaveData(@NotNull CompoundTag tag) {
+    public void addAdditionalSaveData(@NotNull ValueOutput tag) {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("Hen", this.isHen());
         tag.putBoolean("Staring", this.isStaring());
@@ -352,7 +357,7 @@ public class EntityCockatrice extends TamableAnimal implements IAnimatedEntity, 
     }
 
     @Override
-    public void readAdditionalSaveData(@NotNull CompoundTag tag) {
+    public void readAdditionalSaveData(@NotNull ValueInput tag) {
         super.readAdditionalSaveData(tag);
         this.setHen(tag.getBooleanOr("Hen", false));
         this.setStaring(tag.getBooleanOr("Staring", false));
@@ -389,8 +394,8 @@ public class EntityCockatrice extends TamableAnimal implements IAnimatedEntity, 
 
     @Override
     @Nullable
-    public SpawnGroupData finalizeSpawn(@NotNull ServerLevelAccessor worldIn, @NotNull DifficultyInstance difficultyIn, @NotNull EntitySpawnReason reason, @Nullable SpawnGroupData spawnDataIn, @Nullable CompoundTag dataTag) {
-        spawnDataIn = super.finalizeSpawn(worldIn, difficultyIn, reason, spawnDataIn, dataTag);
+    public SpawnGroupData finalizeSpawn(@NotNull ServerLevelAccessor worldIn, @NotNull DifficultyInstance difficultyIn, @NotNull EntitySpawnReason reason, @Nullable SpawnGroupData spawnDataIn) {
+        spawnDataIn = super.finalizeSpawn(worldIn, difficultyIn, reason, spawnDataIn);
         this.setHen(this.getRandom().nextBoolean());
         return spawnDataIn;
     }
@@ -452,7 +457,7 @@ public class EntityCockatrice extends TamableAnimal implements IAnimatedEntity, 
             if (stackInHand.is(IafItemTags.HEAL_COCKATRICE)) {
                 if (this.getHealth() < this.getMaxHealth()) {
                     this.heal(8);
-                    this.playSound(SoundEvents.GENERIC_EAT, 1, 1);
+                    this.playSound(SoundEvents.GENERIC_EAT.value(), 1, 1);
                     stackInHand.shrink(1);
                 }
                 return InteractionResult.SUCCESS;
@@ -460,13 +465,13 @@ public class EntityCockatrice extends TamableAnimal implements IAnimatedEntity, 
                 if (player.isShiftKeyDown()) {
                     if (this.hasHomePosition) {
                         this.hasHomePosition = false;
-                        player.displayClientMessage(Component.translatable("cockatrice.command.remove_home"), true);
+                        player.sendOverlayMessage(Component.translatable("cockatrice.command.remove_home")); // Port: displayClientMessage(.., true)
                         return InteractionResult.SUCCESS;
                     } else {
                         BlockPos pos = this.blockPosition();
                         this.homePos = new HomePosition(pos, this.level());
                         this.hasHomePosition = true;
-                        player.displayClientMessage(Component.translatable("cockatrice.command.new_home", pos.getX(), pos.getY(), pos.getZ(), homePos.getDimension()), true);
+                        player.sendOverlayMessage(Component.translatable("cockatrice.command.new_home", pos.getX(), pos.getY(), pos.getZ(), homePos.getDimension())); // Port: displayClientMessage(.., true)
                         return InteractionResult.SUCCESS;
                     }
                 } else {
@@ -474,7 +479,7 @@ public class EntityCockatrice extends TamableAnimal implements IAnimatedEntity, 
                     if (this.getCommand() > 3) {
                         this.setCommand(0);
                     }
-                    player.displayClientMessage(Component.translatable("cockatrice.command." + this.getCommand()), true);
+                    player.sendOverlayMessage(Component.translatable("cockatrice.command." + this.getCommand())); // Port: displayClientMessage(.., true)
                     this.playSound(SoundEvents.ZOMBIE_INFECT, 1, 1);
                     return InteractionResult.SUCCESS;
                 }
@@ -576,8 +581,8 @@ public class EntityCockatrice extends TamableAnimal implements IAnimatedEntity, 
                         attackStrength++;
                     }
                     attackTarget.addEffect(new MobEffectInstance(MobEffects.WITHER, 10, 2 + Math.min(1, attackStrength)));
-                    attackTarget.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 10, Math.min(4, attackStrength)));
-                    attackTarget.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 200, 0));
+                    attackTarget.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 10, Math.min(4, attackStrength)));
+                    attackTarget.addEffect(new MobEffectInstance(MobEffects.NAUSEA, 200, 0));
                     if (attackStrength >= 2 && attackTarget.tickCount % 40 == 0) {
                         attackTarget.hurt(this.level().damageSources().wither(), attackStrength - 1);
                     }
@@ -635,7 +640,7 @@ public class EntityCockatrice extends TamableAnimal implements IAnimatedEntity, 
 
                     while (d4 < d3) {
                         d4 += 1.8D - d5 + this.random.nextDouble() * (1.7D - d5);
-                        this.level().addParticle(ParticleTypes.ENTITY_EFFECT, this.getX() + d0 * d4, this.getY() + d1 * d4 + (double) this.getEyeHeight(), this.getZ() + d2 * d4, 0.0D, 0.0D, 0.0D);
+                        this.level().addParticle(ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, 0.0F, 0.0F, 0.0F), this.getX() + d0 * d4, this.getY() + d1 * d4 + (double) this.getEyeHeight(), this.getZ() + d2 * d4, 0.0D, 0.0D, 0.0D);
                     }
                 }
             }
@@ -706,6 +711,12 @@ public class EntityCockatrice extends TamableAnimal implements IAnimatedEntity, 
     }
 
     @Nullable
+    // Port: Animal#isFood is abstract now; 1.20.1 default
+    @Override
+    public boolean isFood(@NotNull ItemStack stack) {
+        return stack.is(Items.WHEAT);
+    }
+
     @Override
     public AgeableMob getBreedOffspring(@NotNull ServerLevel serverWorld, @NotNull AgeableMob ageable) {
         return null;

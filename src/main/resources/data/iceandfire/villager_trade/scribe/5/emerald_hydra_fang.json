@@ -1,0 +1,12 @@
+{
+  "gives": {
+    "id": "iceandfire:hydra_fang"
+  },
+  "max_uses": 20,
+  "reputation_discount": 0.05,
+  "wants": {
+    "id": "minecraft:emerald",
+    "count": 12
+  },
+  "xp": 3
+}

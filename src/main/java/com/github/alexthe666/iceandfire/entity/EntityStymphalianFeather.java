@@ -2,8 +2,6 @@ package com.github.alexthe666.iceandfire.entity;
 
 import com.github.alexthe666.iceandfire.IafConfig;
 import com.github.alexthe666.iceandfire.item.IafItemRegistry;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -16,9 +14,8 @@ import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
-import net.minecraftforge.common.ToolActions;
-import net.minecraftforge.network.NetworkHooks;
-import net.minecraftforge.network.PlayMessages;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.server.level.ServerLevel;
 import org.jetbrains.annotations.NotNull;
 
 public class EntityStymphalianFeather extends AbstractArrow {
@@ -28,25 +25,24 @@ public class EntityStymphalianFeather extends AbstractArrow {
     }
 
     public EntityStymphalianFeather(EntityType<? extends AbstractArrow> t, Level worldIn, LivingEntity shooter) {
-        super(t, shooter, worldIn);
+        // Port: AbstractArrow constructors take the pickup stack and the weapon it was fired from
+        super(t, shooter, worldIn, new ItemStack(IafItemRegistry.STYMPHALIAN_BIRD_FEATHER.get()), null);
         this.setBaseDamage(IafConfig.stymphalianBirdFeatherAttackStength);
     }
 
-    public EntityStymphalianFeather(PlayMessages.SpawnEntity spawnEntity, Level world) {
-        this(IafEntityRegistry.STYMPHALIAN_FEATHER.get(), world);
-    }
+    // Port: the Forge client factory constructor (PlayMessages.SpawnEntity) was removed; the EntityType factory is used
 
-    @Override
-    public @NotNull Packet<ClientGamePacketListener> getAddEntityPacket() {
-        return NetworkHooks.getEntitySpawningPacket(this);
-    }
+    // Port: NetworkHooks.getEntitySpawningPacket removed, the vanilla add entity packet is used
 
     @Override
     public void remove(@NotNull RemovalReason reason) {
         super.remove(reason);
         if (IafConfig.stymphalianBirdFeatherDropChance > 0) {
             if (this.level().isClientSide() && this.random.nextInt(IafConfig.stymphalianBirdFeatherDropChance) == 0) {
-                this.spawnAtLocation(getPickupItem(), 0.1F);
+                // Port: spawnAtLocation needs a ServerLevel now; in 1.20.1 it already did nothing on the client
+                if (this.level() instanceof ServerLevel serverLevel) {
+                    this.spawnAtLocation(serverLevel, getPickupItem(), 0.1F);
+                }
             }
         }
 
@@ -71,7 +67,8 @@ public class EntityStymphalianFeather extends AbstractArrow {
                 LivingEntity LivingEntity = (LivingEntity) entityHit.getEntity();
                 LivingEntity.setArrowCount(LivingEntity.getArrowCount() - 1);
                 ItemStack itemstack1 = LivingEntity.isUsingItem() ? LivingEntity.getUseItem() : ItemStack.EMPTY;
-                if (itemstack1.getItem().canPerformAction(itemstack1, ToolActions.SHIELD_BLOCK)) {
+                // Port: ToolActions.SHIELD_BLOCK -> items that block attacks have the BLOCKS_ATTACKS component
+                if (itemstack1.has(DataComponents.BLOCKS_ATTACKS)) {
                     damageShield(LivingEntity, 1.0F);
                 }
             }
@@ -80,26 +77,27 @@ public class EntityStymphalianFeather extends AbstractArrow {
     }
 
     protected void damageShield(LivingEntity entity, float damage) {
-        if (damage >= 3.0F && entity.getUseItem().getItem().canPerformAction(entity.getUseItem(), ToolActions.SHIELD_BLOCK)) {
+        if (damage >= 3.0F && entity.getUseItem().has(DataComponents.BLOCKS_ATTACKS)) {
             ItemStack copyBeforeUse = entity.getUseItem().copy();
             int i = 1 + Mth.floor(damage);
             InteractionHand Hand = entity.getUsedItemHand();
-            copyBeforeUse.hurtAndBreak(i, entity, (player1) -> {
-                player1.broadcastBreakEvent(Hand);
-            });
+            // Port: the break callback (broadcastBreakEvent) is handled by hurtAndBreak(int, LivingEntity, InteractionHand)
+            copyBeforeUse.hurtAndBreak(i, entity, Hand);
             if (entity.getUseItem().isEmpty()) {
-                if (entity instanceof Player) {
-                    net.minecraftforge.event.ForgeEventFactory.onPlayerDestroyItem((Player) entity, copyBeforeUse, Hand);
-                }
-
-                if (Hand == net.minecraft.world.InteractionHand.MAIN_HAND) {
-                    this.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
-                } else {
-                    this.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
-                }
-                this.playSound(SoundEvents.SHIELD_BREAK, 0.8F, 0.8F + this.level().random.nextFloat() * 0.4F);
+                // Port: Forge's ForgeEventFactory.onPlayerDestroyItem event has no Fabric equivalent
+                // Port: Entity#setItemSlot (a no-op for non-living entities in 1.20.1) no longer exists on the
+                // arrow; the original calls were:
+                // if (Hand == InteractionHand.MAIN_HAND) this.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+                // else this.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+                this.playSound(SoundEvents.SHIELD_BREAK.value(), 0.8F, 0.8F + this.level().getRandom().nextFloat() * 0.4F);
             }
         }
+    }
+
+    // Port: AbstractArrow now keeps a pickup stack initialised from getDefaultPickupItem()
+    @Override
+    protected @NotNull ItemStack getDefaultPickupItem() {
+        return new ItemStack(IafItemRegistry.STYMPHALIAN_BIRD_FEATHER.get());
     }
 
     @Override

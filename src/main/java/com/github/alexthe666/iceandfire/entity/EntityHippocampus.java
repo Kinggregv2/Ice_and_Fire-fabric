@@ -1,5 +1,10 @@
 package com.github.alexthe666.iceandfire.entity;
 
+import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
+import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import com.github.alexthe666.iceandfire.citadel.animation.Animation;
 import com.github.alexthe666.iceandfire.citadel.animation.AnimationHandler;
 import com.github.alexthe666.iceandfire.citadel.animation.IAnimatedEntity;
@@ -18,8 +23,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -45,7 +48,6 @@ import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
@@ -53,17 +55,13 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.fluids.FluidType;
-import net.minecraftforge.items.wrapper.InvWrapper;
-import net.minecraftforge.network.NetworkHooks;
 import org.jetbrains.annotations.NotNull;
 
 import org.jspecify.annotations.Nullable;
 
-public class EntityHippocampus extends TamableAnimal implements ISyncMount, IAnimatedEntity, ICustomMoveController, ContainerListener, Saddleable {
+// Port: net.minecraft.world.ContainerListener and Saddleable no longer exist; containerChanged is called by
+// ListenedContainer and the saddle methods are kept (used by the SaddleItem logic in mobInteract)
+public class EntityHippocampus extends TamableAnimal implements ISyncMount, IAnimatedEntity, ICustomMoveController {
 
     public static final int INV_SLOT_SADDLE = 0;
     public static final int INV_SLOT_CHEST = 1;
@@ -88,14 +86,14 @@ public class EntityHippocampus extends TamableAnimal implements ISyncMount, IAni
     public float sitProgress;
     private int animationTick;
     private Animation currentAnimation;
-    private LazyOptional<?> itemHandler = null;
+    // Port: the Forge item handler capability (LazyOptional<InvWrapper> itemHandler) has no Fabric equivalent for entities
 
     public EntityHippocampus(EntityType<? extends EntityHippocampus> entityType, Level worldIn) {
         super(entityType, worldIn);
         ANIMATION_SPEAK = Animation.create(15);
         this.setPathfindingMalus(PathType.WATER, 0.0F);
         this.moveControl = new EntityHippocampus.HippoMoveControl(this);
-        this.setMaxUpStep(1F);
+        this.getAttribute(Attributes.STEP_HEIGHT).setBaseValue(1F); // Port: setMaxUpStep -> step height attribute
         if (worldIn.isClientSide()) {
             tail_buffer = new ChainBuffer();
         }
@@ -141,11 +139,11 @@ public class EntityHippocampus extends TamableAnimal implements ISyncMount, IAni
     }
 
     protected void addBehaviourGoals() {
-        this.goalSelector.addGoal(0, new TemptGoal(this, 1.0D, Ingredient.of(IafItemTags.TEMPT_HIPPOCAMPUS), false));
+        this.goalSelector.addGoal(0, new TemptGoal(this, 1.0D, stack -> stack.is(IafItemTags.TEMPT_HIPPOCAMPUS), false));
     }
 
     @Override
-    public int getExperienceReward() {
+    protected int getBaseExperienceReward(@NotNull ServerLevel level) {
         return 2;
     }
 
@@ -154,18 +152,18 @@ public class EntityHippocampus extends TamableAnimal implements ISyncMount, IAni
         return this.level().getBlockState(pos.below()).is(Blocks.WATER) ? 10.0F : this.level().getMaxLocalRawBrightness(pos) - 0.5F;
     }
 
-    @Override
-    public @NotNull MobType getMobType() {
-        return MobType.WATER;
-    }
+    // Port: MobType was removed. MobType.WATER made the hippocampus breathe under water (canBreatheUnderwater below)
+    // and sensitive to Impaling (entity type tag minecraft:aquatic, see the data tags)
+    // public @NotNull MobType getMobType() { return MobType.WATER; }
 
+    // Port: Forge's isPushedByFluid(FluidType) delegated to this vanilla method
     @Override
-    public boolean isPushedByFluid(FluidType fluid) {
+    public boolean isPushedByFluid() {
         return false;
     }
 
     @Override
-    public boolean isAlliedTo(@NotNull Entity entityIn) {
+    protected boolean considersEntityAsAlly(@NotNull Entity entityIn) {
         if (this.isTame()) {
             LivingEntity livingentity = this.getOwner();
             if (entityIn == livingentity) {
@@ -179,17 +177,17 @@ public class EntityHippocampus extends TamableAnimal implements ISyncMount, IAni
             }
         }
 
-        return super.isAlliedTo(entityIn);
+        return super.considersEntityAsAlly(entityIn);
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(VARIANT, 0);
-        this.entityData.define(ARMOR, 0);
-        this.entityData.define(SADDLE, Boolean.FALSE);
-        this.entityData.define(CHESTED, Boolean.FALSE);
-        this.entityData.define(CONTROL_STATE, (byte) 0);
+    protected void defineSynchedData(SynchedEntityData.@NotNull Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(VARIANT, 0);
+        builder.define(ARMOR, 0);
+        builder.define(SADDLE, Boolean.FALSE);
+        builder.define(CHESTED, Boolean.FALSE);
+        builder.define(CONTROL_STATE, (byte) 0);
     }
 
     @Override
@@ -211,7 +209,7 @@ public class EntityHippocampus extends TamableAnimal implements ISyncMount, IAni
     }
 
     @Override
-    public @NotNull ItemStack equipItemIfPossible(@Nullable ItemStack itemStackIn) {
+    public @NotNull ItemStack equipItemIfPossible(@NotNull ServerLevel level, @Nullable ItemStack itemStackIn) {
         if (itemStackIn == null)
             return ItemStack.EMPTY;
         EquipmentSlot equipmentSlot = getEquipmentSlotForItem(itemStackIn);
@@ -225,19 +223,20 @@ public class EntityHippocampus extends TamableAnimal implements ISyncMount, IAni
     }
 
     @Override
-    protected void dropEquipment() {
-        super.dropEquipment();
+    protected void dropEquipment(@NotNull ServerLevel level) {
+        super.dropEquipment(level);
         if (inventory != null && !this.level().isClientSide()) {
             for (int i = 0; i < this.inventory.getContainerSize(); ++i) {
                 ItemStack itemstack = this.inventory.getItem(i);
-                if (!itemstack.isEmpty() && !EnchantmentHelper.hasVanishingCurse(itemstack)) {
-                    this.spawnAtLocation(itemstack);
+                // Port: hasVanishingCurse -> PREVENT_EQUIPMENT_DROP enchantment effect
+                if (!itemstack.isEmpty() && !EnchantmentHelper.has(itemstack, EnchantmentEffectComponents.PREVENT_EQUIPMENT_DROP)) {
+                    this.spawnAtLocation(level, itemstack);
                 }
             }
         }
         if (this.isChested()) {
             if (!this.level().isClientSide()) {
-                this.spawnAtLocation(Blocks.CHEST);
+                this.spawnAtLocation(level, Blocks.CHEST);
             }
             this.setChested(false);
         }
@@ -247,7 +246,7 @@ public class EntityHippocampus extends TamableAnimal implements ISyncMount, IAni
         for (int i = 3; i < 18; i++) {
             if (!inventory.getItem(i).isEmpty()) {
                 if (!level().isClientSide()) {
-                    this.spawnAtLocation(inventory.getItem(i), 1);
+                    this.spawnAtLocation((ServerLevel) this.level(), inventory.getItem(i), 1);
                 }
                 inventory.removeItemNoUpdate(i);
             }
@@ -325,13 +324,13 @@ public class EntityHippocampus extends TamableAnimal implements ISyncMount, IAni
         Vec2 vec2 = this.getRiddenRotation(player);
         this.setRot(vec2.y, vec2.x);
         this.yRotO = this.yBodyRot = this.yHeadRot = this.getYRot();
-        if (this.isControlledByLocalInstance()) {
+        if (this.isLocalInstanceAuthoritative()) { // Port: isControlledByLocalInstance
             Vec3 vec3 = this.getDeltaMovement();
 
             if (this.isGoingUp()) {
                 if (!this.isInWater() && this.onGround()) {
                     this.jumpFromGround();
-                    net.minecraftforge.common.ForgeHooks.onLivingJump(this);
+                    // Port: ForgeHooks.onLivingJump (Forge LivingJumpEvent) has no Fabric equivalent
                 } else if (this.isInWater()) {
                     this.setDeltaMovement(vec3.add(0, 0.04F, 0));
                 }
@@ -380,39 +379,35 @@ public class EntityHippocampus extends TamableAnimal implements ISyncMount, IAni
     }
 
     @Override
-    public void addAdditionalSaveData(@NotNull CompoundTag compound) {
+    public void addAdditionalSaveData(@NotNull ValueOutput compound) {
         super.addAdditionalSaveData(compound);
         compound.putInt("Variant", this.getVariant());
         compound.putBoolean("Chested", this.isChested());
         compound.putBoolean("Saddled", this.isSaddled());
         compound.putInt("Armor", this.getArmor());
-        ListTag nbttaglist = new ListTag();
+        // Port: same "Items" list of stacks with a "Slot" byte, written through ItemStackWithSlot
+        ValueOutput.TypedOutputList<ItemStackWithSlot> nbttaglist = compound.list("Items", ItemStackWithSlot.CODEC);
         for (int i = 0; i < this.inventory.getContainerSize(); ++i) {
             ItemStack itemstack = this.inventory.getItem(i);
             if (!itemstack.isEmpty()) {
-                CompoundTag CompoundNBT = new CompoundTag();
-                CompoundNBT.putByte("Slot", (byte) i);
-                itemstack.save(CompoundNBT);
-                nbttaglist.add(CompoundNBT);
+                nbttaglist.add(new ItemStackWithSlot(i, itemstack));
             }
         }
-        compound.put("Items", nbttaglist);
     }
 
     @Override
-    public void readAdditionalSaveData(@NotNull CompoundTag compound) {
+    public void readAdditionalSaveData(@NotNull ValueInput compound) {
         super.readAdditionalSaveData(compound);
         this.setVariant(compound.getIntOr("Variant", 0));
         this.setChested(compound.getBooleanOr("Chested", false));
         this.setSaddled(compound.getBooleanOr("Saddled", false));
         this.setArmor(compound.getIntOr("Armor", 0));
         if (inventory != null) {
-            ListTag nbttaglist = compound.getListOrEmpty("Items");
+            ValueInput.TypedInputList<ItemStackWithSlot> nbttaglist = compound.listOrEmpty("Items", ItemStackWithSlot.CODEC);
             this.createInventory();
-            for (int i = 0; i < nbttaglist.size(); ++i) {
-                CompoundTag CompoundNBT = nbttaglist.getCompoundOrEmpty(i);
-                int j = CompoundNBT.getByteOr("Slot", (byte) 0) & 255;
-                this.inventory.setItem(j, ItemStack.of(CompoundNBT));
+            for (ItemStackWithSlot CompoundNBT : nbttaglist) {
+                int j = CompoundNBT.slot() & 255;
+                this.inventory.setItem(j, CompoundNBT.stack());
             }
         }
     }
@@ -423,9 +418,11 @@ public class EntityHippocampus extends TamableAnimal implements ISyncMount, IAni
 
     protected void createInventory() {
         SimpleContainer simplecontainer = this.inventory;
-        this.inventory = new SimpleContainer(this.getInventorySize());
+        this.inventory = new ListenedContainer(this.getInventorySize());
         if (simplecontainer != null) {
-            simplecontainer.removeListener(this);
+            if (simplecontainer instanceof ListenedContainer listened) {
+                listened.removeListener(this);
+            }
             int i = Math.min(simplecontainer.getContainerSize(), this.inventory.getContainerSize());
 
             for (int j = 0; j < i; ++j) {
@@ -436,9 +433,8 @@ public class EntityHippocampus extends TamableAnimal implements ISyncMount, IAni
             }
         }
 
-        this.inventory.addListener(this);
+        ((ListenedContainer) this.inventory).addListener(this);
         this.updateContainerEquipment();
-        this.itemHandler = LazyOptional.of(() -> new InvWrapper(this.inventory));
     }
 
     protected void updateContainerEquipment() {
@@ -449,33 +445,18 @@ public class EntityHippocampus extends TamableAnimal implements ISyncMount, IAni
         }
     }
 
-    @Override
-    public <T> @NotNull LazyOptional<T> getCapability(@NotNull Capability<T> capability, @Nullable Direction facing) {
-        if (this.isAlive() && capability == ForgeCapabilities.ITEM_HANDLER && itemHandler != null)
-            return itemHandler.cast();
-        return super.getCapability(capability, facing);
-    }
-
-    @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        if (itemHandler != null) {
-            LazyOptional<?> oldHandler = itemHandler;
-            itemHandler = null;
-            oldHandler.invalidate();
-        }
-    }
+    // Port: getCapability(ITEM_HANDLER) / invalidateCaps exposed the inventory to other Forge mods; no Fabric equivalent
 
     public boolean hasInventoryChanged(Container pInventory) {
         return this.inventory != pInventory;
     }
 
-    @Override
+    // Port: was Saddleable#isSaddleable
     public boolean isSaddleable() {
         return this.isAlive() && !this.isBaby() && this.isTame();
     }
 
-    @Override
+    // Port: was Saddleable#equipSaddle
     public void equipSaddle(@Nullable SoundSource pSource) {
         this.inventory.setItem(0, new ItemStack(Items.SADDLE));
     }
@@ -524,8 +505,8 @@ public class EntityHippocampus extends TamableAnimal implements ISyncMount, IAni
 
     @Override
     @Nullable
-    public SpawnGroupData finalizeSpawn(@NotNull ServerLevelAccessor worldIn, @NotNull DifficultyInstance difficultyIn, @NotNull EntitySpawnReason reason, @Nullable SpawnGroupData spawnDataIn, @Nullable CompoundTag dataTag) {
-        SpawnGroupData data = super.finalizeSpawn(worldIn, difficultyIn, reason, spawnDataIn, dataTag);
+    public SpawnGroupData finalizeSpawn(@NotNull ServerLevelAccessor worldIn, @NotNull DifficultyInstance difficultyIn, @NotNull EntitySpawnReason reason, @Nullable SpawnGroupData spawnDataIn) {
+        SpawnGroupData data = super.finalizeSpawn(worldIn, difficultyIn, reason, spawnDataIn);
         this.setVariant(this.getRandom().nextInt(6));
         return data;
     }
@@ -566,14 +547,16 @@ public class EntityHippocampus extends TamableAnimal implements ISyncMount, IAni
         return null;
     }
 
+    // Port: Forge's canDrownInFluidType(FluidType) -> false; together with MobType.WATER this meant the
+    // hippocampus never drowns
     @Override
-    public boolean canDrownInFluidType(FluidType type) {
-        return false;
+    public boolean canBreatheUnderwater() {
+        return true;
     }
 
     @Override
     public void travel(@NotNull Vec3 pTravelVector) {
-        if (this.isControlledByLocalInstance() && this.isInWater()) {
+        if (this.isLocalInstanceAuthoritative() && this.isInWater()) { // Port: isControlledByLocalInstance
             this.moveRelative(0.1F, pTravelVector);
             this.move(MoverType.SELF, this.getDeltaMovement());
             this.setDeltaMovement(this.getDeltaMovement().scale(0.9D));
@@ -610,7 +593,7 @@ public class EntityHippocampus extends TamableAnimal implements ISyncMount, IAni
         if (itemstack.is(IafItemTags.BREED_HIPPOCAMPUS) && this.getAge() == 0 && !isInLove()) {
             this.setOrderedToSit(false);
             this.setInLove(player);
-            this.playSound(SoundEvents.GENERIC_EAT, 1, 1);
+            this.playSound(SoundEvents.GENERIC_EAT.value(), 1, 1);
             if (!player.isCreative()) {
                 itemstack.shrink(1);
             }
@@ -620,9 +603,9 @@ public class EntityHippocampus extends TamableAnimal implements ISyncMount, IAni
         if (itemstack.is(IafItemTags.HEAL_HIPPOCAMPUS)) {
             if (!level().isClientSide()) {
                 this.heal(5);
-                this.playSound(SoundEvents.GENERIC_EAT, 1, 1);
+                this.playSound(SoundEvents.GENERIC_EAT.value(), 1, 1);
                 for (int i = 0; i < 3; i++) {
-                    this.level().addParticle(new ItemParticleOption(ParticleTypes.ITEM, itemstack), this.getX() + this.random.nextFloat() * this.getBbWidth() * 2.0F - this.getBbWidth(), this.getY() + this.random.nextFloat() * this.getBbHeight(), this.getZ() + this.random.nextFloat() * this.getBbWidth() * 2.0F - this.getBbWidth(), 0, 0, 0);
+                    this.level().addParticle(new ItemParticleOption(ParticleTypes.ITEM, ItemStackTemplate.fromNonEmptyStack(itemstack)), this.getX() + this.random.nextFloat() * this.getBbWidth() * 2.0F - this.getBbWidth(), this.getY() + this.random.nextFloat() * this.getBbHeight(), this.getZ() + this.random.nextFloat() * this.getBbWidth() * 2.0F - this.getBbWidth(), 0, 0, 0);
                 }
                 if (!player.isCreative()) {
                     itemstack.shrink(1);
@@ -645,14 +628,27 @@ public class EntityHippocampus extends TamableAnimal implements ISyncMount, IAni
         // Inventory
         if (isOwnedBy(player) && itemstack.isEmpty() && player.isShiftKeyDown()) {
             this.openInventory(player);
-            return InteractionResult.sidedSuccess(this.level().isClientSide());
+            return this.level().isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME; // Port: sidedSuccess
         }
         // Riding
         if (isOwnedBy(player) && this.isSaddled() && !this.isBaby() && !player.isPassenger()) {
             doPlayerRide(player);
             return InteractionResult.SUCCESS;
         }
-        return super.mobInteract(player, hand);
+        InteractionResult result = super.mobInteract(player, hand);
+        // Port: the Saddleable interface is gone; 1.20.1 SaddleItem#interactLivingEntity ran when the mob interaction
+        // did not consume the click
+        if (!result.consumesAction() && itemstack.is(Items.SADDLE) && this.isAlive()) {
+            if (!this.isSaddled() && this.isSaddleable()) {
+                if (!player.level().isClientSide()) {
+                    this.equipSaddle(SoundSource.NEUTRAL);
+                    this.level().gameEvent(this, GameEvent.EQUIP, this.position());
+                    itemstack.shrink(1);
+                }
+                return player.level().isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
+            }
+        }
+        return result;
     }
 
     protected void doPlayerRide(Player pPlayer) {
@@ -666,7 +662,7 @@ public class EntityHippocampus extends TamableAnimal implements ISyncMount, IAni
 
     public void openInventory(Player player) {
         if (!this.level().isClientSide())
-            NetworkHooks.openScreen((ServerPlayer) player, getMenuProvider());
+            player.openMenu(getMenuProvider()); // Port: NetworkHooks.openScreen
         IceAndFire.PROXY.setReferencedMob(this);
     }
 
@@ -733,14 +729,45 @@ public class EntityHippocampus extends TamableAnimal implements ISyncMount, IAni
         return 5; // TODO :: Introduce upgrade item?
     }
 
-    @Override
+    // Port: was ContainerListener#containerChanged
     public void containerChanged(@NotNull Container pInvBasic) {
         boolean flag = this.isSaddled();
         this.updateContainerEquipment();
         if (this.tickCount > 20 && !flag && this.isSaddled()) {
-            this.playSound(SoundEvents.HORSE_SADDLE, 0.5F, 1.0F);
+            this.playSound(SoundEvents.HORSE_SADDLE.value(), 0.5F, 1.0F);
         }
 
+    }
+
+    /**
+     * Port: SimpleContainer no longer has listeners; this restores the 1.20.1 behaviour of calling
+     * containerChanged from setChanged().
+     */
+    static class ListenedContainer extends SimpleContainer {
+        @Nullable
+        private EntityHippocampus listener;
+
+        ListenedContainer(int size) {
+            super(size);
+        }
+
+        void addListener(EntityHippocampus listener) {
+            this.listener = listener;
+        }
+
+        void removeListener(EntityHippocampus listener) {
+            if (this.listener == listener) {
+                this.listener = null;
+            }
+        }
+
+        @Override
+        public void setChanged() {
+            super.setChanged();
+            if (this.listener != null) {
+                this.listener.containerChanged(this);
+            }
+        }
     }
 
     /**
