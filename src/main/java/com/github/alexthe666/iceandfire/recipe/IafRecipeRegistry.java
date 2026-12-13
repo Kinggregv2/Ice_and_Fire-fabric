@@ -4,36 +4,38 @@ import com.github.alexthe666.iceandfire.IceAndFire;
 import com.github.alexthe666.iceandfire.entity.*;
 import com.github.alexthe666.iceandfire.item.IafItemRegistry;
 import net.minecraft.core.Position;
-import net.minecraft.core.dispenser.AbstractProjectileDispenseBehavior;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.fabricmc.fabric.api.recipe.v1.sync.RecipeSynchronization;
+import net.minecraft.core.Holder;
 import net.minecraft.world.item.alchemy.Potion;
-import net.minecraft.world.item.alchemy.PotionUtils;
-import net.minecraft.world.item.alchemy.Potions;
-import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.DispenserBlock;
-import net.minecraftforge.common.brewing.BrewingRecipeRegistry;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import com.github.alexthe666.iceandfire.compat.forge.DeferredRegister;
 import com.github.alexthe666.iceandfire.compat.forge.RegistryObject;
 
-@Mod.EventBusSubscriber(bus = Mod.EventBusSubscriber.Bus.MOD)
 public class IafRecipeRegistry {
     public static final DeferredRegister<RecipeType<?>> RECIPE_TYPE = DeferredRegister.create(Registries.RECIPE_TYPE, IceAndFire.MODID);
-    public static final RegistryObject<RecipeType<DragonForgeRecipe>> DRAGON_FORGE_TYPE = RECIPE_TYPE.register("dragonforge", () -> RecipeType.simple(Identifier.fromNamespaceAndPath(IceAndFire.MODID, "dragonforge")));
+    public static final RegistryObject<RecipeType<DragonForgeRecipe>> DRAGON_FORGE_TYPE = RECIPE_TYPE.register("dragonforge", () -> new RecipeType<DragonForgeRecipe>() {
+        // Port: RecipeType.simple(id) was removed
+        @Override
+        public String toString() {
+            return Identifier.fromNamespaceAndPath(IceAndFire.MODID, "dragonforge").toString();
+        }
+    });
 
-    @SubscribeEvent
-    public static void preInit(FMLCommonSetupEvent event) {
-        event.enqueueWork(() -> {
-            DispenserBlock.registerBehavior(IafItemRegistry.STYMPHALIAN_ARROW.get(), new AbstractProjectileDispenseBehavior() {
+    /** Port: was a FMLCommonSetupEvent listener (enqueueWork); IceAndFire#onInitialize calls this. */
+    public static void init() {
+        // Port: Fabric only sends recipes of opted-in serializers to clients (the forge GUI/JEI need them)
+        RecipeSynchronization.synchronizeRecipeSerializer(IafRecipeSerializers.DRAGONFORGE_SERIALIZER.get());
+        {
+            DispenserBlock.registerBehavior(IafItemRegistry.STYMPHALIAN_ARROW.get(), new LegacyProjectileDispenseBehavior() {
                 /**
                  * Return the projectile entity spawned by this dispense behavior.
                  */
@@ -46,7 +48,7 @@ public class IafRecipeRegistry {
                     return entityarrow;
                 }
             });
-            DispenserBlock.registerBehavior(IafItemRegistry.AMPHITHERE_ARROW.get(), new AbstractProjectileDispenseBehavior() {
+            DispenserBlock.registerBehavior(IafItemRegistry.AMPHITHERE_ARROW.get(), new LegacyProjectileDispenseBehavior() {
                 /**
                  * Return the projectile entity spawned by this dispense behavior.
                  */
@@ -58,7 +60,7 @@ public class IafRecipeRegistry {
                     return entityarrow;
                 }
             });
-            DispenserBlock.registerBehavior(IafItemRegistry.SEA_SERPENT_ARROW.get(), new AbstractProjectileDispenseBehavior() {
+            DispenserBlock.registerBehavior(IafItemRegistry.SEA_SERPENT_ARROW.get(), new LegacyProjectileDispenseBehavior() {
                 /**
                  * Return the projectile entity spawned by this dispense behavior.
                  */
@@ -70,7 +72,7 @@ public class IafRecipeRegistry {
                     return entityarrow;
                 }
             });
-            DispenserBlock.registerBehavior(IafItemRegistry.DRAGONBONE_ARROW.get(), new AbstractProjectileDispenseBehavior() {
+            DispenserBlock.registerBehavior(IafItemRegistry.DRAGONBONE_ARROW.get(), new LegacyProjectileDispenseBehavior() {
                 /**
                  * Return the projectile entity spawned by this dispense behavior.
                  */
@@ -82,7 +84,7 @@ public class IafRecipeRegistry {
                     return entityarrow;
                 }
             });
-            DispenserBlock.registerBehavior(IafItemRegistry.HYDRA_ARROW.get(), new AbstractProjectileDispenseBehavior() {
+            DispenserBlock.registerBehavior(IafItemRegistry.HYDRA_ARROW.get(), new LegacyProjectileDispenseBehavior() {
                 /**
                  * Return the projectile entity spawned by this dispense behavior.
                  */
@@ -94,7 +96,7 @@ public class IafRecipeRegistry {
                     return entityarrow;
                 }
             });
-            DispenserBlock.registerBehavior(IafItemRegistry.HIPPOGRYPH_EGG.get(), new AbstractProjectileDispenseBehavior() {
+            DispenserBlock.registerBehavior(IafItemRegistry.HIPPOGRYPH_EGG.get(), new LegacyProjectileDispenseBehavior() {
                 /**
                  * Return the projectile entity spawned by this dispense behavior.
                  */
@@ -104,7 +106,7 @@ public class IafRecipeRegistry {
                         position.y(), position.z(), stackIn);
                 }
             });
-            DispenserBlock.registerBehavior(IafItemRegistry.ROTTEN_EGG.get(), new AbstractProjectileDispenseBehavior() {
+            DispenserBlock.registerBehavior(IafItemRegistry.ROTTEN_EGG.get(), new LegacyProjectileDispenseBehavior() {
                 /**
                  * Return the projectile entity spawned by this dispense behavior.
                  */
@@ -114,7 +116,7 @@ public class IafRecipeRegistry {
                         position.z(), worldIn);
                 }
             });
-            DispenserBlock.registerBehavior(IafItemRegistry.DEATHWORM_EGG.get(), new AbstractProjectileDispenseBehavior() {
+            DispenserBlock.registerBehavior(IafItemRegistry.DEATHWORM_EGG.get(), new LegacyProjectileDispenseBehavior() {
                 /**
                  * Return the projectile entity spawned by this dispense behavior.
                  */
@@ -124,7 +126,7 @@ public class IafRecipeRegistry {
                         position.z(), worldIn, false);
                 }
             });
-            DispenserBlock.registerBehavior(IafItemRegistry.DEATHWORM_EGG_GIGANTIC.get(), new AbstractProjectileDispenseBehavior() {
+            DispenserBlock.registerBehavior(IafItemRegistry.DEATHWORM_EGG_GIGANTIC.get(), new LegacyProjectileDispenseBehavior() {
                 /**
                  * Return the projectile entity spawned by this dispense behavior.
                  */
@@ -135,11 +137,13 @@ public class IafRecipeRegistry {
                 }
             });
 
-            BrewingRecipeRegistry.addRecipe(Ingredient.of(createPotion(Potions.WATER).getItem()), Ingredient.of(IafItemRegistry.SHINY_SCALES.get()), createPotion(Potions.WATER_BREATHING));
-        });
+            // Port: brewing recipes are data driven now:
+            // BrewingRecipeRegistry.addRecipe(Ingredient.of(createPotion(Potions.WATER).getItem()), Ingredient.of(IafItemRegistry.SHINY_SCALES.get()), createPotion(Potions.WATER_BREATHING));
+            // is data/iceandfire/recipe/brewing/potion_water_breathing_shiny_scales.json (input: any minecraft:potion, like the Forge ingredient)
+        }
     }
 
-    public static ItemStack createPotion(Potion potion) {
-        return PotionUtils.setPotion(new ItemStack(Items.POTION), potion);
+    public static ItemStack createPotion(Holder<Potion> potion) {
+        return PotionContents.createItemStack(Items.POTION, potion);
     }
 }
