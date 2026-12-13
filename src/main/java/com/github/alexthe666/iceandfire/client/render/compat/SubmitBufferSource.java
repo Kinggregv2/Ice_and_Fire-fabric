@@ -158,4 +158,33 @@ public class SubmitBufferSource implements MultiBufferSource {
     public void drawText(Font font, FormattedCharSequence text, float x, float y, int color, boolean dropShadow, PoseStack local, Font.DisplayMode mode, int backgroundColor, int light) {
         collector.submitText(worldPose(local), x, y, text, dropShadow, mode, light, color, backgroundColor, 0);
     }
+
+    /**
+     * Port of {@code Minecraft.getInstance().getItemRenderer().renderStatic(ItemStack, ItemDisplayContext, int, int, PoseStack, MultiBufferSource, Level, int)}.
+     */
+    public static void renderStatic(ItemStack stack, ItemDisplayContext context, int light, int overlay, PoseStack poseStack, MultiBufferSource buffer, @Nullable Level level, int seed) {
+        ((SubmitBufferSource) buffer).renderItem(stack, context, light, overlay, poseStack, level, seed);
+    }
+
+    /**
+     * Port of {@code Minecraft.getInstance().getBlockRenderer().renderSingleBlock(BlockState, PoseStack, MultiBufferSource, int, int)}.
+     */
+    public static void renderSingleBlock(BlockState state, PoseStack poseStack, MultiBufferSource buffer, int light, int overlay) {
+        ((SubmitBufferSource) buffer).renderBlock(state, poseStack, light, overlay);
+    }
+
+    /**
+     * Port of {@code BlockEntityRenderDispatcher#renderItem(BlockEntity, PoseStack, MultiBufferSource, int, int)}.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public void renderBlockEntity(net.minecraft.world.level.block.entity.BlockEntity blockEntity, PoseStack local, int light, int overlay) {
+        net.minecraft.client.renderer.blockentity.BlockEntityRenderer renderer = Minecraft.getInstance().getBlockEntityRenderDispatcher().getRenderer(blockEntity);
+        if (renderer == null) {
+            return;
+        }
+        net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState state = (net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState) renderer.createRenderState();
+        renderer.extractRenderState(blockEntity, state, 0.0F, net.minecraft.world.phys.Vec3.ZERO, null);
+        state.lightCoords = light;
+        renderer.submit(state, worldPose(local), collector, camera != null ? camera : new CameraRenderState());
+    }
 }

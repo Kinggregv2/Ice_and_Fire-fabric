@@ -26,7 +26,8 @@ public class RenderTideTrident extends EntityRenderer<EntityTideTrident> {
         matrixStackIn.pushPose();
         matrixStackIn.rotate(Axis.YP.rotationDegrees(Mth.lerp(partialTicks, entityIn.yRotO, entityIn.getYRot()) - 90.0F));
         matrixStackIn.rotate(Axis.ZP.rotationDegrees(Mth.lerp(partialTicks, entityIn.xRotO, entityIn.getXRot()) + 90.0F));
-        VertexConsumer ivertexbuilder = net.minecraft.client.renderer.entity.ItemRenderer.getFoilBuffer(bufferIn, this.tridentModel.renderType(this.getTextureLocation(entityIn)), false, entityIn.isFoil());
+        // Port: ItemRenderer.getFoilBuffer -> the glint is part of the 26.3 render type
+        VertexConsumer ivertexbuilder = bufferIn.getBuffer(entityIn.isFoil() ? net.minecraft.client.renderer.rendertype.RenderTypes.itemCutoutGlint(this.getTextureLocation(entityIn)) : this.tridentModel.renderType(this.getTextureLocation(entityIn)));
         this.tridentModel.renderToBuffer(matrixStackIn, ivertexbuilder, packedLightIn, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
         matrixStackIn.popPose();
         super.render(entityIn, entityYaw, partialTicks, matrixStackIn, bufferIn, packedLightIn);

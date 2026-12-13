@@ -32,8 +32,8 @@ public class RenderGorgonHead extends BlockEntityWithoutLevelRenderer {
     public void renderByItem(ItemStack stack, @NotNull ItemDisplayContext type, @NotNull PoseStack stackIn, @NotNull MultiBufferSource bufferIn, int combinedLightIn, int combinedOverlayIn) {
         boolean active = false;
         if (stack.getItem() == IafItemRegistry.GORGON_HEAD.get()) {
-            if (stack.getTag() != null) {
-                if (stack.getTag().getBooleanOr("Active", false))
+            if (com.github.alexthe666.iceandfire.compat.forge.ItemNbt.getTag(stack) != null) {
+                if (com.github.alexthe666.iceandfire.compat.forge.ItemNbt.getTag(stack).getBooleanOr("Active", false))
                     active = true;
             }
         }

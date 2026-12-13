@@ -39,10 +39,10 @@ public class IceAndFireTEISR extends BlockEntityWithoutLevelRenderer {
     @Override
     public void renderByItem(ItemStack stack, @NotNull ItemDisplayContext type, @NotNull PoseStack stackIn, @NotNull MultiBufferSource bufferIn, int combinedLightIn, int combinedOverlayIn) {
         if (stack.getItem() == IafBlockRegistry.GHOST_CHEST.get().asItem()) {
-            blockEntityRenderDispatcher.renderItem(chest, stackIn, bufferIn, combinedLightIn, combinedOverlayIn);
+            ((com.github.alexthe666.iceandfire.client.render.compat.SubmitBufferSource) bufferIn).renderBlockEntity(chest, stackIn, combinedLightIn, combinedOverlayIn);
         }
         if (stack.getItem() instanceof BlockItem && ((BlockItem) stack.getItem()).getBlock() == IafBlockRegistry.DREAD_PORTAL.get()) {
-            blockEntityRenderDispatcher.renderItem(portal, stackIn, bufferIn, combinedLightIn, combinedOverlayIn);
+            ((com.github.alexthe666.iceandfire.client.render.compat.SubmitBufferSource) bufferIn).renderBlockEntity(portal, stackIn, combinedLightIn, combinedOverlayIn);
         }
         if (stack.getItem() instanceof BlockItem && ((BlockItem) stack.getItem()).getBlock() instanceof BlockPixieHouse) {
             PIXIE_HOUSE_RENDERER.metaOverride = (BlockItem) stack.getItem();

@@ -20,7 +20,12 @@ import net.minecraft.client.model.animal.pig.PigModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import com.github.alexthe666.iceandfire.client.render.compat.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.entity.EntityRenderer;
+import com.github.alexthe666.iceandfire.client.render.compat.EntityRenderer;
+import net.minecraft.client.model.Model;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import com.github.alexthe666.iceandfire.client.render.compat.RenderLayerParent;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -37,7 +42,7 @@ import java.util.Map;
 public class RenderStoneStatue extends EntityRenderer<EntityStoneStatue> {
 
     protected static final Identifier[] DESTROY_STAGES = new Identifier[]{Identifier.parse("textures/block/destroy_stage_0.png"), Identifier.parse("textures/block/destroy_stage_1.png"), Identifier.parse("textures/block/destroy_stage_2.png"), Identifier.parse("textures/block/destroy_stage_3.png"), Identifier.parse("textures/block/destroy_stage_4.png"), Identifier.parse("textures/block/destroy_stage_5.png"), Identifier.parse("textures/block/destroy_stage_6.png"), Identifier.parse("textures/block/destroy_stage_7.png"), Identifier.parse("textures/block/destroy_stage_8.png"), Identifier.parse("textures/block/destroy_stage_9.png")};
-    private final Map<String, EntityModel> modelMap = new HashMap();
+    private final Map<String, Object> modelMap = new HashMap();
     private final Map<String, Entity> hollowEntityMap = new HashMap();
     private final EntityRendererProvider.Context context;
 
@@ -58,30 +63,17 @@ public class RenderStoneStatue extends EntityRenderer<EntityStoneStatue> {
 
     @Override
     public void render(EntityStoneStatue entityIn, float entityYaw, float partialTicks, @NotNull PoseStack matrixStackIn, @NotNull MultiBufferSource bufferIn, int packedLightIn) {
-        EntityModel model = new PigModel(context.bakeLayer(ModelLayers.PIG));
+        // Port: the statue model is either an Ice and Fire (entity based) model or a 26.3 vanilla (render state based) model
+        Object model = new PigModel(context.bakeLayer(ModelLayers.PIG));
 
-        // Get the correct model
-        if (modelMap.get(entityIn.getTrappedEntityTypeString()) != null) {
-            model = modelMap.get(entityIn.getTrappedEntityTypeString());
-        } else {
-            EntityRenderer renderer = Minecraft.getInstance().getEntityRenderDispatcher().renderers.get(entityIn.getTrappedEntityType());
-
-            if (renderer instanceof RenderLayerParent) {
-                model = ((RenderLayerParent<?, ?>) renderer).getModel();
-            } else if (entityIn.getTrappedEntityType() == EntityType.PLAYER) {
-                model = new ModelStonePlayer(context.bakeLayer(ModelLayers.PLAYER));
-            }
-            modelMap.put(entityIn.getTrappedEntityTypeString(), model);
-        }
-        if (model == null)
-            return;
-
+        // Port: 26.3 EntityRenderDispatcher#renderers is private, the renderer is looked up with the hollow entity, so
+        // the hollow entity is built first (same result, the renderers map is keyed by entity type)
         Entity fakeEntity = null;
         if (this.hollowEntityMap.get(entityIn.getTrappedEntityTypeString()) == null) {
-            Entity build = entityIn.getTrappedEntityType().create(Minecraft.getInstance().level);
+            Entity build = entityIn.getTrappedEntityType().create(Minecraft.getInstance().level, EntitySpawnReason.LOAD);
             if (build != null) {
                 try {
-                    build.load(entityIn.getTrappedTag());
+                    build.load(TagValueInput.create(ProblemReporter.DISCARDING, entityIn.registryAccess(), entityIn.getTrappedTag()));
                 } catch (Exception e) {
                     IceAndFire.LOGGER.warn("Mob " + entityIn.getTrappedEntityTypeString() + " could not build statue NBT");
                 }
@@ -90,6 +82,27 @@ public class RenderStoneStatue extends EntityRenderer<EntityStoneStatue> {
         } else {
             fakeEntity = this.hollowEntityMap.get(entityIn.getTrappedEntityTypeString());
         }
+
+        net.minecraft.client.renderer.entity.EntityRenderer renderer = null;
+        // Get the correct model
+        if (modelMap.get(entityIn.getTrappedEntityTypeString()) != null) {
+            model = modelMap.get(entityIn.getTrappedEntityTypeString());
+        } else {
+            Entity rendererLookup = fakeEntity != null ? fakeEntity : this.hollowEntityMap.get(entityIn.getTrappedEntityTypeString());
+            renderer = rendererLookup != null ? Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(rendererLookup) : null;
+
+            if (renderer instanceof RenderLayerParent) {
+                model = ((RenderLayerParent<?, ?>) renderer).getModel();
+            } else if (renderer instanceof net.minecraft.client.renderer.entity.RenderLayerParent) {
+                model = ((net.minecraft.client.renderer.entity.RenderLayerParent<?, ?>) renderer).getModel();
+            } else if (entityIn.getTrappedEntityType() == EntityType.PLAYER) {
+                model = new ModelStonePlayer(context.bakeLayer(ModelLayers.PLAYER));
+            }
+            modelMap.put(entityIn.getTrappedEntityTypeString(), model);
+        }
+        if (model == null)
+            return;
+
         RenderType tex = IafRenderType.getStoneMobRenderType(200, 200);
         if (fakeEntity instanceof EntityTroll) {
             tex = RenderTypes.entityCutoutCull(((EntityTroll) fakeEntity).getTrollType().TEXTURE_STONE);
@@ -100,14 +113,36 @@ public class RenderStoneStatue extends EntityRenderer<EntityStoneStatue> {
 
         matrixStackIn.pushPose();
         float yaw = entityIn.yRotO + (entityIn.getYRot() - entityIn.yRotO) * partialTicks;
-        boolean shouldSit = entityIn.isPassenger() && (entityIn.getVehicle() != null && entityIn.getVehicle().shouldRiderSit());
-        model.young = entityIn.isBaby();
-        model.riding = shouldSit;
-        model.attackTime = entityIn.getAttackAnim(partialTicks);
+        boolean shouldSit = entityIn.isPassenger() && (entityIn.getVehicle() != null && true /* Port: Forge Entity#shouldRiderSit, default true */);
+        if (model instanceof EntityModel entityModel) {
+            entityModel.young = entityIn.isBaby();
+            entityModel.riding = shouldSit;
+            entityModel.attackTime = entityIn.getSwingAnimation(partialTicks);
+        }
         if (model instanceof AdvancedEntityModel) {
             ((AdvancedEntityModel) model).resetToDefaultPose();
         } else if (fakeEntity != null) {
-            model.setupAnim(fakeEntity, 0.0F, 0.0F, -0.1F, 0.0F, 0.0F);
+            if (model instanceof EntityModel entityModel) {
+                entityModel.setupAnim(fakeEntity, 0.0F, 0.0F, -0.1F, 0.0F, 0.0F);
+            } else if (model instanceof Model vanillaModel) {
+                // Port: vanilla models are render state based: build the state of the hollow entity with the same
+                // animation inputs as the 1.20.1 setupAnim(fakeEntity, 0, 0, -0.1, 0, 0) call
+                net.minecraft.client.renderer.entity.EntityRenderer fakeRenderer = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(fakeEntity);
+                net.minecraft.client.renderer.entity.state.EntityRenderState state = fakeRenderer.createRenderState(fakeEntity, partialTicks);
+                state.ageInTicks = -0.1F;
+                if (state instanceof LivingEntityRenderState livingState) {
+                    livingState.walkAnimationPos = 0.0F;
+                    livingState.walkAnimationSpeed = 0.0F;
+                    livingState.yRot = 0.0F;
+                    livingState.xRot = 0.0F;
+                    livingState.isBaby = entityIn.isBaby();
+                }
+                try {
+                    vanillaModel.setupAnim(state);
+                } catch (ClassCastException e) {
+                    vanillaModel.resetPose();
+                }
+            }
         }
         preRenderCallback(entityIn, matrixStackIn, partialTicks);
         matrixStackIn.translate(0, 1.5F, 0);
@@ -119,7 +154,7 @@ public class RenderStoneStatue extends EntityRenderer<EntityStoneStatue> {
                 LayerHydraHead.renderHydraHeads((ModelHydraBody) model, true, matrixStackIn, bufferIn, packedLightIn, (EntityHydra) fakeEntity, 0, 0, partialTicks, 0, 0, 0);
             }
         } else {
-            model.renderToBuffer(matrixStackIn, ivertexbuilder, packedLightIn, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
+            renderModel(model, matrixStackIn, ivertexbuilder, packedLightIn);
         }
 
         matrixStackIn.popPose();
@@ -137,11 +172,19 @@ public class RenderStoneStatue extends EntityRenderer<EntityStoneStatue> {
             if (model instanceof ICustomStatueModel) {
                 ((ICustomStatueModel) model).renderStatue(matrixStackIn, ivertexbuilder2, packedLightIn, fakeEntity);
             } else {
-                model.renderToBuffer(matrixStackIn, ivertexbuilder2, packedLightIn, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
+                renderModel(model, matrixStackIn, ivertexbuilder2, packedLightIn);
             }
             matrixStackIn.popPose();
             matrixStackIn.popPose();
         }
         //super.render(entityIn, entityYaw, partialTicks, matrixStackIn, bufferIn, packedLightIn);
+    }
+
+    private static void renderModel(Object model, PoseStack matrixStackIn, VertexConsumer buffer, int packedLightIn) {
+        if (model instanceof EntityModel entityModel) {
+            entityModel.renderToBuffer(matrixStackIn, buffer, packedLightIn, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
+        } else if (model instanceof Model vanillaModel) {
+            vanillaModel.renderToBuffer(matrixStackIn, buffer, packedLightIn, OverlayTexture.NO_OVERLAY, -1);
+        }
     }
 }

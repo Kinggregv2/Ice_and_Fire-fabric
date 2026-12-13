@@ -9,7 +9,7 @@ import com.github.alexthe666.iceandfire.entity.EntityDreadThrall;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import com.github.alexthe666.iceandfire.client.render.compat.MobRenderer;
-import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
+import com.github.alexthe666.iceandfire.client.render.compat.ItemInHandLayer;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EquipmentSlot;
 import org.jetbrains.annotations.NotNull;
@@ -34,7 +34,7 @@ public class RenderDreadThrall extends MobRenderer<EntityDreadThrall, ModelDread
         super(context, new ModelDreadThrall(0.0F, false), 0.6F);
 
         this.addLayer(new LayerGenericGlowing<>(this, TEXTURE_EYES));
-        this.itemLayer = new HideableLayer<>(new ItemInHandLayer<>(this, context.getItemInHandRenderer()), this);
+        this.itemLayer = new HideableLayer<>(new ItemInHandLayer<>(this), this);
         this.addLayer(this.itemLayer);
         this.addLayer(new LayerBipedArmorMultiple<>(this,
             new ModelDreadThrall(0.5F, true), new ModelDreadThrall(1.0F, true),

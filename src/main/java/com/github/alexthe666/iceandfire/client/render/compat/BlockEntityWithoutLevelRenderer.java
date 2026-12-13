@@ -9,5 +9,11 @@ import net.minecraft.world.item.ItemStack;
  * {@link IafSpecialItemRenderer}, a 26.3 special item model renderer.
  */
 public abstract class BlockEntityWithoutLevelRenderer {
+    public BlockEntityWithoutLevelRenderer() {
+    }
+
+    public BlockEntityWithoutLevelRenderer(net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher dispatcher, net.minecraft.client.model.geom.EntityModelSet modelSet) {
+    }
+
     public abstract void renderByItem(ItemStack stack, ItemDisplayContext type, PoseStack poseStack, MultiBufferSource buffer, int packedLight, int packedOverlay);
 }

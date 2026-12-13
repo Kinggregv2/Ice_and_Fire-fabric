@@ -60,7 +60,7 @@ public class LayerMyrmexItem extends RenderLayer<EntityMyrmexBase, AdvancedEntit
                     }
                     matrixStackIn.rotate(Axis.XP.rotationDegrees(160.0F));
                     matrixStackIn.rotate(Axis.YP.rotationDegrees(180.0F));
-                    Minecraft.getInstance().getItemRenderer().renderStatic(itemstack, ItemDisplayContext.FIXED, packedLightIn, OverlayTexture.NO_OVERLAY, matrixStackIn, bufferIn, Minecraft.getInstance().level, 0);
+                    com.github.alexthe666.iceandfire.client.render.compat.SubmitBufferSource.renderStatic(itemstack, ItemDisplayContext.FIXED, packedLightIn, OverlayTexture.NO_OVERLAY, matrixStackIn, bufferIn, Minecraft.getInstance().level, 0);
                     matrixStackIn.popPose();
                 }
                 matrixStackIn.popPose();

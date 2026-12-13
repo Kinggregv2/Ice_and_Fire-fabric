@@ -1,15 +1,15 @@
-#version 150
+#version 330
+#extension GL_ARB_separate_shader_objects : require
 
-#moj_import <matrix.glsl>
+#include <minecraft:matrix.glsl>
+#include <minecraft:globals.glsl>
 
 uniform sampler2D Sampler0;
 uniform sampler2D Sampler1;
 
-uniform float GameTime;
-uniform int EndPortalLayers;
-
-in vec4 texProj0;
-in vec4 vertexColor;
+// Port: 1/(i+1) is an integer division like in the 1.20.1 shader. The EndPortalLayers uniform (default 5) is the PORTAL_LAYERS define of the 26.3 pipeline
+layout(location = 0) in vec4 texProj0;
+layout(location = 1) in vec4 vertexColor;
 
 const mat4 SCALE_TRANSLATE = mat4(
     0.5, 0.0, 0.0, 0.25,
@@ -33,12 +33,12 @@ mat4 end_portal_layer(float layer) {
     return mat4(scale * rotate) * translate * SCALE_TRANSLATE;
 }
 
-out vec4 fragColor;
+layout(location = 0) out vec4 fragColor;
 
 void main() {
     vec4 color = textureProj(Sampler0, texProj0) * vec4(vertexColor[0], vertexColor[1], vertexColor[2], 0.5);
-    for (int i = 0; i < EndPortalLayers; i++) {
-        color += textureProj(Sampler1, texProj0 * end_portal_layer(float(i + 1))) * vec4(vertexColor[0], vertexColor[1], vertexColor[2], 1/(i+1));
+    for (int i = 0; i < PORTAL_LAYERS; i++) {
+        color += textureProj(Sampler1, texProj0 * end_portal_layer(float(i + 1))) * vec4(vertexColor[0], vertexColor[1], vertexColor[2], float(1 / (i + 1)));
     }
     fragColor = color;
 }

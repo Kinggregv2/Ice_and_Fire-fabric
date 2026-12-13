@@ -24,7 +24,7 @@ public class RenderDreadSpawner<T extends TileEntityDreadSpawner> implements Blo
         matrixStackIn.pushPose();
         matrixStackIn.translate(0.5D, 0.0D, 0.5D);
         BaseSpawner abstractspawner = tileEntityIn.getSpawner();
-        Entity entity = abstractspawner.getOrCreateDisplayEntity(tileEntityIn.getLevel(), RandomSource.create(), tileEntityIn.getBlockPos());
+        Entity entity = abstractspawner.getOrCreateDisplayEntity(tileEntityIn.getLevel(), tileEntityIn.getBlockPos());
         if (entity != null) {
             float f = 0.53125F;
             float f1 = Math.max(entity.getBbWidth(), entity.getBbHeight());
@@ -33,11 +33,11 @@ public class RenderDreadSpawner<T extends TileEntityDreadSpawner> implements Blo
             }
 
             matrixStackIn.translate(0.0D, 0.4F, 0.0D);
-            matrixStackIn.rotate(Axis.YP.rotationDegrees((float) Mth.lerp(partialTicks, abstractspawner.getoSpin(), abstractspawner.getSpin()) * 10.0F));
+            matrixStackIn.rotate(Axis.YP.rotationDegrees((float) Mth.lerp(partialTicks, abstractspawner.getOSpin(), abstractspawner.getSpin()) * 10.0F));
             matrixStackIn.translate(0.0D, -0.2F, 0.0D);
             matrixStackIn.rotate(Axis.XP.rotationDegrees(-30.0F));
             matrixStackIn.scale(f, f, f);
-            Minecraft.getInstance().getEntityRenderDispatcher().render(entity, 0.0D, 0.0D, 0.0D, 0.0F, partialTicks, matrixStackIn, bufferIn, combinedLightIn);
+            ((com.github.alexthe666.iceandfire.client.render.compat.SubmitBufferSource) bufferIn).renderEntity(entity, 0.0D, 0.0D, 0.0D, partialTicks, matrixStackIn, combinedLightIn);
         }
 
         matrixStackIn.popPose();

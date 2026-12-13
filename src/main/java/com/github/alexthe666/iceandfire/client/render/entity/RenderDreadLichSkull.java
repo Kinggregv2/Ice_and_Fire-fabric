@@ -10,7 +10,6 @@ import com.github.alexthe666.iceandfire.client.render.compat.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import com.github.alexthe666.iceandfire.client.render.compat.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
@@ -35,7 +34,7 @@ public class RenderDreadLichSkull extends EntityRenderer<EntityDreadLichSkull> {
             float yaw = entity.yRotO + (entity.getYRot() - entity.yRotO) * partialTicks;
             matrixStackIn.translate(0F, 0F, 0F);
             matrixStackIn.rotate(Axis.YP.rotationDegrees(yaw - 180.0F));
-            VertexConsumer ivertexbuilder = ItemRenderer.getFoilBuffer(bufferIn, RenderTypes.eyes(TEXTURE), false, false);
+            VertexConsumer ivertexbuilder = bufferIn.getBuffer(RenderTypes.eyes(TEXTURE)); // Port: ItemRenderer.getFoilBuffer without glint
             MODEL_SPIRIT.renderToBuffer(matrixStackIn, ivertexbuilder, 240, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
             matrixStackIn.popPose();
         }

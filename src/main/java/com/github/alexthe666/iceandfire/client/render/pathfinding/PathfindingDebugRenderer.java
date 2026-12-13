@@ -7,8 +7,7 @@ import com.github.alexthe666.iceandfire.pathfinding.raycoms.WorldRenderMacros;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import com.github.alexthe666.iceandfire.client.render.compat.MultiBufferSource;
-import net.minecraft.client.renderer.RenderBuffers;
+import net.minecraft.network.chat.Component;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import org.jetbrains.annotations.NotNull;
@@ -19,8 +18,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 public class PathfindingDebugRenderer {
-    public static final RenderBuffers renderBuffers = new RenderBuffers();
-    private static final MultiBufferSource.BufferSource renderBuffer = renderBuffers.bufferSource();
+    // Port: the private RenderBuffers / BufferSource were unused, geometry goes to ctx.submitNodeCollector
     /**
      * Set of visited nodes.
      */
@@ -74,19 +72,21 @@ public class PathfindingDebugRenderer {
 
         ctx.poseStack.scale(0.25F, 0.25F, 0.25F);
 
-        WorldRenderMacros.renderBox(ctx.bufferSource, ctx.poseStack, BlockPos.ZERO, BlockPos.ZERO, argbColor);
+        WorldRenderMacros.renderBox(ctx.submitNodeCollector, ctx.poseStack, BlockPos.ZERO, BlockPos.ZERO, argbColor);
 
         if (n.parent != null) {
-            final Matrix4f lineMatrix = ctx.poseStack.last().pose();
-
             final float pdx = n.parent.pos.getX() - n.pos.getX() + 0.125f;
             final float pdy = n.parent.pos.getY() - n.pos.getY() + 0.125f;
             final float pdz = n.parent.pos.getZ() - n.pos.getZ() + 0.125f;
 
-            final VertexConsumer buffer = ctx.bufferSource.getBuffer(WorldRenderMacros.LINES);
-
-            buffer.vertex(lineMatrix, 0.5f, 0.5f, 0.5f).color(0.75F, 0.75F, 0.75F, 1.0F).endVertex();
-            buffer.vertex(lineMatrix, pdx / 0.25f, pdy / 0.25f, pdz / 0.25f).color(0.75F, 0.75F, 0.75F, 1.0F).endVertex();
+            // Port: deferred line submission; 26.3 line vertices also need a normal and a line width
+            ctx.submitNodeCollector.submitCustomGeometry(ctx.poseStack, WorldRenderMacros.LINES, (pose, buffer) -> {
+                final float nx = pdx / 0.25f - 0.5f;
+                final float ny = pdy / 0.25f - 0.5f;
+                final float nz = pdz / 0.25f - 0.5f;
+                buffer.addVertex(pose, 0.5f, 0.5f, 0.5f).setColor(0.75F, 0.75F, 0.75F, 1.0F).setNormal(pose, nx, ny, nz).setLineWidth(1.0F);
+                buffer.addVertex(pose, pdx / 0.25f, pdy / 0.25f, pdz / 0.25f).setColor(0.75F, 0.75F, 0.75F, 1.0F).setNormal(pose, nx, ny, nz).setLineWidth(1.0F);
+            });
         }
 
         ctx.poseStack.popPose();
@@ -102,17 +102,16 @@ public class PathfindingDebugRenderer {
         ctx.poseStack.pushPose();
         ctx.poseStack.translate(0.0F, 0.75F, 0.0F);
 
-        ctx.poseStack.mulPose(Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation());
+        ctx.poseStack.rotate(Minecraft.getInstance().gameRenderer.mainCamera().rotation());
         ctx.poseStack.scale(-0.014F, -0.014F, 0.014F);
         ctx.poseStack.translate(0.0F, 18F, 0.0F);
-        final Matrix4f mat = ctx.poseStack.last().pose();
-
-        WorldRenderMacros.renderFillRectangle(ctx.bufferSource, ctx.poseStack, -i - 1, -5, 0, 2 * i + 2, 17, 0x7f000000);
+        WorldRenderMacros.renderFillRectangle(ctx.submitNodeCollector, ctx.poseStack, -i - 1, -5, 0, 2 * i + 2, 17, 0x7f000000);
 
         ctx.poseStack.translate(0.0F, -5F, -0.1F);
-        fontrenderer.drawInBatch(s1, -fontrenderer.width(s1) / 2.0f, 1, 0xFFFFFFFF, false, mat, ctx.bufferSource, Font.DisplayMode.NORMAL, 0, 15728880);
+        // Port: the original matrix was the live pose matrix, so the current pose is used for each line
+        ctx.submitNodeCollector.submitText(ctx.poseStack, -fontrenderer.width(s1) / 2.0f, 1, Component.literal(s1).getVisualOrderText(), false, Font.DisplayMode.NORMAL, 15728880, 0xFFFFFFFF, 0, 0);
         ctx.poseStack.translate(0.0F, 8F, -0.1F);
-        fontrenderer.drawInBatch(s2, -fontrenderer.width(s2) / 2.0f, 1, 0xFFFFFFFF, false, mat, ctx.bufferSource, Font.DisplayMode.NORMAL, 0, 15728880);
+        ctx.submitNodeCollector.submitText(ctx.poseStack, -fontrenderer.width(s2) / 2.0f, 1, Component.literal(s2).getVisualOrderText(), false, Font.DisplayMode.NORMAL, 15728880, 0xFFFFFFFF, 0, 0);
 
         ctx.poseStack.popPose();
     }

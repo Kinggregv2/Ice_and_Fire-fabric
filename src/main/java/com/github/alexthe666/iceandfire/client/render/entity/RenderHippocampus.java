@@ -131,10 +131,21 @@ public class RenderHippocampus extends MobRenderer<EntityHippocampus, ModelHippo
                 int k = i % j;
                 int l = (i + 1) % j;
                 float f = ((float) (hippo.tickCount % 25) + partialTicks) / 25.0F;
-                float[] afloat1 = Sheep.getColorArray(DyeColor.byId(k));
-                float[] afloat2 = Sheep.getColorArray(DyeColor.byId(l));
+                float[] afloat1 = getColorArray(DyeColor.byId(k));
+                float[] afloat2 = getColorArray(DyeColor.byId(l));
                 this.getParentModel().renderToBuffer(matrixStackIn, ivertexbuilder, packedLightIn, LivingEntityRenderer.getOverlayCoords(hippo, 0.0F), afloat1[0] * (1.0F - f) + afloat2[0] * f, afloat1[1] * (1.0F - f) + afloat2[1] * f, afloat1[2] * (1.0F - f) + afloat2[2] * f, 1.0F);
             }
+        }
+    }
+
+    // Port: 1.20.1 Sheep#getColorArray (removed)
+    private static float[] getColorArray(DyeColor dyeColor) {
+        if (dyeColor == DyeColor.WHITE) {
+            return new float[]{0.9019608F, 0.9019608F, 0.9019608F};
+        } else {
+            int color = dyeColor.getTextureDiffuseColor();
+            float f = 0.75F;
+            return new float[]{(color >> 16 & 255) / 255.0F * f, (color >> 8 & 255) / 255.0F * f, (color & 255) / 255.0F * f};
         }
     }
 }
