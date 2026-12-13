@@ -54,7 +54,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.Vec3;
 import com.github.alexthe666.iceandfire.compat.forge.MinecraftForge;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.TagKey;
 import org.jetbrains.annotations.NotNull;
 
 import org.jspecify.annotations.Nullable;
@@ -148,10 +149,11 @@ public class EntityCyclops extends Monster implements IAnimatedEntity, IBlacklis
             }
         }));
 
-        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal(this, Player.class, 10, true, true, new Predicate<Player>() {
+        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal(this, Player.class, 10, true, true, new TargetingConditions.Selector() {
+            // Port: 26.3 target selectors are TargetingConditions.Selector (target, level)
             @Override
-            public boolean apply(@Nullable Player entity) {
-                return entity != null && !(entity.isCreative() || entity.isSpectator());
+            public boolean test(@Nullable LivingEntity entity, ServerLevel level) {
+                return entity != null && !(((Player) entity).isCreative() || entity.isSpectator());
             }
         }));
         this.targetSelector.addGoal(3, new CyclopsAITargetSheepPlayers(this, Player.class, true));
@@ -174,10 +176,10 @@ public class EntityCyclops extends Monster implements IAnimatedEntity, IBlacklis
             if (!entityIn.hasPassenger(this)
                 && entityIn.getBbWidth() < 1.95F
                 && !(entityIn instanceof EntityDragonBase)
-                && !entityIn.getType().is((ForgeRegistries.ENTITY_TYPES.tags().createTagKey(IafTagRegistry.CYCLOPS_UNLIFTABLES)))) {
+                && !entityIn.is(TagKey.create(Registries.ENTITY_TYPE, IafTagRegistry.CYCLOPS_UNLIFTABLES))) {
                 this.setAnimation(ANIMATION_EATPLAYER);
                 entityIn.stopRiding();
-                entityIn.startRiding(this, true);
+                entityIn.startRiding(this, true, true); // Port: startRiding(entity, force) gained a sendEventAndTriggers flag (true = old behaviour)
             } else {
                 this.setAnimation(ANIMATION_STOMP);
             }
@@ -294,7 +296,7 @@ public class EntityCyclops extends Monster implements IAnimatedEntity, IBlacklis
         if (this.getAnimation() == ANIMATION_KICK && this.getTarget() != null && this.distanceToSqr(this.getTarget()) < 14D && this.getAnimationTick() == 12) {
             this.getTarget().hurt(this.level().damageSources().mobAttack(this), (float) this.getAttribute(Attributes.ATTACK_DAMAGE).getValue());
             if (this.getTarget() != null)
-                this.getTarget().knockback(2, this.getX() - this.getTarget().getX(), this.getZ() - this.getTarget().getZ());
+                this.getTarget().knockback(2, this.getX() - this.getTarget().getX(), this.getZ() - this.getTarget().getZ(), this.level().damageSources().mobAttack(this), (float) this.getAttribute(Attributes.ATTACK_DAMAGE).getValue()); // Port: knockback now also takes the damage source and amount
 
         }
         if (this.getAnimation() != ANIMATION_EATPLAYER && this.getTarget() != null && !this.getPassengers().isEmpty() && this.getPassengers().contains(this.getTarget())) {

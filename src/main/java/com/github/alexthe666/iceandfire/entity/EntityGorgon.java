@@ -1,5 +1,7 @@
 package com.github.alexthe666.iceandfire.entity;
 
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.storage.ValueInput;
 import com.github.alexthe666.iceandfire.citadel.animation.Animation;
@@ -120,15 +122,17 @@ public class EntityGorgon extends Monster implements IAnimatedEntity, IVillagerF
         });
         this.goalSelector.addGoal(6, new RandomLookAroundGoal(this));
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
-        this.targetSelector.addGoal(3, new NearestAttackableTargetGoal(this, Player.class, 10, false, false, new Predicate<Entity>() {
+        this.targetSelector.addGoal(3, new NearestAttackableTargetGoal(this, Player.class, 10, false, false, new TargetingConditions.Selector() {
+            // Port: 26.3 target selectors are TargetingConditions.Selector (target, level)
             @Override
-            public boolean apply(@Nullable Entity entity) {
+            public boolean test(@Nullable LivingEntity entity, ServerLevel level) {
                 return entity.isAlive();
             }
         }));
-        this.targetSelector.addGoal(3, new NearestAttackableTargetGoal(this, LivingEntity.class, 10, true, false, new Predicate<Entity>() {
+        this.targetSelector.addGoal(3, new NearestAttackableTargetGoal(this, LivingEntity.class, 10, true, false, new TargetingConditions.Selector() {
+            // Port: 26.3 target selectors are TargetingConditions.Selector (target, level)
             @Override
-            public boolean apply(@Nullable Entity entity) {
+            public boolean test(@Nullable LivingEntity entity, ServerLevel level) {
                 return entity instanceof LivingEntity && DragonUtils.isAlive((LivingEntity) entity) || (entity instanceof IBlacklistedFromStatues && ((IBlacklistedFromStatues) entity).canBeTurnedToStone());
             }
         }));

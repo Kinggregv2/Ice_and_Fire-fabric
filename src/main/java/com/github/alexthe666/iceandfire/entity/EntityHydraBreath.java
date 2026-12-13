@@ -20,11 +20,20 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.network.NetworkHooks;
-import net.minecraftforge.network.PlayMessages;
+import com.mojang.serialization.Codec;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.List;
+
 public class EntityHydraBreath extends Fireball implements IDragonProjectile {
+
+    // Port: AbstractHurtingProjectile#xPower/yPower/zPower were replaced by a single accelerationPower in 26.3;
+    // this projectile keeps the 1.20.1 per-axis acceleration (saved as "power" like 1.20.1 did)
+    public double xPower;
+    public double yPower;
+    public double zPower;
 
     public EntityHydraBreath(EntityType<? extends Fireball> t, Level worldIn) {
         super(t, worldIn);
@@ -32,25 +41,53 @@ public class EntityHydraBreath extends Fireball implements IDragonProjectile {
 
     public EntityHydraBreath(EntityType<? extends Fireball> t, Level worldIn, double posX, double posY,
                              double posZ, double accelX, double accelY, double accelZ) {
-        super(t, posX, posY, posZ, accelX, accelY, accelZ, worldIn);
+        super(t, worldIn);
+        // Port: copy of the 1.20.1 AbstractHurtingProjectile(type, x, y, z, accelX, accelY, accelZ, level) constructor
+        this.snapTo(posX, posY, posZ, this.getYRot(), this.getXRot());
+        this.reapplyPosition();
+        double d0 = Math.sqrt(accelX * accelX + accelY * accelY + accelZ * accelZ);
+        if (d0 != 0.0D) {
+            this.xPower = accelX / d0 * 0.1D;
+            this.yPower = accelY / d0 * 0.1D;
+            this.zPower = accelZ / d0 * 0.1D;
+        }
     }
 
-    public EntityHydraBreath(PlayMessages.SpawnEntity spawnEntity, Level worldIn) {
-        this(IafEntityRegistry.HYDRA_BREATH.get(), worldIn);
-    }
+    // Port: the Forge custom client factory constructor (PlayMessages.SpawnEntity) is not needed on Fabric
+    // public EntityHydraBreath(PlayMessages.SpawnEntity spawnEntity, Level worldIn) {
+    //     this(IafEntityRegistry.HYDRA_BREATH.get(), worldIn);
+    // }
 
     public EntityHydraBreath(EntityType<? extends Fireball> t, Level worldIn, EntityHydra shooter,
                              double accelX, double accelY, double accelZ) {
-        super(t, shooter, accelX, accelY, accelZ, worldIn);
+        // Port: 1.20.1 AbstractHurtingProjectile(type, shooter, accelX, accelY, accelZ, level)
+        this(t, worldIn, shooter.getX(), shooter.getY(), shooter.getZ(), accelX, accelY, accelZ);
+        this.setOwner(shooter);
+        this.setRot(shooter.getYRot(), shooter.getXRot());
         double d0 = Math.sqrt(accelX * accelX + accelY * accelY + accelZ * accelZ);
         this.xPower = accelX / d0 * 0.02D;
         this.yPower = accelY / d0 * 0.02D;
         this.zPower = accelZ / d0 * 0.02D;
     }
 
+    // Port: NetworkHooks.getEntitySpawningPacket is not needed on Fabric (vanilla spawn packet)
+
     @Override
-    public @NotNull Packet<ClientGamePacketListener> getAddEntityPacket() {
-        return NetworkHooks.getEntitySpawningPacket(this);
+    protected void addAdditionalSaveData(@NotNull ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.store("power", Codec.DOUBLE.listOf(), List.of(this.xPower, this.yPower, this.zPower));
+    }
+
+    @Override
+    protected void readAdditionalSaveData(@NotNull ValueInput input) {
+        super.readAdditionalSaveData(input);
+        input.read("power", Codec.DOUBLE.listOf()).ifPresent(power -> {
+            if (power.size() == 3) {
+                this.xPower = power.get(0);
+                this.yPower = power.get(1);
+                this.zPower = power.get(2);
+            }
+        });
     }
 
     @Override
@@ -84,11 +121,12 @@ public class EntityHydraBreath extends Fireball implements IDragonProjectile {
         if (this.level().isClientSide() || (shootingEntity == null || shootingEntity.isAlive()) && this.level().hasChunkAt(this.blockPosition())) {
             this.baseTick();
             if (this.shouldBurn()) {
-                this.setSecondsOnFire(1);
+                this.igniteForSeconds(1);
             }
 
             HitResult raytraceresult = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
-            if (raytraceresult.getType() != HitResult.Type.MISS && !net.minecraftforge.event.ForgeEventFactory.onProjectileImpact(this, raytraceresult)) {
+            // Port: Forge ProjectileImpactEvent hook removed (no Fabric equivalent)
+            if (raytraceresult.getType() != HitResult.Type.MISS) {
                 this.onHit(raytraceresult);
             }
 
@@ -128,7 +166,8 @@ public class EntityHydraBreath extends Fireball implements IDragonProjectile {
 
     @Override
     protected void onHit(@NotNull HitResult movingObject) {
-        this.level().getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING);
+        // Port: unused game rule read (no effect); game rules are server-only in 26.3
+        // this.level().getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING);
         Entity shootingEntity = this.getOwner();
         if (!this.level().isClientSide()) {
             if (movingObject.getType() == HitResult.Type.ENTITY) {

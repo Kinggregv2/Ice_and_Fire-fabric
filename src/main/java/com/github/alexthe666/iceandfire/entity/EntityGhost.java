@@ -1,5 +1,7 @@
 package com.github.alexthe666.iceandfire.entity;
 
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.level.storage.ValueInput;
@@ -73,9 +75,14 @@ public class EntityGhost extends Monster implements IAnimatedEntity, IVillagerFe
     }
 
 
+    // Port: Mob#getDefaultLootTable was removed and Mob#getLootTable is final in 26.3. 1.20.1 returned the empty
+    // loot table for ghosts from chests (unless a custom DeathLootTable was set, which Mob#getLootTable preferred)
     @Override
-    protected @NotNull Identifier getDefaultLootTable() {
-        return this.wasFromChest() ? BuiltInLootTables.EMPTY : this.getType().getDefaultLootTable();
+    protected void dropFromLootTable(@NotNull ServerLevel level, @NotNull DamageSource source, boolean playerKilled) {
+        if (this.wasFromChest() && this.getLootTable().equals(this.getType().getDefaultLootTable())) {
+            return;
+        }
+        super.dropFromLootTable(level, source, playerKilled);
     }
 
     @Override
@@ -197,15 +204,17 @@ public class EntityGhost extends Monster implements IAnimatedEntity, IVillagerFe
         });
         this.goalSelector.addGoal(6, new RandomLookAroundGoal(this));
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
-        this.targetSelector.addGoal(3, new NearestAttackableTargetGoal(this, Player.class, 10, false, false, new Predicate<Entity>() {
+        this.targetSelector.addGoal(3, new NearestAttackableTargetGoal(this, Player.class, 10, false, false, new TargetingConditions.Selector() {
+            // Port: 26.3 target selectors are TargetingConditions.Selector (target, level)
             @Override
-            public boolean apply(@Nullable Entity entity) {
+            public boolean test(@Nullable LivingEntity entity, ServerLevel level) {
                 return entity.isAlive();
             }
         }));
-        this.targetSelector.addGoal(3, new NearestAttackableTargetGoal(this, LivingEntity.class, 10, false, false, new Predicate<Entity>() {
+        this.targetSelector.addGoal(3, new NearestAttackableTargetGoal(this, LivingEntity.class, 10, false, false, new TargetingConditions.Selector() {
+            // Port: 26.3 target selectors are TargetingConditions.Selector (target, level)
             @Override
-            public boolean apply(@Nullable Entity entity) {
+            public boolean test(@Nullable LivingEntity entity, ServerLevel level) {
                 return entity instanceof LivingEntity && DragonUtils.isAlive((LivingEntity) entity) && DragonUtils.isVillager(entity);
             }
         }));
@@ -247,7 +256,10 @@ public class EntityGhost extends Monster implements IAnimatedEntity, IVillagerFe
         if (this.getAnimation() == ANIMATION_HIT && this.getTarget() != null) {
             if (this.distanceTo(this.getTarget()) < 1.4D && this.getAnimationTick() >= 4 && this.getAnimationTick() < 6) {
                 this.playSound(IafSoundRegistry.GHOST_ATTACK, this.getSoundVolume(), this.getVoicePitch());
-                this.doHurtTarget(this.getTarget());
+                // Port: doHurtTarget needs a ServerLevel (1.20.1 hurt did nothing on the client)
+                if (this.level() instanceof ServerLevel serverLevel) {
+                    this.doHurtTarget(serverLevel, this.getTarget());
+                }
             }
         }
         AnimationHandler.INSTANCE.updateAnimations(this);
@@ -263,7 +275,7 @@ public class EntityGhost extends Monster implements IAnimatedEntity, IVillagerFe
         return this.isDaytimeMode() || super.isSilent();
     }
 
-    @Override
+    // Port: Mob#isSunBurnTick is private in 26.3; this is only used by the ghost itself
     protected boolean isSunBurnTick() {
         if (this.level().isBrightOutside() && !this.level().isClientSide()) {
             float f = this.level().getBrightness(LightLayer.BLOCK, this.blockPosition());
@@ -319,11 +331,11 @@ public class EntityGhost extends Monster implements IAnimatedEntity, IVillagerFe
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
-        this.getEntityData().define(COLOR, 0);
-        this.getEntityData().define(CHARGING, false);
-        this.getEntityData().define(IS_DAYTIME_MODE, false);
-        this.getEntityData().define(WAS_FROM_CHEST, false);
-        this.getEntityData().define(DAYTIME_COUNTER, 0);
+        builder.define(COLOR, 0);
+        builder.define(CHARGING, false);
+        builder.define(IS_DAYTIME_MODE, false);
+        builder.define(WAS_FROM_CHEST, false);
+        builder.define(DAYTIME_COUNTER, 0);
     }
 
     public int getColor() {

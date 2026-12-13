@@ -1,5 +1,7 @@
 package com.github.alexthe666.iceandfire.entity;
 
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.level.storage.ValueInput;
@@ -107,10 +109,11 @@ public class EntityHydra extends Monster implements IAnimatedEntity, IMultipartE
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8.0F));
         this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
-        this.targetSelector.addGoal(3, new NearestAttackableTargetGoal(this, LivingEntity.class, 10, true, false, new Predicate<Entity>() {
+        this.targetSelector.addGoal(3, new NearestAttackableTargetGoal(this, LivingEntity.class, 10, true, false, new TargetingConditions.Selector() {
+            // Port: 26.3 target selectors are TargetingConditions.Selector (target, level)
             @Override
-            public boolean apply(@Nullable Entity entity) {
-                return entity instanceof LivingEntity && DragonUtils.isAlive((LivingEntity) entity) && !(entity instanceof EntityMutlipartPart) && !(entity instanceof Enemy) || (entity instanceof IBlacklistedFromStatues && ((IBlacklistedFromStatues) entity).canBeTurnedToStone());
+            public boolean test(@Nullable LivingEntity entity, ServerLevel level) {
+                return entity instanceof LivingEntity && DragonUtils.isAlive((LivingEntity) entity) && !((Entity) entity instanceof EntityMutlipartPart) && !(entity instanceof Enemy) || (entity instanceof IBlacklistedFromStatues && ((IBlacklistedFromStatues) entity).canBeTurnedToStone());
             }
         }));
     }
@@ -153,7 +156,7 @@ public class EntityHydra extends Monster implements IAnimatedEntity, IMultipartE
                 if (attackTarget != null && this.distanceTo(attackTarget) < 6) {
                     attackTarget.hurt(level().damageSources().mobAttack(this), (float) this.getAttribute(Attributes.ATTACK_DAMAGE).getValue());
                     attackTarget.addEffect(new MobEffectInstance(MobEffects.POISON, 100, 3, false, false));
-                    attackTarget.knockback(0.25F, this.getX() - attackTarget.getX(), this.getZ() - attackTarget.getZ());
+                    attackTarget.knockback(0.25F, this.getX() - attackTarget.getX(), this.getZ() - attackTarget.getZ(), level().damageSources().mobAttack(this), (float) this.getAttribute(Attributes.ATTACK_DAMAGE).getValue()); // Port: knockback now also takes the damage source and amount
                 }
             }
             if (breathing) {
@@ -338,7 +341,7 @@ public class EntityHydra extends Monster implements IAnimatedEntity, IMultipartE
         this.setHeadCount(compound.getIntOr("HeadCount", 0));
         this.setSeveredHead(compound.getIntOr("SeveredHead", 0));
         for (int i = 0; i < HEADS; i++) {
-            headDamageTracker[i] = compound.getFloat("HeadDamage" + i);
+            headDamageTracker[i] = compound.getFloatOr("HeadDamage" + i, 0.0F);
         }
         this.setConfigurableAttributes();
     }
