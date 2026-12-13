@@ -59,9 +59,13 @@ public class LayerDragonRider extends RenderLayer<EntityDragonBase, AdvancedEnti
                     if (animationTicks == 0 || animationTicks >= 15 || dragon.isFlying()) {
                         translateToHead(matrixStackIn);
                         offsetPerDragonType(dragon.dragonType, matrixStackIn);
-                        EntityRenderer render = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(passenger);
-                        EntityModel modelBase = null;
-                        if (render instanceof MobRenderer) {
+                        // Port: vanilla renderers are render state based (net.minecraft LivingEntityRenderer replaces the
+                        // 1.20.1 MobRenderer check, Ice and Fire renderers use the compat MobRenderer)
+                        net.minecraft.client.renderer.entity.EntityRenderer<?, ?> render = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(passenger);
+                        Object modelBase = null;
+                        if (render instanceof net.minecraft.client.renderer.entity.LivingEntityRenderer<?, ?, ?> livingRenderer) {
+                            modelBase = livingRenderer.getModel();
+                        } else if (render instanceof MobRenderer) {
                             modelBase = ((MobRenderer) render).getModel();
                         }
                         if ((passenger.getBbHeight() > passenger.getBbWidth() || modelBase instanceof HumanoidModel) && !(modelBase instanceof QuadrupedModel) && !(modelBase instanceof HorseModel)) {
@@ -134,24 +138,15 @@ public class LayerDragonRider extends RenderLayer<EntityDragonBase, AdvancedEnti
 
 
     public <E extends Entity> void renderEntity(E entityIn, int x, int y, int z, float yaw, float partialTicks, PoseStack matrixStack, MultiBufferSource bufferIn, int packedLight) {
-        EntityRenderer<? super E> render = null;
-        EntityRenderDispatcher manager = Minecraft.getInstance().getEntityRenderDispatcher();
+        // Port: the passenger is submitted through its own (vanilla or Ice and Fire) renderer, see SubmitBufferSource#renderEntity
         try {
-            render = manager.getRenderer(entityIn);
-
-            if (render != null) {
-                try {
-                    render.render(entityIn, 0, partialTicks, matrixStack, bufferIn, packedLight);
-                } catch (Throwable throwable1) {
-                    throw new ReportedException(CrashReport.forThrowable(throwable1, "Rendering entity in world"));
-                }
-            }
+            ((com.github.alexthe666.iceandfire.client.render.compat.SubmitBufferSource) bufferIn).renderEntity(entityIn, x, y, z, partialTicks, matrixStack, packedLight);
         } catch (Throwable throwable3) {
             CrashReport crashreport = CrashReport.forThrowable(throwable3, "Rendering entity in world");
             CrashReportCategory crashreportcategory = crashreport.addCategory("Entity being rendered");
             entityIn.fillCrashReportCategory(crashreportcategory);
             CrashReportCategory crashreportcategory1 = crashreport.addCategory("Renderer details");
-            crashreportcategory1.setDetail("Assigned renderer", render);
+            crashreportcategory1.setDetail("Assigned renderer", Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(entityIn));
             crashreportcategory1.setDetail("Location", new BlockPos(x, y, z));
             crashreportcategory1.setDetail("Rotation", yaw);
             crashreportcategory1.setDetail("Delta", partialTicks);

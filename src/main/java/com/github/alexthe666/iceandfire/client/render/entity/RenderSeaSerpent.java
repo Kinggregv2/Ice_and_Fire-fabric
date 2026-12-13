@@ -87,4 +87,10 @@ public class RenderSeaSerpent extends MobRenderer<EntitySeaSerpent, AdvancedEnti
         return TEXTURE_BLUE;
     }
 
+
+    // Port: replaces Entity#noCulling = true of the sea serpent
+    @Override
+    protected boolean affectedByCulling(EntitySeaSerpent entity) {
+        return false;
+    }
 }

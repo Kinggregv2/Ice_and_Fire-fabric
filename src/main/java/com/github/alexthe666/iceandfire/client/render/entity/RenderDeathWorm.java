@@ -23,8 +23,9 @@ public class RenderDeathWorm extends MobRenderer<EntityDeathWorm, ModelDeathWorm
 
     @Override
     protected void scale(EntityDeathWorm entity, PoseStack matrixStackIn, float partialTickTime) {
-        this.shadowRadius = entity.getScale() / 3;
-        matrixStackIn.scale(entity.getScale(), entity.getScale(), entity.getScale());
+        // Port: the death worm's own scale is getAgeScale() (LivingEntity#getScale is final in 26.3)
+        this.shadowRadius = entity.getAgeScale() / 3;
+        matrixStackIn.scale(entity.getAgeScale(), entity.getAgeScale(), entity.getAgeScale());
     }
 
 
@@ -42,5 +43,11 @@ public class RenderDeathWorm extends MobRenderer<EntityDeathWorm, ModelDeathWorm
     @Override
     public Identifier getTextureLocation(EntityDeathWorm entity) {
         return entity.getVariant() == 2 ? TEXTURE_WHITE : entity.getVariant() == 1 ? TEXTURE_RED : TEXTURE_YELLOW;
+    }
+
+    // Port: replaces Entity#noCulling = true of the death worm
+    @Override
+    protected boolean affectedByCulling(EntityDeathWorm entity) {
+        return false;
     }
 }

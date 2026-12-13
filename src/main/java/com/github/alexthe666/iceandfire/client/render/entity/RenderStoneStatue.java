@@ -95,7 +95,7 @@ public class RenderStoneStatue extends EntityRenderer<EntityStoneStatue> {
                 model = ((RenderLayerParent<?, ?>) renderer).getModel();
             } else if (renderer instanceof net.minecraft.client.renderer.entity.RenderLayerParent) {
                 model = ((net.minecraft.client.renderer.entity.RenderLayerParent<?, ?>) renderer).getModel();
-            } else if (entityIn.getTrappedEntityType() == EntityType.PLAYER) {
+            } else if (entityIn.getTrappedEntityType() == net.minecraft.world.entity.EntityTypes.PLAYER) {
                 model = new ModelStonePlayer(context.bakeLayer(ModelLayers.PLAYER));
             }
             modelMap.put(entityIn.getTrappedEntityTypeString(), model);
