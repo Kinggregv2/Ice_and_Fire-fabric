@@ -1,7 +1,11 @@
 package com.github.alexthe666.iceandfire.block;
 
+import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
+
 import com.github.alexthe666.iceandfire.entity.tile.TileEntityEggInIce;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -27,8 +31,7 @@ public class BlockEggInIce extends BaseEntityBlock {
     @SuppressWarnings("deprecation")
     public BlockEggInIce() {
         super(
-            Properties
-                .of()
+            RegistrationContext.blockProps()
                 .mapColor(MapColor.ICE)
                 .noOcclusion()
                 .dynamicShape()
@@ -55,18 +58,19 @@ public class BlockEggInIce extends BaseEntityBlock {
     }
 
     @Override
-    public void playerDestroy(@NotNull Level worldIn, Player player, @NotNull BlockPos pos, @NotNull BlockState state, BlockEntity te, @NotNull ItemStack stack) {
+    public void playerDestroy(@NotNull ServerLevel worldIn, ServerPlayer player, @NotNull BlockPos pos, @NotNull BlockState state, @Nullable BlockEntity te, @NotNull ItemStack stack) { // Port: now ServerLevel/ServerPlayer
         player.awardStat(Stats.BLOCK_MINED.get(this));
         player.causeFoodExhaustion(0.005F);
     }
 
     @Override
-    public void playerWillDestroy(Level worldIn, @NotNull BlockPos pos, @NotNull BlockState state, @NotNull Player player) {
+    public @NotNull BlockState playerWillDestroy(@NotNull Level worldIn, @NotNull BlockPos pos, @NotNull BlockState state, @NotNull Player player) { // Port: now returns the state
         if (worldIn.getBlockEntity(pos) != null) {
             if (worldIn.getBlockEntity(pos) instanceof TileEntityEggInIce tile) {
                 tile.spawnEgg();
             }
         }
+        return state;
     }
 
 }

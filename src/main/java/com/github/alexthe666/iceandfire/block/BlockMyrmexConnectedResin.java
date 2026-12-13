@@ -1,5 +1,10 @@
 package com.github.alexthe666.iceandfire.block;
 
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.LevelReader;
+import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -27,8 +32,7 @@ public class BlockMyrmexConnectedResin extends HalfTransparentBlock {
 
     public BlockMyrmexConnectedResin(boolean jungle, boolean glass) {
         super(
-            Properties
-                .of()
+            RegistrationContext.blockProps()
                 .mapColor(MapColor.STONE)
                 .instrument(NoteBlockInstrument.BASEDRUM)
                 .strength(glass ? 1.5F : 3.5F)
@@ -79,7 +83,8 @@ public class BlockMyrmexConnectedResin extends HalfTransparentBlock {
     }
 
     @Override
-    public @NotNull BlockState updateShape(@NotNull BlockState stateIn, Direction facing, @NotNull BlockState facingState, @NotNull LevelAccessor worldIn, @NotNull BlockPos currentPos, @NotNull BlockPos facingPos) {
+    // Port: updateShape parameters were reordered and gained ScheduledTickAccess/RandomSource
+    public @NotNull BlockState updateShape(@NotNull BlockState stateIn, @NotNull LevelReader worldIn, @NotNull ScheduledTickAccess scheduledTickAccess, @NotNull BlockPos currentPos, @NotNull Direction facing, @NotNull BlockPos facingPos, @NotNull BlockState facingState, @NotNull RandomSource random) {
         BooleanProperty connect = null;
         switch (facing) {
             case NORTH:

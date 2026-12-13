@@ -1,7 +1,9 @@
 package com.github.alexthe666.iceandfire.block;
 
 import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -14,8 +16,7 @@ public class BlockFallingGeneric extends FallingBlock {
 
 /*    public BlockFallingGeneric(float hardness, float resistance, SoundType sound) {
         super(
-            BlockBehaviour.Properties
-                .of()
+            RegistrationContext.blockProps()
                 .sound(sound)
                 .strength(hardness, resistance)
         );
@@ -24,8 +25,7 @@ public class BlockFallingGeneric extends FallingBlock {
     @SuppressWarnings("deprecation")
     public BlockFallingGeneric(float hardness, float resistance, SoundType sound, boolean slippery) {
         super(
-            BlockBehaviour.Properties
-                .of()
+            RegistrationContext.blockProps()
                 .sound(sound)
                 .strength(hardness, resistance)
                 .friction(0.98F)
@@ -48,5 +48,12 @@ public class BlockFallingGeneric extends FallingBlock {
 
     public int getDustColor(BlockState blkst) {
         return -8356741;
+    }
+
+    // Port: getDustColor(state, level, pos) is abstract now; 1.20 FallingBlock returned this value by default (the
+    // method above was never called)
+    @Override
+    public int getDustColor(BlockState state, BlockGetter level, BlockPos pos) {
+        return -16777216;
     }
 }

@@ -1,9 +1,12 @@
 package com.github.alexthe666.iceandfire.block;
 
+import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.SoundType;
@@ -21,8 +24,7 @@ public class BlockFallingReturningState extends FallingBlock {
 
     public BlockFallingReturningState(float hardness, float resistance, SoundType sound, MapColor color, BlockState revertState) {
         super(
-            BlockBehaviour.Properties
-                .of()
+            RegistrationContext.blockProps()
                 .mapColor(color)
                 .sound(sound)
                 .strength(hardness, resistance)
@@ -36,8 +38,7 @@ public class BlockFallingReturningState extends FallingBlock {
     @SuppressWarnings("deprecation")
     public BlockFallingReturningState(float hardness, float resistance, SoundType sound, boolean slippery, MapColor color, BlockState revertState) {
         super(
-            BlockBehaviour.Properties
-                .of()
+            RegistrationContext.blockProps()
                 .mapColor(color)
                 .sound(sound)
                 .strength(hardness, resistance)
@@ -52,7 +53,7 @@ public class BlockFallingReturningState extends FallingBlock {
     public void tick(@NotNull BlockState state, @NotNull ServerLevel worldIn, @NotNull BlockPos pos, @NotNull RandomSource rand) {
         super.tick(state, worldIn, pos, rand);
         if (!worldIn.isClientSide()) {
-            if (!worldIn.isAreaLoaded(pos, 3))
+            if (!worldIn.hasChunksAt(pos.offset(-3, -3, -3), pos.offset(3, 3, 3))) // Port: Forge isAreaLoaded(pos, 3)
                 return;
             if (state.getValue(REVERTS) && rand.nextInt(3) == 0) {
                 worldIn.setBlockAndUpdate(pos, returnState);
@@ -63,6 +64,13 @@ public class BlockFallingReturningState extends FallingBlock {
 
     public int getDustColor(BlockState blkst) {
         return -8356741;
+    }
+
+    // Port: getDustColor(state, level, pos) is abstract now; 1.20 FallingBlock returned this value by default (the
+    // method above was never called)
+    @Override
+    public int getDustColor(BlockState state, BlockGetter level, BlockPos pos) {
+        return -16777216;
     }
 
     @Override

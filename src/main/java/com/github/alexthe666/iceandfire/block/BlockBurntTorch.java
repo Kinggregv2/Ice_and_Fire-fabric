@@ -2,7 +2,7 @@ package com.github.alexthe666.iceandfire.block;
 
 import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -16,6 +16,8 @@ public class BlockBurntTorch extends TorchBlock implements IDreadBlock, IWallBlo
 
     public BlockBurntTorch() {
         super(
+            // Port: the particle type comes first and must be a SimpleParticleType (DustParticleOptions.REDSTONE before; animateTick is overridden so it is never used)
+            ParticleTypes.FLAME,
             RegistrationContext.blockProps()
                     .mapColor(MapColor.WOOD)
                     .ignitedByLava()
@@ -23,8 +25,7 @@ public class BlockBurntTorch extends TorchBlock implements IDreadBlock, IWallBlo
                     .sound(SoundType.WOOD)
                     .noOcclusion()
                     .dynamicShape()
-                    .noCollission(),
-            DustParticleOptions.REDSTONE
+                    .noCollision()
         );
     }
 

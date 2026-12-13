@@ -1,8 +1,12 @@
 package com.github.alexthe666.iceandfire.block;
 
+import net.minecraft.world.item.ItemStack;
+import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
+
 import com.github.alexthe666.iceandfire.IceAndFire;
 import com.github.alexthe666.iceandfire.entity.tile.TileEntityMyrmexCocoon;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.*;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -22,8 +26,7 @@ public class BlockMyrmexCocoon extends BaseEntityBlock {
 
     public BlockMyrmexCocoon() {
         super(
-            Properties
-                .of()
+            RegistrationContext.blockProps()
                 .mapColor(MapColor.DIRT)
                 .strength(2.5F)
                 .noOcclusion()
@@ -37,6 +40,9 @@ public class BlockMyrmexCocoon extends BaseEntityBlock {
         return RenderShape.MODEL;
     }
 
+    // Port: onRemove was split. TileEntityMyrmexCocoon#preRemoveSideEffects drops the contents (vanilla default for
+    // containers), the comparator update happens here.
+    /*
     @Override
     public void onRemove(@NotNull BlockState state, Level worldIn, @NotNull BlockPos pos, @NotNull BlockState newState, boolean isMoving) {
         BlockEntity tileentity = worldIn.getBlockEntity(pos);
@@ -46,9 +52,15 @@ public class BlockMyrmexCocoon extends BaseEntityBlock {
         }
         super.onRemove(state, worldIn, pos, newState, isMoving);
     }
+    */
+    @Override
+    protected void affectNeighborsAfterRemoval(@NotNull BlockState state, @NotNull ServerLevel worldIn, @NotNull BlockPos pos, boolean isMoving) {
+        worldIn.updateNeighbourForOutputSignal(pos, this);
+    }
 
     @Override
-    public @NotNull InteractionResult use(@NotNull BlockState state, @NotNull Level worldIn, @NotNull BlockPos pos, Player player, @NotNull InteractionHand handIn, @NotNull BlockHitResult hit) {
+    // Port: use(...) -> useItemOn(...) (called for both hands like the old use)
+    public @NotNull InteractionResult useItemOn(@NotNull ItemStack heldItemStack, @NotNull BlockState state, @NotNull Level worldIn, @NotNull BlockPos pos, Player player, @NotNull InteractionHand handIn, @NotNull BlockHitResult hit) {
         if (!player.isShiftKeyDown()) {
             if (worldIn.isClientSide()) {
                 IceAndFire.PROXY.setRefrencedTE(worldIn.getBlockEntity(pos));
