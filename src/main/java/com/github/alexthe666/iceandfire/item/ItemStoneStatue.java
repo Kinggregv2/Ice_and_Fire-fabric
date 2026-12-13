@@ -1,5 +1,7 @@
 package com.github.alexthe666.iceandfire.item;
 
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.level.storage.TagValueInput;
 import com.github.alexthe666.iceandfire.compat.forge.ItemNbt;
 import java.util.function.Consumer;
 import net.minecraft.world.item.component.TooltipDisplay;
@@ -61,7 +63,7 @@ public class ItemStoneStatue extends Item {
                 CompoundTag statueNBT = ItemNbt.getTag(stack).getCompoundOrEmpty("IAFStoneStatueNBT");
                 EntityStoneStatue statue = new EntityStoneStatue(IafEntityRegistry.STONE_STATUE.get(),
                     context.getLevel());
-                statue.readAdditionalSaveData(statueNBT);
+                statue.readAdditionalSaveData(TagValueInput.create(ProblemReporter.DISCARDING, context.getLevel().registryAccess(), statueNBT));
                 statue.setTrappedEntityTypeString(id);
                 double d1 = context.getPlayer().getX() - (context.getClickedPos().getX() + 0.5);
                 double d2 = context.getPlayer().getZ() - (context.getClickedPos().getZ() + 0.5);
@@ -74,7 +76,7 @@ public class ItemStoneStatue extends Item {
                 statue.absSnapTo(context.getClickedPos().getX() + 0.5, context.getClickedPos().getY() + 1, context.getClickedPos().getZ() + 0.5, yaw, 0);
                 if (!context.getLevel().isClientSide()) {
                     context.getLevel().addFreshEntity(statue);
-                    statue.readAdditionalSaveData(ItemNbt.getTag(stack));
+                    statue.readAdditionalSaveData(TagValueInput.create(ProblemReporter.DISCARDING, context.getLevel().registryAccess(), ItemNbt.getTag(stack)));
                 }
                 statue.setCrackAmount(0);
 

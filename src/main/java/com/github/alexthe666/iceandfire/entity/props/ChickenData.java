@@ -27,7 +27,10 @@ public class ChickenData {
                 // Port: SoundEvents.CHICKEN_HURT became per sound variant; the classic set is the old "entity.chicken.hurt"
                 entity.playSound(SoundEvents.CHICKEN_SOUNDS.get(ChickenSoundVariants.SoundSet.CLASSIC).adultSounds().hurtSound().value(), 2.0F, (entity.getRandom().nextFloat() - entity.getRandom().nextFloat()) * 0.2F + 1.0F);
                 entity.playSound(SoundEvents.CHICKEN_EGG, 1.0F, (entity.getRandom().nextFloat() - entity.getRandom().nextFloat()) * 0.2F + 1.0F);
-                entity.spawnAtLocation(IafItemRegistry.ROTTEN_EGG.get(), 1);
+                // Port: item drops are server-only now (on the client this call never spawned anything)
+                if (entity.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+                    entity.spawnAtLocation(serverLevel, new net.minecraft.world.item.ItemStack(IafItemRegistry.ROTTEN_EGG.get()), 1);
+                }
             }
 
             timeUntilNextEgg = -1;
