@@ -1,107 +1,42 @@
 package com.github.alexthe666.iceandfire.item;
 
+import com.github.alexthe666.iceandfire.citadel.server.item.CustomArmorMaterial;
 import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
-import com.github.alexthe666.iceandfire.client.model.armor.ModelDragonsteelFireArmor;
-import com.github.alexthe666.iceandfire.client.model.armor.ModelDragonsteelIceArmor;
-import com.github.alexthe666.iceandfire.client.model.armor.ModelDragonsteelLightningArmor;
-import com.google.common.collect.ImmutableMultimap;
-import com.google.common.collect.Multimap;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.Attribute;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.item.*;
-import net.minecraft.world.level.Level;
-import net.minecraftforge.client.extensions.common.IClientItemExtensions;
-import org.jetbrains.annotations.NotNull;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.item.equipment.ArmorType;
 
-import org.jspecify.annotations.Nullable;
-import java.util.List;
-import java.util.UUID;
 import java.util.function.Consumer;
 
-import static com.github.alexthe666.iceandfire.item.IafItemRegistry.*;
+import static com.github.alexthe666.iceandfire.item.IafItemRegistry.DRAGONSTEEL_FIRE_ARMOR_MATERIAL;
 
-public class ItemDragonsteelArmor extends ArmorItem implements IProtectAgainstDragonItem {
+public class ItemDragonsteelArmor extends IafArmorItem implements IProtectAgainstDragonItem {
 
-    private static final UUID[] ARMOR_MODIFIERS = new UUID[]{UUID.fromString("845DB27C-C624-495F-8C9F-6020A9A58B6B"), UUID.fromString("D8499B04-0E66-4726-AB29-64469D734E0D"), UUID.fromString("9F3D476D-C118-4544-8365-64846904B48E"), UUID.fromString("2AD3F246-FEE1-4E67-B886-69FD380BB150")};
-    private final ArmorMaterial material;
-    private Multimap<Attribute, AttributeModifier> attributeModifierMultimap;
+    private final CustomArmorMaterial material;
 
-    public ItemDragonsteelArmor(ArmorMaterial material, int renderIndex, ArmorItem.Type slot) {
+    public ItemDragonsteelArmor(CustomArmorMaterial material, int renderIndex, ArmorType slot) {
         super(material, slot, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/);
         this.material = material;
-        this.attributeModifierMultimap = createAttributeMap();
     }
+
+    // Port: IClientItemExtensions#getHumanoidArmorModel moved to the client (Fabric ArmorRenderer):
+    // boolean inner = armorSlot == EquipmentSlot.LEGS || armorSlot == EquipmentSlot.HEAD;
+    // DRAGONSTEEL_FIRE_ARMOR_MATERIAL -> new ModelDragonsteelFireArmor(inner), DRAGONSTEEL_ICE_ARMOR_MATERIAL ->
+    // new ModelDragonsteelIceArmor(inner), DRAGONSTEEL_LIGHTNING_ARMOR_MATERIAL -> new ModelDragonsteelLightningArmor(inner)
+
+    // Port: the "workaround for armor attributes being registered before the config gets loaded"
+    // (createAttributeMap / getOrUpdateAttributeMap / getMaxDamage overrides) is handled by
+    // CustomArmorMaterial#applyArmorProperties, which evaluates DragonsteelArmorMaterial's config based getters
+    // when the item components are built (after the config is loaded).
 
     @Override
-    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
-        consumer.accept(new IClientItemExtensions() {
-            @Override
-            public @NotNull HumanoidModel<?> getHumanoidArmorModel(LivingEntity LivingEntity, ItemStack itemStack, EquipmentSlot armorSlot, HumanoidModel<?> _default) {
-                boolean inner = armorSlot == EquipmentSlot.LEGS || armorSlot == EquipmentSlot.HEAD;
-                if (itemStack.getItem() instanceof ArmorItem) {
-                    ArmorMaterial armorMaterial = ((ArmorItem) itemStack.getItem()).getMaterial();
-                    if (DRAGONSTEEL_FIRE_ARMOR_MATERIAL.equals(armorMaterial))
-                        return new ModelDragonsteelFireArmor(inner);
-                    if (DRAGONSTEEL_ICE_ARMOR_MATERIAL.equals(armorMaterial))
-                        return new ModelDragonsteelIceArmor(inner);
-                    if (DRAGONSTEEL_LIGHTNING_ARMOR_MATERIAL.equals(armorMaterial))
-                        return new ModelDragonsteelLightningArmor(inner);
-                }
-                return _default;
-
-            }
-        });
-    }
-
-
-    //Workaround for armor attributes being registered before the config gets loaded
-    private Multimap<Attribute, AttributeModifier> createAttributeMap() {
-        ImmutableMultimap.Builder<Attribute, AttributeModifier> builder = ImmutableMultimap.builder();
-        UUID uuid = ARMOR_MODIFIERS[type.getSlot().getIndex()];
-        builder.put(Attributes.ARMOR, new AttributeModifier(uuid, "Armor modifier", material.getDefenseForType(type), AttributeModifier.Operation.ADDITION));
-        builder.put(Attributes.ARMOR_TOUGHNESS, new AttributeModifier(uuid, "Armor toughness", material.getToughness(), AttributeModifier.Operation.ADDITION));
-        if (this.knockbackResistance > 0) {
-            builder.put(Attributes.KNOCKBACK_RESISTANCE, new AttributeModifier(uuid, "Armor knockback resistance", this.knockbackResistance, AttributeModifier.Operation.ADDITION));
-        }
-        return builder.build();
-    }
-
-    private Multimap<Attribute, AttributeModifier> getOrUpdateAttributeMap() {
-        //If the armor values have changed recreate the map
-        //There might be a prettier way of accomplishing this but it works
-        if (this.attributeModifierMultimap.containsKey(Attributes.ARMOR)
-            && !this.attributeModifierMultimap.get(Attributes.ARMOR).isEmpty()
-            && this.attributeModifierMultimap.get(Attributes.ARMOR).toArray()[0] instanceof AttributeModifier
-            && ((AttributeModifier) this.attributeModifierMultimap.get(Attributes.ARMOR).toArray()[0]).getAmount() != getDefense()
-        ) {
-            this.attributeModifierMultimap = createAttributeMap();
-        }
-        return attributeModifierMultimap;
-    }
-
-    @Override
-    public int getMaxDamage(ItemStack stack) {
-        if (this.type != null) {
-            return (this.getMaterial()).getDurabilityForType(this.type);
-        }
-        return super.getMaxDamage(stack);
-    }
-
-    @Override
-    public void appendHoverText(@NotNull ItemStack stack, @Nullable Level worldIn, List<Component> tooltip, @NotNull TooltipFlag flagIn) {
-        tooltip.add(Component.translatable("item.dragonscales_armor.desc").withStyle(ChatFormatting.GRAY));
-    }
-
-    @Override
-    public @NotNull Multimap<Attribute, AttributeModifier> getDefaultAttributeModifiers(@NotNull EquipmentSlot equipmentSlot) {
-        return equipmentSlot == this.type.getSlot() ? getOrUpdateAttributeMap() : super.getDefaultAttributeModifiers(equipmentSlot);
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flagIn) {
+        tooltip.accept(Component.translatable("item.dragonscales_armor.desc").withStyle(ChatFormatting.GRAY));
     }
 
     @Override
@@ -114,11 +49,11 @@ public class ItemDragonsteelArmor extends ArmorItem implements IProtectAgainstDr
     @Override
     public String getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot, String type) {
         if (material == DRAGONSTEEL_FIRE_ARMOR_MATERIAL) {
-            return "iceandfire:textures/models/armor/armor_dragonsteel_fire" + (slot == EquipmentSlot.LEGS ? "_legs.png" : ".png");
+            return "iceandfire:textures/entity/equipment/" + (slot == EquipmentSlot.LEGS ? "humanoid_leggings/" : "humanoid/") + "armor_dragonsteel_fire" + ".png";
         } else if (material == IafItemRegistry.DRAGONSTEEL_ICE_ARMOR_MATERIAL) {
-            return "iceandfire:textures/models/armor/armor_dragonsteel_ice" + (slot == EquipmentSlot.LEGS ? "_legs.png" : ".png");
+            return "iceandfire:textures/entity/equipment/" + (slot == EquipmentSlot.LEGS ? "humanoid_leggings/" : "humanoid/") + "armor_dragonsteel_ice" + ".png";
         } else {
-            return "iceandfire:textures/models/armor/armor_dragonsteel_lightning" + (slot == EquipmentSlot.LEGS ? "_legs.png" : ".png");
+            return "iceandfire:textures/entity/equipment/" + (slot == EquipmentSlot.LEGS ? "humanoid_leggings/" : "humanoid/") + "armor_dragonsteel_lightning" + ".png";
         }
     }
 }

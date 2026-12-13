@@ -1,32 +1,30 @@
 package com.github.alexthe666.iceandfire.item;
 
+import com.github.alexthe666.iceandfire.compat.forge.ItemNbt;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.component.TooltipDisplay;
 import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
-import com.github.alexthe666.iceandfire.client.render.tile.RenderDeathWormGauntlet;
 import com.github.alexthe666.iceandfire.entity.props.EntityDataProvider;
 import com.github.alexthe666.iceandfire.misc.IafSoundRegistry;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.UseAnim;
+import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.extensions.common.IClientItemExtensions;
-import net.minecraftforge.common.util.NonNullLazy;
-import org.jetbrains.annotations.NotNull;
 
 import org.jspecify.annotations.Nullable;
+
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -40,48 +38,38 @@ public class ItemDeathwormGauntlet extends Item {
         super(RegistrationContext.itemProps().durability(500)/*.tab(IceAndFire.TAB_ITEMS)*/);
     }
 
-    @Override
-    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
-
-        consumer.accept(new IClientItemExtensions() {
-            static final NonNullLazy<BlockEntityWithoutLevelRenderer> renderer = NonNullLazy.of(() -> new RenderDeathWormGauntlet(Minecraft.getInstance().getBlockEntityRenderDispatcher(), Minecraft.getInstance().getEntityModels()));
-
-            @Override
-            public BlockEntityWithoutLevelRenderer getCustomRenderer() {
-                return renderer.get();
-            }
-        });
-    }
+    // Port: the BEWLR (RenderDeathWormGauntlet) is a client "special" item model now, see
+    // assets/iceandfire/items/deathworm_gauntlet_*.json (type iceandfire:deathworm_gauntlet)
 
     @Override
-    public int getUseDuration(@NotNull ItemStack stack) {
+    public int getUseDuration(ItemStack stack, LivingEntity user) {
         return 1;
     }
 
     @Override
-    public @NotNull UseAnim getUseAnimation(@NotNull ItemStack stack) {
-        return UseAnim.BOW;
+    public ItemUseAnimation getUseAnimation(ItemStack stack) {
+        return ItemUseAnimation.BOW;
     }
 
     @Override
-    public @NotNull InteractionResultHolder<ItemStack> use(@NotNull Level worldIn, Player playerIn, @NotNull InteractionHand hand) {
+    public InteractionResult use(Level worldIn, Player playerIn, InteractionHand hand) {
         ItemStack itemStackIn = playerIn.getItemInHand(hand);
         playerIn.startUsingItem(hand);
-        return new InteractionResultHolder<>(InteractionResult.PASS, itemStackIn);
+        return InteractionResult.PASS;
     }
 
     @Override
-    public void onUseTick(@NotNull Level level, @NotNull LivingEntity entity, @NotNull ItemStack stack, int count) {
+    public void onUseTick(Level level, LivingEntity entity, ItemStack stack, int count) {
         if (!deathwormReceded && !deathwormLaunched) {
             if (entity instanceof Player player) {
-                CompoundTag tag = stack.getOrCreateTag();
+                CompoundTag tag = ItemNbt.getOrEmpty(stack);
 
                 if (tag.getIntOr("HolderID", 0) != player.getId()) {
-                    tag.putInt("HolderID", player.getId());
+                    ItemNbt.update(stack, t -> t.putInt("HolderID", player.getId()));
                 }
 
-                if (player.getCooldowns().getCooldownPercent(this, 0.0F) == 0) {
-                    player.getCooldowns().addCooldown(this, 10);
+                if (player.getCooldowns().getCooldownPercent(stack, 0.0F) == 0) {
+                    player.getCooldowns().addCooldown(this.getDefaultInstance(), 10);
                     player.playSound(IafSoundRegistry.DEATHWORM_ATTACK, 1F, 1F);
                     deathwormReceded = false;
                     deathwormLaunched = true;
@@ -91,26 +79,34 @@ public class ItemDeathwormGauntlet extends Item {
     }
 
     @Override
-    public void releaseUsing(@NotNull ItemStack stack, @NotNull Level worldIn, @NotNull LivingEntity LivingEntity, int timeLeft) {
+    public boolean releaseUsing(ItemStack stack, Level worldIn, LivingEntity LivingEntity, int timeLeft) {
         if (specialDamage > 0) {
-            stack.hurtAndBreak(specialDamage, LivingEntity, player -> player.broadcastBreakEvent(LivingEntity.getUsedItemHand()));
+            stack.hurtAndBreak(specialDamage, LivingEntity, LivingEntity.getUsedItemHand());
             specialDamage = 0;
         }
 
-        CompoundTag tag = stack.getOrCreateTag();
+        CompoundTag tag = ItemNbt.getOrEmpty(stack);
 
         if (tag.getIntOr("HolderID", 0) != -1) {
-            tag.putInt("HolderID", -1);
+            ItemNbt.update(stack, t -> t.putInt("HolderID", -1));
         }
+        return false;
     }
 
+    // Port: Forge shouldCauseReequipAnimation -> FabricItem#allowComponentsUpdateAnimation
     @Override
-    public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
+    public boolean allowComponentsUpdateAnimation(Player player, InteractionHand hand, ItemStack oldStack, ItemStack newStack) {
         return !ItemStack.isSameItem(oldStack, newStack);
     }
 
     @Override
-    public void inventoryTick(@NotNull ItemStack stack, @NotNull Level world, @NotNull Entity entity, int itemSlot, boolean isSelected) {
+    public void inventoryTick(ItemStack stack, ServerLevel world, Entity entity, @Nullable EquipmentSlot equipmentSlot) {
+        // Port: 1.20.1 only ticked player inventories and passed the compartment index / selected flag
+        if (!LegacyInventoryTick.isTicked(entity)) {
+            return;
+        }
+        int itemSlot = LegacyInventoryTick.itemSlot(entity, stack, equipmentSlot);
+        boolean isSelected = LegacyInventoryTick.isSelected(equipmentSlot);
         if (!(entity instanceof LivingEntity)) {
             return;
         }
@@ -155,8 +151,8 @@ public class ItemDeathwormGauntlet extends Item {
 
                         if (canSee) {
                             specialDamage++;
-                            livingEntity.hurt(entity.level().damageSources().playerAttack((Player) entity), 3F);
-                            livingEntity.knockback(0.5F, livingEntity.getX() - player.getX(), livingEntity.getZ() - player.getZ());
+                            livingEntity.hurtOrSimulate(entity.level().damageSources().playerAttack((Player) entity), 3F);
+                            IafItemHelper.knockback(livingEntity, 0.5F, livingEntity.getX() - player.getX(), livingEntity.getZ() - player.getZ());
                         }
                     }
                 }
@@ -167,9 +163,9 @@ public class ItemDeathwormGauntlet extends Item {
     }
 
     @Override
-    public void appendHoverText(@NotNull ItemStack stack, @Nullable Level worldIn, List<Component> tooltip, @NotNull TooltipFlag flagIn) {
-        tooltip.add(Component.translatable("item.iceandfire.legendary_weapon.desc").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("item.iceandfire.deathworm_gauntlet.desc_0").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("item.iceandfire.deathworm_gauntlet.desc_1").withStyle(ChatFormatting.GRAY));
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flagIn) {
+        tooltip.accept(Component.translatable("item.iceandfire.legendary_weapon.desc").withStyle(ChatFormatting.GRAY));
+        tooltip.accept(Component.translatable("item.iceandfire.deathworm_gauntlet.desc_0").withStyle(ChatFormatting.GRAY));
+        tooltip.accept(Component.translatable("item.iceandfire.deathworm_gauntlet.desc_1").withStyle(ChatFormatting.GRAY));
     }
 }

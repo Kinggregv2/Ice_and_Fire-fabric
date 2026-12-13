@@ -1,45 +1,34 @@
 package com.github.alexthe666.iceandfire.item;
 
-import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
 import com.github.alexthe666.iceandfire.citadel.server.item.CustomArmorMaterial;
-import com.github.alexthe666.iceandfire.client.model.armor.ModelFireDragonScaleArmor;
-import com.github.alexthe666.iceandfire.client.model.armor.ModelIceDragonScaleArmor;
-import com.github.alexthe666.iceandfire.client.model.armor.ModelLightningDragonScaleArmor;
-import com.github.alexthe666.iceandfire.entity.DragonType;
+import com.github.alexthe666.iceandfire.compat.forge.RegistrationContext;
 import com.github.alexthe666.iceandfire.enums.EnumDragonArmor;
 import com.github.alexthe666.iceandfire.enums.EnumDragonEgg;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ArmorItem;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.level.Level;
-import net.minecraftforge.client.extensions.common.IClientItemExtensions;
-import org.jetbrains.annotations.NotNull;
+import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.item.equipment.ArmorType;
 
-import org.jspecify.annotations.Nullable;
-import java.util.List;
 import java.util.function.Consumer;
 
-public class ItemScaleArmor extends ArmorItem implements IProtectAgainstDragonItem {
+public class ItemScaleArmor extends IafArmorItem implements IProtectAgainstDragonItem {
 
     public EnumDragonArmor armor_type;
     public EnumDragonEgg eggType;
 
-    public ItemScaleArmor(EnumDragonEgg eggType, EnumDragonArmor armorType, CustomArmorMaterial material, ArmorItem.Type slot) {
-        super(material, slot, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/);
+    public ItemScaleArmor(EnumDragonEgg eggType, EnumDragonArmor armorType, CustomArmorMaterial material, ArmorType slot) {
+        // Port: getDescriptionId() is final now, the shared name is set with overrideDescription
+        super(material, slot, RegistrationContext.itemProps()/*.tab(IceAndFire.TAB_ITEMS)*/.overrideDescription(getDescriptionId(slot)));
         this.armor_type = armorType;
         this.eggType = eggType;
     }
 
-    @Override
-    public @NotNull String getDescriptionId() {
-        switch (this.type) {
+    public static String getDescriptionId(ArmorType type) {
+        switch (type) {
             case HELMET:
                 return "item.iceandfire.dragon_helmet";
             case CHESTPLATE:
@@ -52,37 +41,21 @@ public class ItemScaleArmor extends ArmorItem implements IProtectAgainstDragonIt
         return "item.iceandfire.dragon_helmet";
     }
 
-    @Override
-    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
-        consumer.accept(new IClientItemExtensions() {
-            @Override
-            public @NotNull HumanoidModel<?> getHumanoidArmorModel(LivingEntity LivingEntity, ItemStack itemStack, EquipmentSlot armorSlot, HumanoidModel<?> _default) {
-                boolean inner = armorSlot == EquipmentSlot.LEGS || armorSlot == EquipmentSlot.HEAD;
-                if (itemStack.getItem() instanceof ItemScaleArmor) {
-                    DragonType dragonType = ((ItemScaleArmor) itemStack.getItem()).armor_type.eggType.dragonType;
-
-                    if (DragonType.FIRE == dragonType)
-                        return new ModelFireDragonScaleArmor(inner);
-                    if (DragonType.ICE == dragonType)
-                        return new ModelIceDragonScaleArmor(inner);
-                    if (DragonType.LIGHTNING == dragonType)
-                        return new ModelLightningDragonScaleArmor(inner);
-                }
-                return _default;
-
-            }
-        });
-    }
+    // Port: IClientItemExtensions#getHumanoidArmorModel moved to the client (Fabric ArmorRenderer):
+    // boolean inner = armorSlot == EquipmentSlot.LEGS || armorSlot == EquipmentSlot.HEAD;
+    // DragonType dragonType = ((ItemScaleArmor) itemStack.getItem()).armor_type.eggType.dragonType;
+    // FIRE -> new ModelFireDragonScaleArmor(inner), ICE -> new ModelIceDragonScaleArmor(inner),
+    // LIGHTNING -> new ModelLightningDragonScaleArmor(inner), otherwise the default model
 
     @Override
     public String getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot, String type) {
-        return "iceandfire:textures/models/armor/" + armor_type.name() + (slot == EquipmentSlot.LEGS ? "_legs.png" : ".png");
+        return "iceandfire:textures/entity/equipment/" + (slot == EquipmentSlot.LEGS ? "humanoid_leggings/" : "humanoid/") + "" + armor_type.name() + ".png";
     }
 
 
     @Override
-    public void appendHoverText(@NotNull ItemStack stack, @Nullable Level worldIn, List<Component> tooltip, @NotNull TooltipFlag flagIn) {
-        tooltip.add(Component.translatable("dragon." + eggType.toString().toLowerCase()).withStyle(eggType.color));
-        tooltip.add(Component.translatable("item.dragonscales_armor.desc").withStyle(ChatFormatting.GRAY));
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flagIn) {
+        tooltip.accept(Component.translatable("dragon." + eggType.toString().toLowerCase()).withStyle(eggType.color));
+        tooltip.accept(Component.translatable("item.dragonscales_armor.desc").withStyle(ChatFormatting.GRAY));
     }
 }

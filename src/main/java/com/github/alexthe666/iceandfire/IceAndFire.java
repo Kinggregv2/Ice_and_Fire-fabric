@@ -72,7 +72,6 @@ public class IceAndFire implements ModInitializer {
         IafVillagerRegistry.PROFESSIONS.register();
 
         IafEntityRegistry.init();
-        IafBlockRegistry.init();
         IafRecipeRegistry.init();
         IafWorldRegistry.init();
 

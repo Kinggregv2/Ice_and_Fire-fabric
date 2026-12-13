@@ -5,7 +5,7 @@ import com.github.alexthe666.iceandfire.block.IafBlockRegistry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
-import net.minecraft.world.item.CreativeModeTabs;
+import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -22,13 +22,13 @@ public class IafTabRegistry {
 
     public static final List<Supplier<? extends Block>> TAB_BLOCKS_LIST = new ArrayList<>();
     public static final List<Supplier<? extends Item>> TAB_ITEMS_LIST = new ArrayList<>();
-    public static final RegistryObject<CreativeModeTab> TAB_BLOCKS = TAB_REGISTER.register("blocks", () -> CreativeModeTab.builder()
+    public static final RegistryObject<CreativeModeTab> TAB_BLOCKS = TAB_REGISTER.register("blocks", () -> FabricCreativeModeTab.builder()
             // Set name of tab to display
             .title(Component.translatable("itemGroup." + IceAndFire.MODID + ".blocks"))
             // Set icon of creative tab
             .icon(() -> new ItemStack(IafBlockRegistry.DRAGON_SCALE_RED.get()))
             // properly order tab after spawn egg tab
-            .withTabsBefore(CreativeModeTabs.SPAWN_EGGS)
+            // Port: withTabsBefore(CreativeModeTabs.SPAWN_EGGS) - Fabric places mod tabs after the vanilla tabs in registration order
             // Add default items to tab
             .displayItems((params, output) -> {
                 TAB_BLOCKS_LIST.forEach(block -> output.accept(block.get()));
@@ -36,13 +36,13 @@ public class IafTabRegistry {
             .build()
     );
 
-    public static final RegistryObject<CreativeModeTab> TAB_ITEMS = TAB_REGISTER.register("items", () -> CreativeModeTab.builder()
+    public static final RegistryObject<CreativeModeTab> TAB_ITEMS = TAB_REGISTER.register("items", () -> FabricCreativeModeTab.builder()
             // Set name of tab to display
             .title(Component.translatable("itemGroup." + IceAndFire.MODID + ".items"))
             // Set icon of creative tab
             .icon(() -> new ItemStack(IafItemRegistry.DRAGON_SKULL_FIRE.get()))
             // properly order tab after block tab
-            .withTabsBefore(TAB_BLOCKS.getKey())
+            // Port: withTabsBefore(TAB_BLOCKS.getKey()) - registered after TAB_BLOCKS, so it follows it
             // Add default items to tab
             .displayItems((params, output) -> {
                 TAB_ITEMS_LIST.forEach(block -> output.accept(block.get()));
