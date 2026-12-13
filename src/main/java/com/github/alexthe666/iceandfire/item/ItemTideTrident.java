@@ -62,7 +62,9 @@ public class ItemTideTrident extends TridentItem {
                     Holder<SoundEvent> sound = EnchantmentHelper.pickHighestLevel(stack, EnchantmentEffectComponents.TRIDENT_SOUND).orElse(SoundEvents.TRIDENT_THROW);
                     if (!worldIn.isClientSide()) {
                         stack.hurtAndBreak(1, lvt_5_1_, entityLiving.getUsedItemHand());
-                        if (lvt_7_1_ == 0) {
+                        // Fix: a trident that broke from this throw is empty; AbstractArrow#setPickupItemStack replaces an
+                        // empty stack with a new full-durability tide trident, so throwing it would repair it
+                        if (lvt_7_1_ == 0 && !stack.isEmpty()) {
                             EntityTideTrident lvt_8_1_ = new EntityTideTrident(worldIn, lvt_5_1_, stack);
                             lvt_8_1_.shootFromRotation(lvt_5_1_, lvt_5_1_.getXRot(), lvt_5_1_.getYRot(), 0.0F, 2.5F + lvt_7_1_ * 0.5F, 1.0F);
                             if (lvt_5_1_.getAbilities().instabuild) {
